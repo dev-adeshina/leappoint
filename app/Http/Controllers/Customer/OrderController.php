@@ -27,6 +27,7 @@ class OrderController extends Controller
                 'providerAccount.profile',
                 'serviceListing',
                 'milestones.history.changer',
+                'payments',
             ])
             ->where('customer_user_id', $request->user()->id)
             ->orderByDesc('created_at')
@@ -71,6 +72,7 @@ class OrderController extends Controller
             'serviceListing',
             'milestones.history.changer',
             'notes.author',
+            'payments',
         ]);
 
         $visibleMilestones = $order->milestones

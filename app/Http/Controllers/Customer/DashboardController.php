@@ -25,6 +25,7 @@ class DashboardController extends Controller
                 'providerAccount.owner',
                 'serviceListing',
                 'milestones.history.changer',
+                'payments',
             ])
             ->where('customer_user_id', $user->id)
             ->orderByDesc('created_at')
@@ -36,7 +37,7 @@ class DashboardController extends Controller
         ) ?? $orders->first();
 
         $upcomingAppointments = Appointment::query()
-            ->with(['consultationType', 'providerAccount.profile', 'customer'])
+            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
             ->where('customer_user_id', $user->id)
             ->upcoming()
             ->orderBy('starts_at')

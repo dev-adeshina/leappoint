@@ -24,6 +24,17 @@ class PaymentCheckoutController extends Controller
             return redirect($this->payableUrl($payment));
         }
 
+        // A failed attempt's gateway reference can't be charged again
+        // (references are single-use), so start a fresh payment instead.
+        if ($payment->status === Payment::STATUS_FAILED) {
+            $payment = $payments->createPayment(
+                $payment->user,
+                $payment->payable,
+                $payment->amount,
+                $payment->currency,
+            );
+        }
+
         if ($payment->authorization_url === null || $payment->authorization_url === '') {
             try {
                 $payments->initialize($payment);

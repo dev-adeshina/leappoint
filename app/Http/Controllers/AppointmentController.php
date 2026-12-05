@@ -23,7 +23,7 @@ class AppointmentController extends Controller
     public function index(Request $request): Response
     {
         $appointments = Appointment::query()
-            ->with(['consultationType', 'providerAccount.profile', 'customer'])
+            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
             ->where('customer_user_id', $request->user()->id)
             ->orderBy('starts_at')
             ->get();

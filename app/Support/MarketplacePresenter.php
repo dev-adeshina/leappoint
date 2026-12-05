@@ -143,8 +143,8 @@ class MarketplacePresenter
         $payable = $payment->payable;
 
         $payableLabel = match (true) {
-            $payable instanceof ServiceOrder => $payable->order_number.' · '.$payable->serviceListing->name,
-            $payable instanceof Appointment => $payable->appointment_number.' · '.$payable->consultationType->title,
+            $payable instanceof ServiceOrder => $payable->order_number.' · '.($payable->serviceListing?->name ?? 'Service order'),
+            $payable instanceof Appointment => $payable->appointment_number.' · '.($payable->consultationType?->title ?? 'Consultation'),
             default => $payment->reference,
         };
 

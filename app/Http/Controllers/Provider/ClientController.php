@@ -79,7 +79,7 @@ class ClientController extends Controller
 
         $orders = $client->user_id !== null
             ? ServiceOrder::query()
-                ->with(['customer', 'providerAccount.profile', 'serviceListing', 'milestones.history.changer'])
+                ->with(['customer', 'providerAccount.profile', 'serviceListing', 'milestones.history.changer', 'payments'])
                 ->where('customer_user_id', $client->user_id)
                 ->orderByDesc('created_at')
                 ->get()

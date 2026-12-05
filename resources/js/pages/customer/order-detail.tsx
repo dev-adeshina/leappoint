@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { ProgressTimeline } from '@/components/marketplace/progress-timeline';
 import {
     StatusBadge,
+    getPaymentStatusLabel,
     getStatusLabel,
 } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,9 @@ export default function CustomerOrderDetail({
     order: ServiceOrder;
     notes: OrderNote[];
 }) {
+    const paymentError = (
+        usePage().props.errors as { payment?: string } | undefined
+    )?.payment;
     const milestones = order.milestones;
     const actionMilestone = milestones.find(
         (milestone) => milestone.state === 'waiting_for_you',
@@ -65,6 +69,15 @@ export default function CustomerOrderDetail({
                     description={`${order.providerName} · ${order.orderNumber} · Started ${order.createdAt}`}
                     actions={<StatusBadge status={order.status} />}
                 />
+
+                {paymentError ? (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+                    >
+                        {paymentError}
+                    </p>
+                ) : null}
 
                 {actionMilestone ? (
                     <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950">
@@ -188,6 +201,21 @@ export default function CustomerOrderDetail({
                                             />
                                         </dd>
                                     </div>
+                                    {order.paymentStatus ? (
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-muted-foreground">
+                                                Payment
+                                            </dt>
+                                            <dd>
+                                                <StatusBadge
+                                                    status={order.paymentStatus}
+                                                    label={getPaymentStatusLabel(
+                                                        order.paymentStatus,
+                                                    )}
+                                                />
+                                            </dd>
+                                        </div>
+                                    ) : null}
                                 </dl>
                                 {order.status === 'awaiting_payment' &&
                                 order.paymentId ? (

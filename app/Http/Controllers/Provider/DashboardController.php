@@ -30,7 +30,7 @@ class DashboardController extends Controller
             ->get();
 
         $upcomingAppointments = Appointment::query()
-            ->with(['consultationType', 'providerAccount.profile', 'customer'])
+            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
             ->whereIn('provider_account_id', $accountIds)
             ->upcoming()
             ->orderBy('starts_at')

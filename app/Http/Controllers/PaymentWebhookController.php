@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Payments\InvalidWebhookSignatureException;
 use App\Support\Payments\PaymentService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
-use RuntimeException;
 
 class PaymentWebhookController extends Controller
 {
@@ -35,7 +35,7 @@ class PaymentWebhookController extends Controller
             $payment = $payments->handleWebhook($gateway, $request->getContent(), $signature, $payload);
         } catch (ModelNotFoundException) {
             abort(404, 'Payment not found for webhook reference.');
-        } catch (RuntimeException) {
+        } catch (InvalidWebhookSignatureException) {
             abort(401, 'Invalid webhook signature.');
         }
 

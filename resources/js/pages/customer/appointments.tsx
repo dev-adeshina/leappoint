@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     Clock3,
@@ -103,6 +103,9 @@ export default function CustomerAppointments({
 }: {
     appointments: Appointment[];
 }) {
+    const paymentError = (
+        usePage().props.errors as { payment?: string } | undefined
+    )?.payment;
     const upcoming = appointments.filter((appointment) =>
         upcomingStatuses.includes(appointment.status),
     );
@@ -123,6 +126,15 @@ export default function CustomerAppointments({
                         </Button>
                     }
                 />
+
+                {paymentError ? (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+                    >
+                        {paymentError}
+                    </p>
+                ) : null}
 
                 <section
                     aria-labelledby="upcoming-appointments"

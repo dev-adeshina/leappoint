@@ -34,6 +34,7 @@ class OrderController extends Controller
                 'providerAccount.profile',
                 'serviceListing',
                 'milestones.history.changer',
+                'payments',
             ])
             ->whereIn('provider_account_id', $this->accountIdsFor($request))
             ->orderByDesc('created_at')
@@ -61,6 +62,7 @@ class OrderController extends Controller
             'serviceListing',
             'milestones.history.changer',
             'notes.author',
+            'payments',
         ]);
 
         return Inertia::render('provider/order-detail', [

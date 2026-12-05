@@ -28,7 +28,7 @@ class AppointmentController extends Controller
         $accountIds = $this->accountIdsFor($request);
 
         $appointments = Appointment::query()
-            ->with(['consultationType', 'providerAccount.profile', 'customer'])
+            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
             ->whereIn('provider_account_id', $accountIds)
             ->orderBy('starts_at')
             ->get();

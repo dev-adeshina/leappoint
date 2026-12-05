@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Appointment hold window
+    |--------------------------------------------------------------------------
+    |
+    | Minutes an unpaid consultation booking is held before the slot is
+    | released by the appointments:expire-unpaid scheduled command.
+    |
+    */
+
+    'hold_minutes' => (int) env('PAYMENT_HOLD_MINUTES', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Callback URL
     |--------------------------------------------------------------------------
     |

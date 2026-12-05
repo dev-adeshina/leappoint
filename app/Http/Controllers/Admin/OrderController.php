@@ -16,7 +16,7 @@ class OrderController extends Controller
         $query = $request->query('q', '');
 
         $orders = ServiceOrder::query()
-            ->with(['customer', 'providerAccount.profile', 'serviceListing'])
+            ->with(['customer', 'providerAccount.profile', 'serviceListing', 'payments'])
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
                 $inner->where('order_number', 'like', "%{$query}%")
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$query}%"))

@@ -88,6 +88,10 @@ class PaymentService
             }
 
             if ($result['status'] === 'paid') {
+                if (! $this->gatewayResultMatches($locked, $result)) {
+                    throw new RuntimeException('Gateway reported an amount or currency that does not match this payment.');
+                }
+
                 $locked->update([
                     'status' => Payment::STATUS_PAID,
                     'paid_at' => now(),
@@ -114,6 +118,18 @@ class PaymentService
      */
     public function refund(Payment $payment, ?float $amount = null, ?string $reason = null): Refund
     {
+        if ($payment->status !== Payment::STATUS_PAID) {
+            throw new PaymentException('Only a paid payment can be refunded.');
+        }
+
+        if ($payment->refunds()->whereIn('status', [Refund::STATUS_PROCESSING, Refund::STATUS_COMPLETED])->exists()) {
+            throw new PaymentException('This payment already has a refund in progress.');
+        }
+
+        if ($amount !== null && ($amount <= 0 || $amount > (float) $payment->amount)) {
+            throw new PaymentException('The refund amount must be between zero and the payment amount.');
+        }
+
         $result = $this->driver($payment->gateway)->refund($payment, $amount, $reason);
 
         return DB::transaction(function () use ($payment, $amount, $reason, $result): Refund {
@@ -150,7 +166,7 @@ class PaymentService
         $driver = $this->driver($gateway);
 
         if (! $driver->verifyWebhookSignature($rawPayload, $signature)) {
-            throw new RuntimeException('Invalid payment webhook signature.');
+            throw new InvalidWebhookSignatureException('Invalid payment webhook signature.');
         }
 
         $reference = $driver->webhookReference($payload);
@@ -198,11 +214,17 @@ class PaymentService
         $payable = $payment->payable;
 
         if ($payable instanceof Appointment && $payable->status === Appointment::STATUS_AWAITING_PAYMENT) {
-            $payable->update(['status' => Appointment::STATUS_CONFIRMED]);
+            $status = $payable->consultationType->auto_confirm
+                ? Appointment::STATUS_CONFIRMED
+                : Appointment::STATUS_REQUESTED;
+
+            $payable->update(['status' => $status]);
             $payable->statusHistory()->create([
-                'status' => Appointment::STATUS_CONFIRMED,
+                'status' => $status,
                 'changed_by' => $payment->user_id,
-                'note' => 'Confirmed after successful payment.',
+                'note' => $status === Appointment::STATUS_CONFIRMED
+                    ? 'Confirmed after successful payment.'
+                    : 'Payment received; awaiting provider confirmation.',
             ]);
         }
 
@@ -248,6 +270,24 @@ class PaymentService
             ServiceOrder::STATUS_AWAITING_PAYMENT,
         ], true)) {
             $payable->update(['status' => ServiceOrder::STATUS_CANCELLED]);
+            $payable->statusHistory()->create([
+                'status' => ServiceOrder::STATUS_CANCELLED,
+                'changed_by' => $payment->user_id,
+                'note' => 'Cancelled after full refund.',
+            ]);
         }
+    }
+
+    /**
+     * @param  array{status: string, gateway_transaction_id: string|null, amount: float|null, currency: string|null}  $result
+     */
+    private function gatewayResultMatches(Payment $payment, array $result): bool
+    {
+        if ($result['amount'] !== null && abs((float) $result['amount'] - (float) $payment->amount) > 0.01) {
+            return false;
+        }
+
+        return $result['currency'] === null
+            || strtoupper((string) $result['currency']) === strtoupper((string) $payment->currency);
     }
 }

@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
 use App\Models\Payment;
+use App\Models\ServiceOrder;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\Payments\PaymentException;
 use App\Support\Payments\PaymentService;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +22,13 @@ class PaymentController extends Controller
     public function index(): Response
     {
         $payments = Payment::query()
-            ->with(['user', 'payable'])
+            ->with([
+                'user',
+                'payable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
+                    ServiceOrder::class => ['serviceListing'],
+                    Appointment::class => ['consultationType'],
+                ]),
+            ])
             ->latest('id')
             ->take(100)
             ->get();
@@ -39,10 +49,14 @@ class PaymentController extends Controller
             'reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        abort_unless($payment->status === Payment::STATUS_PAID, 422, 'Only paid payments can be refunded.');
+        if ($payment->status !== Payment::STATUS_PAID) {
+            return back()->withErrors(['payment' => 'Only paid payments can be refunded.']);
+        }
 
         try {
-            $refund = $payments->refund($payment, null, $validated['reason'] ?? null);
+            $refund = $payments->refund($payment, null, $validated['reason'] ?? 'Refunded by administrator');
+        } catch (PaymentException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
         } catch (RuntimeException) {
             return back()->withErrors(['payment' => 'The gateway could not process this refund right now.']);
         }

@@ -8,6 +8,7 @@ use App\Models\ServiceOrder;
 use App\Support\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class PaymentCallbackController extends Controller
 {
@@ -24,8 +25,16 @@ class PaymentCallbackController extends Controller
             ? Payment::query()->where('gateway_reference', $reference)->first()
             : null;
 
+        $verificationFailed = false;
+
         if ($payment !== null) {
-            $payments->verify($payment);
+            try {
+                $payments->verify($payment);
+            } catch (RuntimeException $exception) {
+                // The webhook will retry verification; never fail the redirect page.
+                report($exception);
+                $verificationFailed = true;
+            }
         }
 
         $target = match (true) {
@@ -34,6 +43,10 @@ class PaymentCallbackController extends Controller
             default => '/customer',
         };
 
-        return redirect($target);
+        $redirect = redirect($target);
+
+        return $verificationFailed
+            ? $redirect->withErrors(['payment' => 'We could not verify this payment yet. It will update automatically once the gateway confirms it.'])
+            : $redirect;
     }
 }

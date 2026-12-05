@@ -3,7 +3,10 @@ import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
 import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
+import {
+    StatusBadge,
+    getPaymentStatusLabel,
+} from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatMoney } from '@/types/marketplace';
@@ -33,6 +36,7 @@ export default function AdminPayments({
     payments: PaymentRow[];
 }) {
     const [refundTarget, setRefundTarget] = useState<PaymentRow | null>(null);
+    const [refundError, setRefundError] = useState<string | null>(null);
 
     return (
         <>
@@ -54,6 +58,15 @@ export default function AdminPayments({
                     The commission rate comes from config; payouts are not yet
                     automated.
                 </p>
+
+                {refundError ? (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+                    >
+                        {refundError}
+                    </p>
+                ) : null}
 
                 <Card className="overflow-hidden py-0">
                     <div className="overflow-x-auto">
@@ -138,6 +151,9 @@ export default function AdminPayments({
                                         <td className="px-5 py-3.5">
                                             <StatusBadge
                                                 status={payment.status}
+                                                label={getPaymentStatusLabel(
+                                                    payment.status,
+                                                )}
                                             />
                                         </td>
                                         <td className="px-5 py-3.5">
@@ -188,7 +204,15 @@ export default function AdminPayments({
                         router.post(
                             `/admin/payments/${refundTarget.id}/refund`,
                             {},
-                            { preserveState: true },
+                            {
+                                preserveState: true,
+                                onSuccess: () => setRefundError(null),
+                                onError: (errors) =>
+                                    setRefundError(
+                                        errors.payment ??
+                                            'The refund could not be processed.',
+                                    ),
+                            },
                         );
                     }
                 }}

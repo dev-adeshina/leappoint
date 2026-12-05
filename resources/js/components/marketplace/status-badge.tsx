@@ -84,8 +84,20 @@ const dotClasses: Record<Tone, string> = {
     external: 'bg-violet-500',
 };
 
+const paymentStatusLabels: Record<string, string> = {
+    pending: 'Awaiting payment',
+    paid: 'Paid',
+    failed: 'Failed',
+    refunded: 'Refunded',
+};
+
 export function getStatusLabel(status: string): string {
     return statusMap[status]?.label ?? status;
+}
+
+/** Payment records use `pending`, which the global map reserves for applications. */
+export function getPaymentStatusLabel(status: string): string {
+    return paymentStatusLabels[status] ?? getStatusLabel(status);
 }
 
 export function StatusBadge({
