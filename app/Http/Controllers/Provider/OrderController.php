@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Http\Controllers\Provider;
+
+use App\Http\Controllers\Controller;
+use App\Models\CaseMilestone;
+use App\Models\CaseNote;
+use App\Models\ProviderAccount;
+use App\Models\ServiceOrder;
+use App\Support\MarketplacePresenter;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrderController extends Controller
+{
+    use AuthorizesRequests;
+
+    /**
+     * Orders for every approved provider account the user belongs to.
+     */
+    public function index(Request $request): Response
+    {
+        $orders = ServiceOrder::query()
+            ->with([
+                'customer',
+                'providerAccount.profile',
+                'serviceListing',
+                'milestones.history.changer',
+            ])
+            ->whereIn('provider_account_id', $this->accountIdsFor($request))
+            ->orderByDesc('created_at')
+            ->get();
+
+        return Inertia::render('provider/orders', [
+            'orders' => $orders
+                ->map(fn (ServiceOrder $order) => MarketplacePresenter::order($order, includeMilestones: true))
+                ->all(),
+        ]);
+    }
+
+    /**
+     * Provider case workspace: all milestones (incl. internal), customer
+     * updates and internal notes as separate feeds.
+     */
+    public function show(ServiceOrder $order): Response
+    {
+        $this->authorize('view', $order);
+
+        $order->load([
+            'customer',
+            'providerAccount.profile',
+            'providerAccount.owner',
+            'serviceListing',
+            'milestones.history.changer',
+            'notes.author',
+        ]);
+
+        return Inertia::render('provider/order-detail', [
+            'order' => MarketplacePresenter::order($order, includeMilestones: true),
+            'customerUpdates' => $order->notes
+                ->where('visibility', CaseNote::VISIBILITY_CUSTOMER)
+                ->map(fn (CaseNote $note) => MarketplacePresenter::note($note))
+                ->values()
+                ->all(),
+            'internalNotes' => $order->notes
+                ->where('visibility', CaseNote::VISIBILITY_INTERNAL)
+                ->map(fn (CaseNote $note) => MarketplacePresenter::note($note))
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    /**
+     * Update a case milestone's state, recording history.
+     */
+    public function updateMilestone(Request $request, CaseMilestone $milestone): RedirectResponse
+    {
+        $validated = $request->validate([
+            'state' => ['required', Rule::in([
+                CaseMilestone::STATE_NOT_STARTED,
+                CaseMilestone::STATE_IN_PROGRESS,
+                CaseMilestone::STATE_WAITING_FOR_YOU,
+                CaseMilestone::STATE_WAITING_EXTERNAL,
+                CaseMilestone::STATE_COMPLETED,
+                CaseMilestone::STATE_SKIPPED,
+                CaseMilestone::STATE_BLOCKED,
+            ])],
+        ]);
+
+        $this->authorize('update', $milestone);
+
+        DB::transaction(function () use ($request, $milestone, $validated): void {
+            $oldState = $milestone->state;
+
+            $milestone->update([
+                'state' => $validated['state'],
+                'customer_action_required' => $validated['state'] === CaseMilestone::STATE_COMPLETED
+                    ? null
+                    : $milestone->customer_action_required,
+            ]);
+
+            $milestone->history()->create([
+                'old_state' => $oldState,
+                'new_state' => $validated['state'],
+                'changed_by' => $request->user()->id,
+            ]);
+        });
+
+        return back();
+    }
+
+    /**
+     * Send a customer-visible update. With "action required" ticked, the
+     * current milestone moves to waiting-for-you with this text.
+     */
+    public function storeCustomerUpdate(Request $request, ServiceOrder $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customerUpdate' => ['required', 'string', 'min:3', 'max:2000'],
+            'actionRequired' => ['nullable', 'boolean'],
+        ]);
+
+        $this->authorize('update', $order);
+
+        DB::transaction(function () use ($request, $order, $validated): void {
+            $order->notes()->create([
+                'author_user_id' => $request->user()->id,
+                'body' => $validated['customerUpdate'],
+                'visibility' => CaseNote::VISIBILITY_CUSTOMER,
+            ]);
+
+            if (! empty($validated['actionRequired'])) {
+                $milestone = $order->milestones()
+                    ->where('state', CaseMilestone::STATE_IN_PROGRESS)
+                    ->orderBy('sequence')
+                    ->first();
+
+                if ($milestone !== null) {
+                    $milestone->update([
+                        'state' => CaseMilestone::STATE_WAITING_FOR_YOU,
+                        'customer_action_required' => $validated['customerUpdate'],
+                    ]);
+
+                    $milestone->history()->create([
+                        'old_state' => CaseMilestone::STATE_IN_PROGRESS,
+                        'new_state' => CaseMilestone::STATE_WAITING_FOR_YOU,
+                        'changed_by' => $request->user()->id,
+                        'note' => 'Customer action requested via case update.',
+                    ]);
+                }
+            }
+        });
+
+        return back();
+    }
+
+    /**
+     * Add an internal note — never visible to the customer.
+     */
+    public function storeInternalNote(Request $request, ServiceOrder $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'internalNote' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+
+        $this->authorize('update', $order);
+
+        $order->notes()->create([
+            'author_user_id' => $request->user()->id,
+            'body' => $validated['internalNote'],
+            'visibility' => CaseNote::VISIBILITY_INTERNAL,
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Approved provider account ids the signed-in user owns or actively belongs to.
+     *
+     * @return array<int, int>
+     */
+    private function accountIdsFor(Request $request): array
+    {
+        $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return ProviderAccount::query()
+                ->where('status', ProviderAccount::STATUS_APPROVED)
+                ->pluck('id')
+                ->all();
+        }
+
+        $owned = $user->ownedProviderAccounts()
+            ->where('status', ProviderAccount::STATUS_APPROVED)
+            ->pluck('id');
+
+        $memberOf = $user->providerMemberships()
+            ->where('status', 'active')
+            ->whereHas('providerAccount', fn ($query) => $query->where('status', ProviderAccount::STATUS_APPROVED))
+            ->pluck('provider_account_id');
+
+        return $owned->merge($memberOf)->unique()->values()->all();
+    }
+}
