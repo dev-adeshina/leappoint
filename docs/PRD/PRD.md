@@ -1,5 +1,3 @@
-Below is the consolidated PRD, ready to save as PRD.md. I can’t attach a downloadable file in this chat, but you can copy the Markdown below into a file named PRD.md.
-
 Multi-Vendor Travel, Visa Services & Booking Platform
 Working title: Travel Services Marketplace
 Document type: Product Requirements Document
