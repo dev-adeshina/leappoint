@@ -296,12 +296,11 @@ export default function BookConsultation({
 
                                             {!consultation.isFree ? (
                                                 <p className="border-t pt-3 text-xs text-pretty text-muted-foreground">
-                                                    Payment is not connected yet
-                                                    (Phase 2). Booking now holds
-                                                    the time as “awaiting
-                                                    payment” — it is not
-                                                    confirmed until payment
-                                                    succeeds.
+                                                    You’ll be redirected to
+                                                    secure checkout next. This
+                                                    time is held as “awaiting
+                                                    payment” and only confirmed
+                                                    once payment succeeds.
                                                 </p>
                                             ) : null}
 
@@ -316,7 +315,7 @@ export default function BookConsultation({
                                                 {selectedSlot
                                                     ? consultation.isFree
                                                         ? 'Request this time'
-                                                        : 'Hold this time (awaiting payment)'
+                                                        : 'Continue to secure payment'
                                                     : 'Choose a time first'}
                                             </Button>
                                         </CardContent>

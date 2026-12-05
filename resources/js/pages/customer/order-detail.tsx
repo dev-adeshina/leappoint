@@ -189,6 +189,22 @@ export default function CustomerOrderDetail({
                                         </dd>
                                     </div>
                                 </dl>
+                                {order.status === 'awaiting_payment' &&
+                                order.paymentId ? (
+                                    <div className="border-t pt-3">
+                                        <Button className="w-full" asChild>
+                                            <a
+                                                href={`/customer/payments/${order.paymentId}/checkout`}
+                                            >
+                                                Pay now to start your case
+                                            </a>
+                                        </Button>
+                                        <p className="mt-2 text-xs text-pretty text-muted-foreground">
+                                            Your case starts once payment is
+                                            verified.
+                                        </p>
+                                    </div>
+                                ) : null}
                                 <p className="border-t pt-3 text-xs text-pretty text-muted-foreground">
                                     Providers offer assistance — the relevant
                                     authority makes the visa decision. Estimates

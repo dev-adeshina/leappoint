@@ -10,6 +10,7 @@ use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
 use App\Models\Conversation;
 use App\Models\Inquiry;
+use App\Models\Payment;
 use App\Models\ProviderAccount;
 use App\Models\ProviderApplication;
 use App\Models\ProviderClient;
@@ -116,6 +117,8 @@ class MarketplacePresenter
      */
     public static function appointment(Appointment $appointment): array
     {
+        $latestPayment = $appointment->payments->last();
+
         return [
             'id' => (string) $appointment->id,
             'providerName' => $appointment->providerAccount->profile->name,
@@ -127,6 +130,35 @@ class MarketplacePresenter
             'format' => $appointment->consultationType->format,
             'timezone' => $appointment->timezone,
             'status' => $appointment->status,
+            'paymentId' => $latestPayment !== null ? (string) $latestPayment->id : null,
+            'paymentStatus' => $latestPayment?->status,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function payment(Payment $payment): array
+    {
+        $payable = $payment->payable;
+
+        $payableLabel = match (true) {
+            $payable instanceof ServiceOrder => $payable->order_number.' · '.$payable->serviceListing->name,
+            $payable instanceof Appointment => $payable->appointment_number.' · '.$payable->consultationType->title,
+            default => $payment->reference,
+        };
+
+        return [
+            'id' => (string) $payment->id,
+            'reference' => $payment->reference,
+            'payerName' => $payment->user->name,
+            'payableLabel' => $payableLabel,
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'status' => $payment->status,
+            'gateway' => $payment->gateway,
+            'gatewayLabel' => $payment->gateway,
+            'createdAtLabel' => $payment->created_at?->format('j M Y') ?? '',
         ];
     }
 
@@ -189,9 +221,13 @@ class MarketplacePresenter
                 ->all()
             : [];
 
+        $latestPayment = $order->payments->last();
+
         return [
             'id' => (string) $order->id,
             'orderNumber' => $order->order_number,
+            'paymentId' => $latestPayment !== null ? (string) $latestPayment->id : null,
+            'paymentStatus' => $latestPayment?->status,
             'customerName' => $order->customer->name,
             'providerName' => $providerName,
             'providerId' => (string) $order->provider_account_id,

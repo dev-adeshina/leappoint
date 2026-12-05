@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Appointment;
 use App\Models\ConsultationType;
 use App\Support\MarketplacePresenter;
+use App\Support\Payments\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class AppointmentController extends Controller
 {
@@ -106,6 +108,25 @@ class AppointmentController extends Controller
 
             return $appointment;
         });
+
+        if (! $consultation->is_free) {
+            $payments = app(PaymentService::class);
+            $payment = $payments->createPayment(
+                $request->user(),
+                $appointment,
+                (float) $consultation->price,
+                $consultation->currency ?? 'GBP',
+            );
+
+            try {
+                $initialized = $payments->initialize($payment);
+            } catch (RuntimeException) {
+                return redirect("/customer/appointments/book/{$consultation->id}")
+                    ->withErrors(['slot' => 'Payment gateway is unavailable right now. Your time is held as awaiting payment — you can retry from your appointments.']);
+            }
+
+            return redirect($initialized['authorization_url']);
+        }
 
         return redirect("/customer/appointments/book/{$consultation->id}?".http_build_query([
             'booked' => $appointment->appointment_number,

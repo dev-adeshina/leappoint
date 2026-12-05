@@ -9,10 +9,12 @@ use App\Models\Quote;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStatusHistory;
 use App\Models\WorkflowTemplate;
+use App\Support\Payments\PaymentService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class QuoteController extends Controller
 {
@@ -44,7 +46,7 @@ class QuoteController extends Controller
                 'service_listing_id' => $inquiry->service_listing_id,
                 'quote_id' => $quote->id,
                 'inquiry_id' => $inquiry->id,
-                'status' => ServiceOrder::STATUS_IN_PROGRESS,
+                'status' => (float) $quote->amount > 0 ? ServiceOrder::STATUS_AWAITING_PAYMENT : ServiceOrder::STATUS_IN_PROGRESS,
                 'amount' => $quote->amount,
                 'currency' => $quote->currency,
             ]);
@@ -71,7 +73,7 @@ class QuoteController extends Controller
                         'name' => $templateMilestone->name,
                         'description' => $templateMilestone->description,
                         'sequence' => $templateMilestone->sequence,
-                        'state' => $index === 0
+                        'state' => $index === 0 && (float) $quote->amount <= 0
                             ? CaseMilestone::STATE_IN_PROGRESS
                             : CaseMilestone::STATE_NOT_STARTED,
                         'responsible_party' => $templateMilestone->responsible_party,
@@ -82,13 +84,27 @@ class QuoteController extends Controller
 
             ServiceOrderStatusHistory::query()->create([
                 'service_order_id' => $order->id,
-                'status' => ServiceOrder::STATUS_IN_PROGRESS,
+                'status' => $order->status,
                 'changed_by' => $quote->customer_user_id,
                 'note' => 'Quote accepted by customer; order created.',
             ]);
 
             return $order;
         });
+
+        if ((float) $quote->amount > 0) {
+            $payments = app(PaymentService::class);
+            $payment = $payments->createPayment($request->user(), $order, (float) $quote->amount, $quote->currency);
+
+            try {
+                $initialized = $payments->initialize($payment);
+            } catch (RuntimeException) {
+                return redirect('/customer/orders/'.$order->id)
+                    ->withErrors(['payment' => 'Payment gateway is unavailable right now. Your order is awaiting payment — you can retry payment from the order page.']);
+            }
+
+            return redirect($initialized['authorization_url']);
+        }
 
         return redirect('/customer/orders/'.$order->id);
     }

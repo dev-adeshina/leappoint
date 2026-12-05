@@ -69,7 +69,8 @@ test('providers can send quotes and customers accepting creates an order with mi
         ->and($inquiry->fresh()->status)->toBe(Inquiry::STATUS_CONVERTED)
         ->and($order->customer_user_id)->toBe($amara->id)
         ->and($order->milestones)->toHaveCount(8)
-        ->and($order->milestones->first()->state)->toBe(CaseMilestone::STATE_IN_PROGRESS);
+        ->and($order->status)->toBe(ServiceOrder::STATUS_AWAITING_PAYMENT)
+        ->and($order->milestones->first()->state)->toBe(CaseMilestone::STATE_NOT_STARTED);
 });
 
 test('providers can create clients linked to customer accounts', function () {

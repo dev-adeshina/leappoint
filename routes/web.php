@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ProviderApplicationController as AdminProviderApplicationController;
 use App\Http\Controllers\Admin\ProviderController as AdminProviderController;
 use App\Http\Controllers\Admin\SupportController as AdminSupportController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Customer\QuoteController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PaymentCheckoutController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\Provider\AppointmentController as ProviderAppointmentController;
 use App\Http\Controllers\Provider\ClientController;
@@ -131,6 +133,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/customer/notifications', [NotificationController::class, 'index'])->name('customer.notifications.index');
 
+    Route::get('/customer/payments/{payment}/checkout', [PaymentCheckoutController::class, 'checkout'])->name('customer.payments.checkout');
+
     Route::post('/customer/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('customer.notifications.read-all');
 
 });
@@ -221,7 +225,9 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('/admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
 
-    Route::inertia('/admin/payments', 'admin/payments')->name('admin.payments.index');
+    Route::get('/admin/payments', [AdminPaymentController::class, 'index'])->name('admin.payments.index');
+
+    Route::post('/admin/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('admin.payments.refund');
 
     Route::get('/admin/support', [AdminSupportController::class, 'index'])->name('admin.support.index');
 

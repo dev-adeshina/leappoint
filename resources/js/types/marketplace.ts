@@ -97,6 +97,8 @@ export interface ServiceOrder {
     amount: number | null;
     currency: string;
     createdAt: string;
+    paymentId?: string | null;
+    paymentStatus?: string | null;
     milestones: CaseMilestone[];
 }
 
@@ -135,6 +137,8 @@ export interface Appointment {
     format: MeetingFormat;
     timezone: string;
     status: AppointmentStatus;
+    paymentId?: string | null;
+    paymentStatus?: string | null;
 }
 
 export type InquiryStatus =

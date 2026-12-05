@@ -4,6 +4,7 @@ namespace App\Support\Payments;
 
 use App\Contracts\PaymentGateway;
 use App\Models\Appointment;
+use App\Models\CaseMilestone;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\ServiceOrder;
@@ -62,6 +63,8 @@ class PaymentService
      */
     public function initialize(Payment $payment, array $options = []): array
     {
+        $options['callback_url'] ??= config('payments.callback_url') ?: route('payments.callback');
+
         $result = $this->driver($payment->gateway)->initialize($payment, $options);
 
         $payment->update(['authorization_url' => $result['authorization_url']]);
@@ -92,6 +95,7 @@ class PaymentService
                 ]);
 
                 $this->recordCommission($locked);
+                $this->applyPaidSideEffects($locked);
 
                 AuditLogger::log($locked->user, 'Payment confirmed', $locked, [
                     'subject_label' => $locked->reference,
@@ -128,6 +132,7 @@ class PaymentService
                 && (float) $refundAmount >= (float) $payment->amount
                 && $payment->status === Payment::STATUS_PAID) {
                 $payment->update(['status' => Payment::STATUS_REFUNDED]);
+                $this->applyRefundedSideEffects($payment->fresh());
             }
 
             return $refund;
@@ -182,5 +187,67 @@ class PaymentService
             'currency' => $payment->currency,
             'status' => 'recorded',
         ]);
+    }
+
+    /**
+     * Advance the payable when its payment is confirmed:
+     * held appointments become confirmed; awaiting-payment orders start.
+     */
+    private function applyPaidSideEffects(Payment $payment): void
+    {
+        $payable = $payment->payable;
+
+        if ($payable instanceof Appointment && $payable->status === Appointment::STATUS_AWAITING_PAYMENT) {
+            $payable->update(['status' => Appointment::STATUS_CONFIRMED]);
+            $payable->statusHistory()->create([
+                'status' => Appointment::STATUS_CONFIRMED,
+                'changed_by' => $payment->user_id,
+                'note' => 'Confirmed after successful payment.',
+            ]);
+        }
+
+        if ($payable instanceof ServiceOrder && $payable->status === ServiceOrder::STATUS_AWAITING_PAYMENT) {
+            $payable->update(['status' => ServiceOrder::STATUS_IN_PROGRESS]);
+
+            $firstMilestone = $payable->milestones()
+                ->where('state', CaseMilestone::STATE_NOT_STARTED)
+                ->orderBy('sequence')
+                ->first();
+
+            if ($firstMilestone !== null) {
+                $firstMilestone->update(['state' => CaseMilestone::STATE_IN_PROGRESS]);
+                $firstMilestone->history()->create([
+                    'old_state' => CaseMilestone::STATE_NOT_STARTED,
+                    'new_state' => CaseMilestone::STATE_IN_PROGRESS,
+                    'changed_by' => $payment->user_id,
+                    'note' => 'Started after payment confirmed.',
+                ]);
+            }
+        }
+    }
+
+    private function applyRefundedSideEffects(Payment $payment): void
+    {
+        $payable = $payment->payable;
+
+        if ($payable instanceof Appointment && in_array($payable->status, [
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_REQUESTED,
+            Appointment::STATUS_AWAITING_PAYMENT,
+        ], true)) {
+            $payable->update(['status' => Appointment::STATUS_CANCELLED]);
+            $payable->statusHistory()->create([
+                'status' => Appointment::STATUS_CANCELLED,
+                'changed_by' => $payment->user_id,
+                'note' => 'Cancelled after full refund.',
+            ]);
+        }
+
+        if ($payable instanceof ServiceOrder && in_array($payable->status, [
+            ServiceOrder::STATUS_IN_PROGRESS,
+            ServiceOrder::STATUS_AWAITING_PAYMENT,
+        ], true)) {
+            $payable->update(['status' => ServiceOrder::STATUS_CANCELLED]);
+        }
     }
 }

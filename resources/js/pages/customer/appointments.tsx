@@ -63,10 +63,19 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
                             Meeting link will appear here
                         </Button>
                     ) : appointment.status === 'awaiting_payment' ? (
-                        <span className="text-sm text-muted-foreground">
-                            Confirmed only after successful payment (payments
-                            arrive in Phase 2).
-                        </span>
+                        appointment.paymentId ? (
+                            <Button size="sm" asChild>
+                                <a
+                                    href={`/customer/payments/${appointment.paymentId}/checkout`}
+                                >
+                                    Pay now
+                                </a>
+                            </Button>
+                        ) : (
+                            <span className="text-sm text-muted-foreground">
+                                Confirmed only after successful payment.
+                            </span>
+                        )
                     ) : null}
                     <Button
                         size="sm"

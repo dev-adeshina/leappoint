@@ -2,6 +2,7 @@
 
 use App\Models\Appointment;
 use App\Models\ConsultationType;
+use App\Models\Payment;
 use App\Models\ProviderAccount;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -44,15 +45,17 @@ test('paid consultations are held awaiting payment not confirmed', function () {
         ->where('title', 'Student visa strategy consultation')
         ->firstOrFail();
 
-    $this->actingAs($customer)
-        ->post("/customer/appointments/book/{$consultation->id}", ['slot' => nextSlotFor($consultation, 2)])
-        ->assertRedirect("/customer/appointments/book/{$consultation->id}?booked=".Appointment::query()->latest('id')->value('appointment_number').'&status=awaiting_payment');
+    $response = $this->actingAs($customer)
+        ->post("/customer/appointments/book/{$consultation->id}", ['slot' => nextSlotFor($consultation, 2)]);
 
     $this->assertDatabaseHas('appointments', [
         'consultation_type_id' => $consultation->id,
         'customer_user_id' => $customer->id,
         'status' => Appointment::STATUS_AWAITING_PAYMENT,
     ]);
+
+    $payment = Payment::query()->latest('id')->firstOrFail();
+    $response->assertRedirect(url('/payments/callback?reference='.$payment->gateway_reference));
 });
 
 test('double booking the same slot is rejected', function () {

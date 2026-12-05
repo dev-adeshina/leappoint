@@ -24,9 +24,12 @@ class FakeGateway implements PaymentGateway
 
     public function initialize(Payment $payment, array $options = []): array
     {
+        $callback = $options['callback_url'] ?? url('/payments/callback');
+        $separator = str_contains((string) $callback, '?') ? '&' : '?';
+
         return [
             'reference' => $payment->gateway_reference,
-            'authorization_url' => $options['callback_url'] ?? url('/payments/fake/complete?reference='.$payment->gateway_reference),
+            'authorization_url' => $callback.$separator.'reference='.$payment->gateway_reference,
         ];
     }
 
