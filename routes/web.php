@@ -19,6 +19,8 @@ use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\QuoteController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\Provider\AppointmentController as ProviderAppointmentController;
 use App\Http\Controllers\Provider\ClientController;
 use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
@@ -51,6 +53,12 @@ Route::post('/services/{service}/inquire', [InquiryController::class, 'store'])
 Route::get('/providers', [PublicController::class, 'providers'])->name('providers.index');
 
 Route::get('/providers/{provider}', [PublicController::class, 'providerShow'])->name('providers.show');
+
+// --- Payment gateway webhooks/callback (provider selected by config) ---
+
+Route::post('/webhooks/payments/{gateway}', [PaymentWebhookController::class, 'handle'])->name('payments.webhook');
+
+Route::get('/payments/callback', [PaymentCallbackController::class, 'handle'])->name('payments.callback');
 
 Route::inertia('/flights', 'public/flights')->name('flights.index');
 
