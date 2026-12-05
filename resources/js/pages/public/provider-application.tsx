@@ -1,7 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle, CircleDot, Info } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -14,15 +13,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
-
-interface FormErrors {
-    businessName?: string;
-    contactName?: string;
-    email?: string;
-    servicesSummary?: string;
-    terms?: string;
-}
 
 const inputClasses = 'h-11 rounded-lg bg-white';
 const textareaClasses =
@@ -64,70 +56,24 @@ const reviewSteps = [
     },
 ];
 
-function formString(data: FormData, key: string): string {
-    const value = data.get(key);
-
-    return typeof value === 'string' ? value.trim() : '';
-}
-
-export default function ProviderApplication() {
+export default function ProviderApplication({
+    application,
+}: {
+    application: {
+        reference: string;
+        businessName: string;
+        status: string;
+    } | null;
+}) {
     const { url } = usePage();
     const presetStatus = new URLSearchParams(url.split('?')[1] ?? '').get(
         'status',
     );
     const [view, setView] = useState<'form' | 'status'>(
-        presetStatus === 'pending' ? 'status' : 'form',
+        application || presetStatus === 'pending' ? 'status' : 'form',
     );
-    const [reference, setReference] = useState('APP-2026-0987');
-    const [businessName, setBusinessName] = useState('Your business');
-    const [errors, setErrors] = useState<FormErrors>({});
-
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const business = formString(data, 'businessName');
-        const contact = formString(data, 'contactName');
-        const email = formString(data, 'email');
-        const services = formString(data, 'servicesSummary');
-        const terms = data.get('terms') === 'on';
-
-        const nextErrors: FormErrors = {};
-
-        if (!business) {
-            nextErrors.businessName =
-                'Please enter your business or trading name.';
-        }
-
-        if (!contact) {
-            nextErrors.contactName = 'Please enter a contact name.';
-        }
-
-        if (!email) {
-            nextErrors.email = 'Please enter a work email address.';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            nextErrors.email = 'Please enter a valid email address.';
-        }
-
-        if (services.length < 20) {
-            nextErrors.servicesSummary =
-                'Summarise your services in at least 20 characters.';
-        }
-
-        if (!terms) {
-            nextErrors.terms =
-                'Please agree to the provider terms to continue.';
-        }
-
-        setErrors(nextErrors);
-
-        if (Object.keys(nextErrors).length > 0) {
-            return;
-        }
-
-        setBusinessName(business);
-        setReference(`APP-2026-${1000 + Math.floor(Math.random() * 800)}`);
-        setView('status');
-    };
+    const reference = application?.reference ?? 'APP-2026-0987';
+    const businessName = application?.businessName ?? 'Your business';
 
     return (
         <>
@@ -144,7 +90,11 @@ export default function ProviderApplication() {
                             <CardHeader className="gap-2 px-5 pt-5 pb-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <CardTitle>Application status</CardTitle>
-                                    <StatusBadge status="pending" />
+                                    <StatusBadge
+                                        status={
+                                            application?.status ?? 'pending'
+                                        }
+                                    />
                                 </div>
                                 <CardDescription>
                                     Reference <strong>{reference}</strong> ·{' '}
@@ -239,198 +189,226 @@ export default function ProviderApplication() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="px-5 pb-6">
-                                <form
-                                    onSubmit={handleSubmit}
-                                    noValidate
+                                <Form
+                                    action="/provider-application"
+                                    method="post"
+                                    disableWhileProcessing
+                                    onSuccess={() => setView('status')}
                                     className="flex flex-col gap-5"
                                 >
-                                    <div className="grid gap-5 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-business">
-                                                Business / individual name
-                                            </Label>
-                                            <Input
-                                                id="app-business"
-                                                name="businessName"
-                                                required
-                                                placeholder="e.g. Meridian Study Advisors"
-                                                className={inputClasses}
-                                                aria-invalid={Boolean(
-                                                    errors.businessName,
-                                                )}
-                                            />
-                                            <FieldError
-                                                message={errors.businessName}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-type">
-                                                Provider type
-                                            </Label>
-                                            <select
-                                                id="app-type"
-                                                name="providerType"
-                                                className={selectClasses}
-                                                defaultValue="Consultant"
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <div className="grid gap-5 sm:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-business">
+                                                        Business / individual
+                                                        name
+                                                    </Label>
+                                                    <Input
+                                                        id="app-business"
+                                                        name="businessName"
+                                                        required
+                                                        placeholder="e.g. Meridian Study Advisors"
+                                                        className={inputClasses}
+                                                        aria-invalid={Boolean(
+                                                            errors.businessName,
+                                                        )}
+                                                    />
+                                                    <FieldError
+                                                        message={
+                                                            errors.businessName
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-type">
+                                                        Provider type
+                                                    </Label>
+                                                    <select
+                                                        id="app-type"
+                                                        name="providerType"
+                                                        className={
+                                                            selectClasses
+                                                        }
+                                                        defaultValue="Consultant"
+                                                    >
+                                                        <option>
+                                                            Consultant
+                                                        </option>
+                                                        <option>
+                                                            Travel agent
+                                                        </option>
+                                                        <option>
+                                                            Tourism agency
+                                                        </option>
+                                                        <option>
+                                                            Other travel
+                                                            professional
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid gap-5 sm:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-contact">
+                                                        Contact name
+                                                    </Label>
+                                                    <Input
+                                                        id="app-contact"
+                                                        name="contactName"
+                                                        required
+                                                        autoComplete="name"
+                                                        className={inputClasses}
+                                                        aria-invalid={Boolean(
+                                                            errors.contactName,
+                                                        )}
+                                                    />
+                                                    <FieldError
+                                                        message={
+                                                            errors.contactName
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-email">
+                                                        Work email
+                                                    </Label>
+                                                    <Input
+                                                        id="app-email"
+                                                        name="email"
+                                                        type="email"
+                                                        required
+                                                        autoComplete="email"
+                                                        placeholder="you@yourbusiness.example"
+                                                        className={inputClasses}
+                                                        aria-invalid={Boolean(
+                                                            errors.email,
+                                                        )}
+                                                    />
+                                                    <FieldError
+                                                        message={errors.email}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="grid gap-5 sm:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-locations">
+                                                        Operating locations
+                                                    </Label>
+                                                    <Input
+                                                        id="app-locations"
+                                                        name="locations"
+                                                        placeholder="City, country"
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-hours">
+                                                        Operating hours
+                                                    </Label>
+                                                    <Input
+                                                        id="app-hours"
+                                                        name="hours"
+                                                        placeholder="e.g. Mon–Fri, 9:00–17:30"
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="grid gap-5 sm:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-destinations">
+                                                        Destinations supported
+                                                    </Label>
+                                                    <Input
+                                                        id="app-destinations"
+                                                        name="destinations"
+                                                        placeholder="e.g. United Kingdom, Canada"
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="app-languages">
+                                                        Languages
+                                                    </Label>
+                                                    <Input
+                                                        id="app-languages"
+                                                        name="languages"
+                                                        placeholder="e.g. English, French"
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="app-services">
+                                                    Services you offer
+                                                </Label>
+                                                <textarea
+                                                    id="app-services"
+                                                    name="servicesSummary"
+                                                    required
+                                                    rows={4}
+                                                    placeholder="Which services and destinations will you list? e.g. UK student visa support for applicants from West Africa…"
+                                                    className={textareaClasses}
+                                                    aria-invalid={Boolean(
+                                                        errors.servicesSummary,
+                                                    )}
+                                                />
+                                                <FieldError
+                                                    message={
+                                                        errors.servicesSummary
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="app-details">
+                                                    Relevant business details
+                                                    (optional)
+                                                </Label>
+                                                <textarea
+                                                    id="app-details"
+                                                    name="details"
+                                                    rows={3}
+                                                    placeholder="Anything reviewers should know — years operating, specialisms, registrations…"
+                                                    className={textareaClasses}
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-2">
+                                                <label className="flex items-start gap-2.5 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="terms"
+                                                        className="mt-0.5 size-4 rounded accent-primary"
+                                                        aria-invalid={Boolean(
+                                                            errors.terms,
+                                                        )}
+                                                    />
+                                                    I agree to the provider
+                                                    terms and policies, and I
+                                                    understand profiles are only
+                                                    published after review.
+                                                </label>
+                                                <FieldError
+                                                    message={errors.terms}
+                                                />
+                                            </div>
+
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                                className="h-11 w-full bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8] sm:w-fit sm:px-8"
                                             >
-                                                <option>Consultant</option>
-                                                <option>Travel agent</option>
-                                                <option>Tourism agency</option>
-                                                <option>
-                                                    Other travel professional
-                                                </option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-5 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-contact">
-                                                Contact name
-                                            </Label>
-                                            <Input
-                                                id="app-contact"
-                                                name="contactName"
-                                                required
-                                                autoComplete="name"
-                                                className={inputClasses}
-                                                aria-invalid={Boolean(
-                                                    errors.contactName,
-                                                )}
-                                            />
-                                            <FieldError
-                                                message={errors.contactName}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-email">
-                                                Work email
-                                            </Label>
-                                            <Input
-                                                id="app-email"
-                                                name="email"
-                                                type="email"
-                                                required
-                                                autoComplete="email"
-                                                placeholder="you@yourbusiness.example"
-                                                className={inputClasses}
-                                                aria-invalid={Boolean(
-                                                    errors.email,
-                                                )}
-                                            />
-                                            <FieldError
-                                                message={errors.email}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-5 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-locations">
-                                                Operating locations
-                                            </Label>
-                                            <Input
-                                                id="app-locations"
-                                                name="locations"
-                                                placeholder="City, country"
-                                                className={inputClasses}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-hours">
-                                                Operating hours
-                                            </Label>
-                                            <Input
-                                                id="app-hours"
-                                                name="hours"
-                                                placeholder="e.g. Mon–Fri, 9:00–17:30"
-                                                className={inputClasses}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-5 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-destinations">
-                                                Destinations supported
-                                            </Label>
-                                            <Input
-                                                id="app-destinations"
-                                                name="destinations"
-                                                placeholder="e.g. United Kingdom, Canada"
-                                                className={inputClasses}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="app-languages">
-                                                Languages
-                                            </Label>
-                                            <Input
-                                                id="app-languages"
-                                                name="languages"
-                                                placeholder="e.g. English, French"
-                                                className={inputClasses}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="app-services">
-                                            Services you offer
-                                        </Label>
-                                        <textarea
-                                            id="app-services"
-                                            name="servicesSummary"
-                                            required
-                                            rows={4}
-                                            placeholder="Which services and destinations will you list? e.g. UK student visa support for applicants from West Africa…"
-                                            className={textareaClasses}
-                                            aria-invalid={Boolean(
-                                                errors.servicesSummary,
-                                            )}
-                                        />
-                                        <FieldError
-                                            message={errors.servicesSummary}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="app-details">
-                                            Relevant business details (optional)
-                                        </Label>
-                                        <textarea
-                                            id="app-details"
-                                            name="details"
-                                            rows={3}
-                                            placeholder="Anything reviewers should know — years operating, specialisms, registrations…"
-                                            className={textareaClasses}
-                                        />
-                                    </div>
-
-                                    <div className="flex flex-col gap-2">
-                                        <label className="flex items-start gap-2.5 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                name="terms"
-                                                className="mt-0.5 size-4 rounded accent-primary"
-                                                aria-invalid={Boolean(
-                                                    errors.terms,
-                                                )}
-                                            />
-                                            I agree to the provider terms and
-                                            policies, and I understand profiles
-                                            are only published after review.
-                                        </label>
-                                        <FieldError message={errors.terms} />
-                                    </div>
-
-                                    <Button
-                                        type="submit"
-                                        className="h-11 w-full bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8] sm:w-fit sm:px-8"
-                                    >
-                                        Submit application
-                                    </Button>
-                                </form>
+                                                {processing && <Spinner />}
+                                                Submit application
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
                             </CardContent>
                         </Card>
 

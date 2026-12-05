@@ -8,9 +8,29 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProviderApplicationController extends Controller
 {
+    /**
+     * Application form, or the signed-in applicant's latest application status.
+     */
+    public function create(Request $request): Response
+    {
+        $application = $request->user()?->providerApplications()
+            ->latest('id')
+            ->first();
+
+        return Inertia::render('public/provider-application', [
+            'application' => $application !== null ? [
+                'reference' => 'APP-2026-'.str_pad((string) $application->id, 4, '0', STR_PAD_LEFT),
+                'businessName' => $application->business_name,
+                'status' => $application->status,
+            ] : null,
+        ]);
+    }
+
     /**
      * Store a provider application for the signed-in user and create the
      * pending provider account it will activate on approval.

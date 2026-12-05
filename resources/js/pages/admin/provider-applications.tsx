@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
 import { StatusBadge } from '@/components/marketplace/status-badge';
@@ -8,8 +8,10 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { mockProviderApplications } from '@/data/mock';
-import type { ProviderApplicationStatus } from '@/types/marketplace';
+import type {
+    ProviderApplication,
+    ProviderApplicationStatus,
+} from '@/types/marketplace';
 
 type Filter = 'all' | ProviderApplicationStatus;
 
@@ -30,30 +32,36 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function AdminProviderApplications() {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('all');
+export default function AdminProviderApplications({
+    applications,
+    filters: initialFilters,
+}: {
+    applications: ProviderApplication[];
+    filters: { status: string; q: string };
+}) {
+    const [query, setQuery] = useState(initialFilters.q);
+    const [filter, setFilter] = useState<Filter>(
+        (filters.some((item) => item.id === initialFilters.status)
+            ? initialFilters.status
+            : 'all') as Filter,
+    );
 
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
+    const visit = (nextQuery: string, nextFilter: Filter) => {
+        const params: Record<string, string> = {};
 
-        return mockProviderApplications.filter((application) => {
-            const matchesTerm =
-                !term ||
-                [
-                    application.businessName,
-                    application.contactName,
-                    application.email,
-                ]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term);
-            const matchesFilter =
-                filter === 'all' || application.status === filter;
+        if (nextQuery.trim()) {
+            params.q = nextQuery.trim();
+        }
 
-            return matchesTerm && matchesFilter;
+        if (nextFilter !== 'all') {
+            params.status = nextFilter;
+        }
+
+        router.get('/admin/provider-applications', params, {
+            preserveState: true,
+            replace: true,
         });
-    }, [query, filter]);
+    };
 
     return (
         <>
@@ -67,6 +75,7 @@ export default function AdminProviderApplications() {
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() => visit(query, filter)}
                     placeholder="Search by business, contact or email…"
                 />
 
@@ -80,7 +89,10 @@ export default function AdminProviderApplications() {
                             key={item.id}
                             type="button"
                             aria-pressed={filter === item.id}
-                            onClick={() => setFilter(item.id)}
+                            onClick={() => {
+                                setFilter(item.id);
+                                visit(query, item.id);
+                            }}
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
@@ -94,8 +106,8 @@ export default function AdminProviderApplications() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    {results.length > 0 ? (
-                        results.map((application) => (
+                    {applications.length > 0 ? (
+                        applications.map((application) => (
                             <Card
                                 key={application.id}
                                 className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"

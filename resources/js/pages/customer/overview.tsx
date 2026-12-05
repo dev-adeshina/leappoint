@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowRight,
     CalendarDays,
     FolderOpen,
     Inbox,
@@ -30,18 +31,11 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import {
-    getCustomerMilestones,
-    mockAppointments,
-    mockConversations,
-    mockCurrentUser,
-    mockOrders,
-} from '@/data/mock';
 import { formatMoney } from '@/types/marketplace';
-import type { ServiceOrder } from '@/types/marketplace';
+import type { Appointment, ServiceOrder } from '@/types/marketplace';
 
 function progressFor(order: ServiceOrder): number {
-    const milestones = getCustomerMilestones(order);
+    const milestones = order.milestones;
 
     if (milestones.length === 0) {
         return 0;
@@ -87,34 +81,31 @@ const boardColumns: {
     { id: 'done', title: 'Completed', statuses: ['completed'] },
 ];
 
-export default function CustomerOverview() {
+export default function CustomerOverview({
+    stats,
+    activeOrder,
+    upcomingAppointments,
+    orders,
+}: {
+    stats: {
+        activeServices: number;
+        actionNeeded: number;
+        upcomingAppointments: number;
+        unreadMessages: number;
+    };
+    activeOrder: ServiceOrder | null;
+    upcomingAppointments: Appointment[];
+    orders: ServiceOrder[];
+}) {
+    const { auth } = usePage().props;
     const [selectedOrder, setSelectedOrder] = useState<ServiceOrder | null>(
         null,
     );
 
-    const firstName = mockCurrentUser.customer.name.split(' ')[0];
-    const myOrders = mockOrders.filter(
-        (order) => order.customerName === mockCurrentUser.customer.name,
-    );
-    const activeOrder = myOrders[0];
-    const visibleMilestones = getCustomerMilestones(activeOrder);
-    const actionMilestone = visibleMilestones.find(
+    const firstName = auth?.user?.name?.split(' ')[0] ?? 'there';
+    const actionMilestone = activeOrder?.milestones.find(
         (milestone) => milestone.state === 'waiting_for_you',
     );
-    const upcomingAppointments = mockAppointments.filter(
-        (appointment) =>
-            appointment.customerName === mockCurrentUser.customer.name &&
-            (appointment.status === 'confirmed' ||
-                appointment.status === 'requested' ||
-                appointment.status === 'awaiting_payment'),
-    );
-    const unreadTotal = mockConversations.reduce(
-        (total, conversation) => total + conversation.unreadCount,
-        0,
-    );
-    const activeCount = myOrders.filter(
-        (order) => order.status !== 'completed' && order.status !== 'cancelled',
-    ).length;
 
     return (
         <>
@@ -125,7 +116,7 @@ export default function CustomerOverview() {
                     description="Here is what needs your attention across your services, appointments and messages."
                 />
 
-                {actionMilestone ? (
+                {actionMilestone && activeOrder ? (
                     <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950">
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
                             <AlertTriangle
@@ -143,8 +134,8 @@ export default function CustomerOverview() {
                             </p>
                         </div>
                         <Button size="sm" asChild>
-                            <Link href="/customer/messages?conversation=conv-1">
-                                Open conversation
+                            <Link href={`/customer/orders/${activeOrder.id}`}>
+                                Open case
                             </Link>
                         </Button>
                     </div>
@@ -153,14 +144,14 @@ export default function CustomerOverview() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
                         label="Active services"
-                        value={activeCount}
+                        value={stats.activeServices}
                         icon={FolderOpen}
                         href="/customer/orders"
                         iconClasses="bg-bauhaus-blue"
                     />
                     <StatCard
                         label="Action needed"
-                        value={actionMilestone ? 1 : 0}
+                        value={stats.actionNeeded}
                         description="Waiting for your information"
                         icon={AlertTriangle}
                         href="/customer/orders"
@@ -168,14 +159,14 @@ export default function CustomerOverview() {
                     />
                     <StatCard
                         label="Upcoming appointments"
-                        value={upcomingAppointments.length}
+                        value={stats.upcomingAppointments}
                         icon={CalendarDays}
                         href="/customer/appointments"
                         iconClasses="bg-mid-teal"
                     />
                     <StatCard
                         label="Unread messages"
-                        value={unreadTotal}
+                        value={stats.unreadMessages}
                         icon={Mail}
                         href="/customer/messages"
                         iconClasses="bg-[#1C1B17]"
@@ -183,22 +174,49 @@ export default function CustomerOverview() {
                 </div>
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
-                    <Card className="py-0">
-                        <CardHeader className="gap-1 px-5 pt-5 pb-2">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <CardTitle>Active service</CardTitle>
-                                <StatusBadge status={activeOrder.status} />
-                            </div>
-                            <CardDescription>
-                                {activeOrder.serviceName} ·{' '}
-                                {activeOrder.providerName} ·{' '}
-                                {activeOrder.orderNumber}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="px-5 pb-5">
-                            <ProgressTimeline milestones={visibleMilestones} />
-                        </CardContent>
-                    </Card>
+                    {activeOrder ? (
+                        <Card className="py-0">
+                            <CardHeader className="gap-1 px-5 pt-5 pb-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <CardTitle>Active service</CardTitle>
+                                    <StatusBadge status={activeOrder.status} />
+                                </div>
+                                <CardDescription>
+                                    {activeOrder.serviceName} ·{' '}
+                                    {activeOrder.providerName} ·{' '}
+                                    {activeOrder.orderNumber}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="px-5 pb-5">
+                                <ProgressTimeline
+                                    milestones={activeOrder.milestones}
+                                />
+                                <div className="mt-4 border-t pt-4">
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link
+                                            href={`/customer/orders/${activeOrder.id}`}
+                                        >
+                                            Open full case
+                                            <ArrowRight aria-hidden="true" />
+                                        </Link>
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <EmptyState
+                            icon={FolderOpen}
+                            title="No active services yet"
+                            description="When you inquire about or purchase a service, its progress tracker will appear here."
+                            action={
+                                <Button asChild>
+                                    <Link href="/services">
+                                        Browse services
+                                    </Link>
+                                </Button>
+                            }
+                        />
+                    )}
 
                     <div className="flex flex-col gap-4">
                         <Card className="py-0">
@@ -276,7 +294,6 @@ export default function CustomerOverview() {
                     </div>
                 </div>
 
-                {/* Board — ChronoTask reference pattern adapted to service orders. */}
                 <section
                     aria-labelledby="orders-board"
                     className="flex flex-col gap-3"
@@ -296,13 +313,13 @@ export default function CustomerOverview() {
                         </div>
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Inbox aria-hidden="true" className="size-3.5" />
-                            {myOrders.length} orders
+                            {orders.length} orders
                         </span>
                     </div>
 
                     <div className="grid gap-4 md:grid-cols-3">
                         {boardColumns.map((column) => {
-                            const orders = myOrders.filter((order) =>
+                            const columnOrders = orders.filter((order) =>
                                 column.statuses.includes(order.status),
                             );
 
@@ -328,11 +345,11 @@ export default function CustomerOverview() {
                                             {column.title}
                                         </span>
                                         <span className="rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                                            {orders.length}
+                                            {columnOrders.length}
                                         </span>
                                     </h3>
-                                    {orders.length > 0 ? (
-                                        orders.map((order) => {
+                                    {columnOrders.length > 0 ? (
+                                        columnOrders.map((order) => {
                                             const progress = progressFor(order);
 
                                             return (
@@ -492,24 +509,25 @@ export default function CustomerOverview() {
                                     <h3 className="mb-2 text-sm font-semibold">
                                         Milestones
                                     </h3>
-                                    {getCustomerMilestones(selectedOrder)
-                                        .length > 0 ? (
+                                    {selectedOrder.milestones.length > 0 ? (
                                         <ul className="flex flex-col gap-2">
-                                            {getCustomerMilestones(
-                                                selectedOrder,
-                                            ).map((milestone) => (
-                                                <li
-                                                    key={milestone.id}
-                                                    className="flex items-center justify-between gap-2 border-b pb-2 last:border-0"
-                                                >
-                                                    <span className="text-sm text-pretty">
-                                                        {milestone.name}
-                                                    </span>
-                                                    <StatusBadge
-                                                        status={milestone.state}
-                                                    />
-                                                </li>
-                                            ))}
+                                            {selectedOrder.milestones.map(
+                                                (milestone) => (
+                                                    <li
+                                                        key={milestone.id}
+                                                        className="flex items-center justify-between gap-2 border-b pb-2 last:border-0"
+                                                    >
+                                                        <span className="text-sm text-pretty">
+                                                            {milestone.name}
+                                                        </span>
+                                                        <StatusBadge
+                                                            status={
+                                                                milestone.state
+                                                            }
+                                                        />
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                     ) : (
                                         <p className="text-sm text-muted-foreground">
@@ -521,20 +539,17 @@ export default function CustomerOverview() {
 
                                 <div className="flex flex-col gap-2 border-t pt-4">
                                     <Button asChild>
-                                        <Link href="/customer/messages?conversation=conv-1">
-                                            Open conversation
-                                        </Link>
-                                    </Button>
-                                    <Button variant="outline" asChild>
                                         <Link
                                             href={`/customer/orders/${selectedOrder.id}`}
                                         >
                                             View full case
                                         </Link>
                                     </Button>
-                                    <p className="text-xs text-muted-foreground">
-                                        Prototype preview — dummy data only.
-                                    </p>
+                                    <Button variant="outline" asChild>
+                                        <Link href="/customer/messages">
+                                            Open conversation
+                                        </Link>
+                                    </Button>
                                 </div>
                             </div>
                         </>

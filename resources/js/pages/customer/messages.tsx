@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -7,14 +7,15 @@ import {
     Plane,
     Send,
 } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
+import { echo } from '@/echo';
+import type { BroadcastedMessage } from '@/echo';
 import { cn } from '@/lib/utils';
-import { mockConversations, mockCurrentUser } from '@/data/mock';
-import type { Conversation, Message } from '@/types/marketplace';
+import type { Conversation } from '@/types/marketplace';
 
 const contextIcons: Record<Conversation['contextType'], typeof Inbox> = {
     inquiry: Inbox,
@@ -23,23 +24,31 @@ const contextIcons: Record<Conversation['contextType'], typeof Inbox> = {
     booking: Plane,
 };
 
-export default function CustomerMessages() {
+export default function CustomerMessages({
+    conversations: conversationsProp,
+}: {
+    conversations: Conversation[];
+}) {
+    const { auth } = usePage().props;
     const { url } = usePage();
     const initialConversation = new URLSearchParams(
         url.split('?')[1] ?? '',
     ).get('conversation');
-    const [conversations, setConversations] = useState(mockConversations);
+    const [conversations, setConversations] = useState(conversationsProp);
     const [selectedId, setSelectedId] = useState<string>(
-        conversations.some((item) => item.id === initialConversation)
+        conversationsProp.some((item) => item.id === initialConversation)
             ? (initialConversation as string)
-            : (conversations[0]?.id ?? ''),
+            : (conversationsProp[0]?.id ?? ''),
     );
-    const [draft, setDraft] = useState('');
     const [reported, setReported] = useState(false);
     const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
 
     const selected = conversations.find((item) => item.id === selectedId);
-    const myFirstName = mockCurrentUser.customer.name.split(' ')[0];
+    const currentUserId = auth?.user?.id;
+
+    useEffect(() => {
+        setConversations(conversationsProp);
+    }, [conversationsProp]);
 
     const selectConversation = (id: string) => {
         setSelectedId(id);
@@ -50,38 +59,63 @@ export default function CustomerMessages() {
                 item.id === id ? { ...item, unreadCount: 0 } : item,
             ),
         );
+        router.post(
+            `/customer/messages/${id}/read`,
+            {},
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
-    const handleSend = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const body = draft.trim();
+    useEffect(() => {
+        const client = echo;
 
-        if (!body || !selected) {
+        if (!client || !selectedId) {
             return;
         }
 
-        const message: Message = {
-            id: `msg-local-${Date.now()}`,
-            senderName: mockCurrentUser.customer.name,
-            senderRole: 'customer',
-            body,
-            sentAtLabel: 'Just now (prototype)',
-        };
+        const channel = client.private(`conversation.${selectedId}`);
 
-        setConversations((current) =>
-            current.map((item) =>
-                item.id === selected.id
-                    ? {
-                          ...item,
-                          preview: body,
-                          updatedAtLabel: 'Just now',
-                          messages: [...(item.messages ?? []), message],
-                      }
-                    : item,
-            ),
-        );
-        setDraft('');
-    };
+        channel.listen('.message.sent', (payload: BroadcastedMessage) => {
+            setConversations((current) =>
+                current.map((conversation) => {
+                    if (conversation.id !== selectedId) {
+                        return conversation;
+                    }
+
+                    if (
+                        (conversation.messages ?? []).some(
+                            (m) => m.id === payload.id,
+                        )
+                    ) {
+                        return conversation;
+                    }
+
+                    return {
+                        ...conversation,
+                        preview: payload.body,
+                        updatedAtLabel: payload.createdAtLabel,
+                        messages: [
+                            ...(conversation.messages ?? []),
+                            {
+                                id: payload.id,
+                                senderName: payload.senderName,
+                                senderRole:
+                                    payload.senderId === currentUserId
+                                        ? ('customer' as const)
+                                        : ('provider' as const),
+                                body: payload.body,
+                                sentAtLabel: payload.createdAtLabel,
+                            },
+                        ],
+                    };
+                }),
+            );
+        });
+
+        return () => {
+            client.leave(`conversation.${selectedId}`);
+        };
+    }, [selectedId, currentUserId]);
 
     return (
         <>
@@ -160,6 +194,12 @@ export default function CustomerMessages() {
                                 </button>
                             );
                         })}
+                        {conversations.length === 0 ? (
+                            <p className="px-4 py-6 text-sm text-muted-foreground">
+                                No conversations yet. Start from an inquiry,
+                                order or appointment.
+                            </p>
+                        ) : null}
                     </Card>
 
                     {selected ? (
@@ -225,64 +265,82 @@ export default function CustomerMessages() {
                                     );
                                 })}
                                 <p className="text-xs text-muted-foreground">
-                                    Sending here is prototype-only (local
-                                    state). In the live product messages persist
-                                    in MySQL and arrive in real time via Reverb.
-                                    Provider-internal notes never appear in this
-                                    conversation.
+                                    Messages persist in your account history and
+                                    arrive in real time. Provider-internal notes
+                                    never appear in this conversation.
                                 </p>
                             </div>
 
-                            <form
-                                onSubmit={handleSend}
-                                className="mt-auto flex flex-col gap-2 border-t px-4 py-3"
+                            <Form
+                                action={`/customer/messages/${selected.id}`}
+                                method="post"
+                                disableWhileProcessing
+                                resetOnSuccess
+                                className="mt-auto border-t px-4 py-3"
                             >
-                                <div className="flex items-end gap-2">
-                                    <label
-                                        htmlFor="message-draft"
-                                        className="sr-only"
-                                    >
-                                        Message {selected.otherPartyName}
-                                    </label>
-                                    <textarea
-                                        id="message-draft"
-                                        value={draft}
-                                        onChange={(event) =>
-                                            setDraft(event.target.value)
-                                        }
-                                        rows={2}
-                                        placeholder={`Message ${selected.otherPartyName.split(' ')[0]}…`}
-                                        className="min-w-0 flex-1 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-                                    />
-                                    <Button
-                                        type="submit"
-                                        disabled={!draft.trim()}
-                                    >
-                                        <Send aria-hidden="true" />
-                                        Send
-                                    </Button>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs text-muted-foreground">
-                                        Signed in as {myFirstName} (customer
-                                        demo)
-                                    </span>
-                                    {reported ? (
-                                        <span className="text-sm text-emerald-700 dark:text-emerald-300">
-                                            Reported to support (prototype)
-                                        </span>
-                                    ) : (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => setReported(true)}
-                                        >
-                                            Report conversation
-                                        </Button>
-                                    )}
-                                </div>
-                            </form>
+                                {({ processing, errors }) => (
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex items-end gap-2">
+                                            <label
+                                                htmlFor="message-body"
+                                                className="sr-only"
+                                            >
+                                                Message{' '}
+                                                {selected.otherPartyName}
+                                            </label>
+                                            <textarea
+                                                id="message-body"
+                                                name="body"
+                                                required
+                                                rows={2}
+                                                placeholder={`Message ${selected.otherPartyName.split(' ')[0]}…`}
+                                                className="min-w-0 flex-1 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                aria-invalid={Boolean(
+                                                    errors.body,
+                                                )}
+                                            />
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing && <Spinner />}
+                                                <Send aria-hidden="true" />
+                                                Send
+                                            </Button>
+                                        </div>
+                                        {errors.body ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-red-600 dark:text-red-400"
+                                            >
+                                                {errors.body}
+                                            </p>
+                                        ) : null}
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs text-muted-foreground">
+                                                Signed in as{' '}
+                                                {auth?.user?.name ?? 'customer'}
+                                            </span>
+                                            {reported ? (
+                                                <span className="text-sm text-emerald-700 dark:text-emerald-300">
+                                                    Reported to support
+                                                </span>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setReported(true)
+                                                    }
+                                                >
+                                                    Report conversation
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </Form>
                         </Card>
                     ) : (
                         <Card className="px-5 py-10 text-center">

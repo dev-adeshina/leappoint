@@ -1,8 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -15,87 +12,21 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockInquiries, mockQuotes } from '@/data/mock';
+import { Spinner } from '@/components/ui/spinner';
 import { formatMoney } from '@/types/marketplace';
-import type { Quote } from '@/types/marketplace';
-
-function formString(data: FormData, key: string): string {
-    const value = data.get(key);
-
-    return typeof value === 'string' ? value.trim() : '';
-}
+import type { Inquiry, Quote } from '@/types/marketplace';
 
 const inputClasses = 'h-11 rounded-lg bg-white';
 const textareaClasses =
     'border-input bg-white placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
 
 export default function ProviderInquiryDetail({
-    inquiryId,
+    inquiry,
+    quote,
 }: {
-    inquiryId: string;
+    inquiry: Inquiry;
+    quote: Quote | null;
 }) {
-    const inquiry = mockInquiries.find((item) => item.id === inquiryId);
-    const existingQuote = inquiry
-        ? mockQuotes.find((quote) => quote.inquiryId === inquiry.id)
-        : undefined;
-    const [sentQuote, setSentQuote] = useState<Quote | null>(null);
-    const [errors, setErrors] = useState<{ amount?: string; terms?: string }>(
-        {},
-    );
-
-    if (!inquiry) {
-        return (
-            <>
-                <Head title="Inquiry not found" />
-                <EmptyState
-                    title="Inquiry not found"
-                    description="This inquiry is not available in the prototype data."
-                    action={
-                        <Button variant="outline" asChild>
-                            <Link href="/provider/inquiries">
-                                Back to inquiries
-                            </Link>
-                        </Button>
-                    }
-                />
-            </>
-        );
-    }
-
-    const activeQuote = sentQuote ?? existingQuote;
-
-    const handleSendQuote = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const amount = Number(formString(data, 'amount'));
-        const terms = formString(data, 'terms');
-        const nextErrors: { amount?: string; terms?: string } = {};
-
-        if (!amount || amount <= 0) {
-            nextErrors.amount = 'Enter a quote amount above zero.';
-        }
-
-        if (terms.length < 10) {
-            nextErrors.terms =
-                'Describe the quote terms in at least 10 characters.';
-        }
-
-        setErrors(nextErrors);
-
-        if (Object.keys(nextErrors).length > 0) {
-            return;
-        }
-
-        setSentQuote({
-            id: `quote-local-${Date.now()}`,
-            inquiryId: inquiry.id,
-            amount,
-            currency: formString(data, 'currency') || 'GBP',
-            terms,
-            status: 'sent',
-        });
-    };
-
     return (
         <>
             <Head title={`Inquiry ${inquiry.reference}`} />
@@ -140,30 +71,34 @@ export default function ProviderInquiryDetail({
                             </CardContent>
                         </Card>
 
-                        {activeQuote ? (
+                        {quote ? (
                             <Card className="py-0">
                                 <CardHeader className="gap-1 px-5 pt-5 pb-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <CardTitle className="text-base">
                                             Quote{' '}
-                                            {activeQuote.status === 'accepted'
+                                            {quote.status === 'accepted'
                                                 ? 'accepted'
-                                                : activeQuote.status === 'sent'
-                                                  ? 'sent'
-                                                  : ''}
+                                                : quote.status === 'declined'
+                                                  ? 'declined'
+                                                  : 'sent'}
                                         </CardTitle>
                                         <StatusBadge
                                             status={
-                                                activeQuote.status ===
-                                                'accepted'
+                                                quote.status === 'accepted'
                                                     ? 'approved'
-                                                    : 'quote_sent'
+                                                    : quote.status ===
+                                                        'declined'
+                                                      ? 'rejected'
+                                                      : 'quote_sent'
                                             }
                                             label={
-                                                activeQuote.status ===
-                                                'accepted'
+                                                quote.status === 'accepted'
                                                     ? 'Accepted'
-                                                    : 'Quote sent'
+                                                    : quote.status ===
+                                                        'declined'
+                                                      ? 'Declined'
+                                                      : 'Quote sent'
                                             }
                                         />
                                     </div>
@@ -171,19 +106,19 @@ export default function ProviderInquiryDetail({
                                 <CardContent className="flex flex-col gap-2 px-5 pb-5 text-sm">
                                     <p className="text-xl font-bold">
                                         {formatMoney(
-                                            activeQuote.amount,
-                                            activeQuote.currency,
+                                            quote.amount,
+                                            quote.currency,
                                         )}
                                     </p>
                                     <p className="text-pretty text-muted-foreground">
-                                        {activeQuote.terms}
+                                        {quote.terms}
                                     </p>
-                                    {activeQuote.expiresAtLabel ? (
+                                    {quote.expiresAtLabel ? (
                                         <p className="text-xs text-muted-foreground">
-                                            {activeQuote.expiresAtLabel}
+                                            {quote.expiresAtLabel}
                                         </p>
                                     ) : null}
-                                    {activeQuote.status === 'accepted' ? (
+                                    {quote.status === 'accepted' ? (
                                         <p className="flex items-center gap-2 pt-1 font-medium text-emerald-700 dark:text-emerald-300">
                                             <CheckCircle2
                                                 aria-hidden="true"
@@ -192,12 +127,17 @@ export default function ProviderInquiryDetail({
                                             Accepted — this inquiry became a
                                             service order.
                                         </p>
+                                    ) : quote.status === 'declined' ? (
+                                        <p className="text-xs text-pretty text-muted-foreground">
+                                            The customer declined this quote.
+                                            You can follow up in the
+                                            conversation.
+                                        </p>
                                     ) : (
                                         <p className="text-xs text-pretty text-muted-foreground">
-                                            The customer can accept or decline.
-                                            Payment is collected in Phase 2 —
-                                            nothing is charged by this
-                                            prototype.
+                                            Waiting for the customer to accept
+                                            or decline. Payment is collected in
+                                            Phase 2.
                                         </p>
                                     )}
                                 </CardContent>
@@ -215,100 +155,104 @@ export default function ProviderInquiryDetail({
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="px-5 pb-6">
-                                    <form
-                                        onSubmit={handleSendQuote}
-                                        noValidate
+                                    <Form
+                                        action={`/provider/inquiries/${inquiry.id}/quote`}
+                                        method="post"
+                                        disableWhileProcessing
                                         className="flex flex-col gap-4"
                                     >
-                                        <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="quote-amount">
-                                                    Amount
-                                                </Label>
-                                                <Input
-                                                    id="quote-amount"
-                                                    name="amount"
-                                                    type="number"
-                                                    min="1"
-                                                    step="0.01"
-                                                    required
-                                                    placeholder="e.g. 450"
-                                                    className={inputClasses}
-                                                    aria-invalid={Boolean(
-                                                        errors.amount,
-                                                    )}
-                                                />
-                                                {errors.amount ? (
-                                                    <p
-                                                        role="alert"
-                                                        className="text-sm text-red-600 dark:text-red-400"
-                                                    >
-                                                        {errors.amount}
-                                                    </p>
-                                                ) : null}
-                                            </div>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="quote-currency">
-                                                    Currency
-                                                </Label>
-                                                <select
-                                                    id="quote-currency"
-                                                    name="currency"
-                                                    className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                                                    defaultValue="GBP"
-                                                >
-                                                    <option value="GBP">
-                                                        GBP
-                                                    </option>
-                                                    <option value="USD">
-                                                        USD
-                                                    </option>
-                                                    <option value="EUR">
-                                                        EUR
-                                                    </option>
-                                                </select>
-                                            </div>
-                                        </div>
+                                        {({ processing, errors }) => (
+                                            <>
+                                                <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="quote-amount">
+                                                            Amount
+                                                        </Label>
+                                                        <Input
+                                                            id="quote-amount"
+                                                            name="amount"
+                                                            type="number"
+                                                            min="0.01"
+                                                            step="0.01"
+                                                            required
+                                                            placeholder="e.g. 450"
+                                                            className={
+                                                                inputClasses
+                                                            }
+                                                            aria-invalid={Boolean(
+                                                                errors.amount,
+                                                            )}
+                                                        />
+                                                        {errors.amount ? (
+                                                            <p
+                                                                role="alert"
+                                                                className="text-sm text-red-600 dark:text-red-400"
+                                                            >
+                                                                {errors.amount}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="quote-currency">
+                                                            Currency
+                                                        </Label>
+                                                        <select
+                                                            id="quote-currency"
+                                                            name="currency"
+                                                            className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                            defaultValue="GBP"
+                                                        >
+                                                            <option value="GBP">
+                                                                GBP
+                                                            </option>
+                                                            <option value="USD">
+                                                                USD
+                                                            </option>
+                                                            <option value="EUR">
+                                                                EUR
+                                                            </option>
+                                                        </select>
+                                                    </div>
+                                                </div>
 
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="quote-terms">
-                                                Terms
-                                            </Label>
-                                            <textarea
-                                                id="quote-terms"
-                                                name="terms"
-                                                required
-                                                rows={4}
-                                                placeholder="What is included, what is excluded, cancellation terms…"
-                                                className={textareaClasses}
-                                                aria-invalid={Boolean(
-                                                    errors.terms,
-                                                )}
-                                            />
-                                            {errors.terms ? (
-                                                <p
-                                                    role="alert"
-                                                    className="text-sm text-red-600 dark:text-red-400"
-                                                >
-                                                    {errors.terms}
-                                                </p>
-                                            ) : null}
-                                        </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="quote-terms">
+                                                        Terms
+                                                    </Label>
+                                                    <textarea
+                                                        id="quote-terms"
+                                                        name="terms"
+                                                        required
+                                                        rows={4}
+                                                        placeholder="What is included, what is excluded, cancellation terms…"
+                                                        className={
+                                                            textareaClasses
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            errors.terms,
+                                                        )}
+                                                    />
+                                                    {errors.terms ? (
+                                                        <p
+                                                            role="alert"
+                                                            className="text-sm text-red-600 dark:text-red-400"
+                                                        >
+                                                            {errors.terms}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
 
-                                        <Button
-                                            type="submit"
-                                            className="h-11 w-full bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8] sm:w-fit sm:px-8"
-                                        >
-                                            Send quote to customer
-                                        </Button>
-                                        <p className="text-xs text-pretty text-muted-foreground">
-                                            Prototype: sending records the quote
-                                            in this browser session only. The
-                                            live product notifies the customer
-                                            and tracks acceptance, payment and
-                                            expiry.
-                                        </p>
-                                    </form>
+                                                <Button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                    className="h-11 w-full bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8] sm:w-fit sm:px-8"
+                                                >
+                                                    {processing && <Spinner />}
+                                                    Send quote to customer
+                                                </Button>
+                                            </>
+                                        )}
+                                    </Form>
                                 </CardContent>
                             </Card>
                         )}

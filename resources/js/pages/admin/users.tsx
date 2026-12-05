@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
 import { StatusBadge } from '@/components/marketplace/status-badge';
@@ -7,10 +7,9 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { mockAdminUsers } from '@/data/mock';
-import type { AdminUserRole } from '@/types/marketplace';
+import type { AdminUser } from '@/types/marketplace';
 
-type Filter = 'all' | AdminUserRole;
+type Filter = 'all' | AdminUser['role'];
 
 const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: 'All users' },
@@ -29,40 +28,42 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function AdminUsers() {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('all');
-    const [users, setUsers] = useState(mockAdminUsers);
+export default function AdminUsers({
+    users,
+    filters: initialFilters,
+}: {
+    users: AdminUser[];
+    filters: { q: string; role: string };
+}) {
+    const [query, setQuery] = useState(initialFilters.q);
+    const [filter, setFilter] = useState<Filter>(
+        (filters.some((item) => item.id === initialFilters.role)
+            ? initialFilters.role
+            : 'all') as Filter,
+    );
 
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
+    const visit = (nextQuery: string, nextFilter: Filter) => {
+        const params: Record<string, string> = {};
 
-        return users.filter((user) => {
-            const matchesTerm =
-                !term ||
-                [user.name, user.email, user.roleLabel]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term);
-            const matchesFilter = filter === 'all' || user.role === filter;
+        if (nextQuery.trim()) {
+            params.q = nextQuery.trim();
+        }
 
-            return matchesTerm && matchesFilter;
+        if (nextFilter !== 'all') {
+            params.role = nextFilter;
+        }
+
+        router.get('/admin/users', params, {
+            preserveState: true,
+            replace: true,
         });
-    }, [users, query, filter]);
+    };
 
-    const toggleSuspended = (id: string) => {
-        setUsers((current) =>
-            current.map((user) =>
-                user.id === id
-                    ? {
-                          ...user,
-                          status:
-                              user.status === 'suspended'
-                                  ? 'active'
-                                  : 'suspended',
-                      }
-                    : user,
-            ),
+    const toggleSuspended = (user: AdminUser) => {
+        router.patch(
+            `/admin/users/${user.id}/status`,
+            { status: user.status === 'suspended' ? 'active' : 'suspended' },
+            { preserveState: true },
         );
     };
 
@@ -78,6 +79,7 @@ export default function AdminUsers() {
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() => visit(query, filter)}
                     placeholder="Search by name, email or role…"
                 />
 
@@ -91,7 +93,10 @@ export default function AdminUsers() {
                             key={item.id}
                             type="button"
                             aria-pressed={filter === item.id}
-                            onClick={() => setFilter(item.id)}
+                            onClick={() => {
+                                setFilter(item.id);
+                                visit(query, item.id);
+                            }}
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
@@ -105,7 +110,7 @@ export default function AdminUsers() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    {results.map((user) => (
+                    {users.map((user) => (
                         <Card key={user.id} className="py-0">
                             <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                 <Avatar className="size-10 shrink-0">
@@ -135,7 +140,7 @@ export default function AdminUsers() {
                                                 ? 'outline'
                                                 : 'destructive'
                                         }
-                                        onClick={() => toggleSuspended(user.id)}
+                                        onClick={() => toggleSuspended(user)}
                                     >
                                         {user.status === 'suspended'
                                             ? 'Reactivate'
@@ -145,16 +150,12 @@ export default function AdminUsers() {
                             </CardContent>
                         </Card>
                     ))}
-                    {results.length === 0 ? (
+                    {users.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             No users match this view.
                         </p>
                     ) : null}
                 </div>
-                <p className="text-xs text-pretty text-muted-foreground">
-                    Prototype: suspend/reactivate is local state only and does
-                    not affect real sign-in.
-                </p>
             </div>
         </>
     );

@@ -1,12 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { mockClients, mockOrders } from '@/data/mock';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import type { ProviderClient, ServiceOrder } from '@/types/marketplace';
 
 function initials(name: string): string {
     return name
@@ -18,35 +19,12 @@ function initials(name: string): string {
 }
 
 export default function ProviderClientDetail({
-    clientId,
+    client,
+    orders,
 }: {
-    clientId: string;
+    client: ProviderClient;
+    orders: ServiceOrder[];
 }) {
-    const client = mockClients.find((item) => item.id === clientId);
-
-    if (!client) {
-        return (
-            <>
-                <Head title="Client not found" />
-                <EmptyState
-                    title="Client not found"
-                    description="This client record is not available in the prototype data."
-                    action={
-                        <Button variant="outline" asChild>
-                            <Link href="/provider/clients">
-                                Back to clients
-                            </Link>
-                        </Button>
-                    }
-                />
-            </>
-        );
-    }
-
-    const orders = mockOrders.filter(
-        (order) => order.customerName === client.name,
-    );
-
     return (
         <>
             <Head title={client.name} />
@@ -67,7 +45,7 @@ export default function ProviderClientDetail({
                     </Avatar>
                     <PageHeader
                         title={client.name}
-                        description={`${client.email} · ${client.phone} · ${client.location}`}
+                        description={`${client.email}${client.phone ? ` · ${client.phone}` : ''}${client.location ? ` · ${client.location}` : ''}`}
                     />
                 </div>
 
@@ -130,12 +108,74 @@ export default function ProviderClientDetail({
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="px-5 pb-5">
-                                <p className="text-sm text-pretty text-muted-foreground">
-                                    {client.notes}
-                                </p>
-                                <p className="mt-2 text-xs text-muted-foreground">
-                                    Only your organisation can see this record.
-                                </p>
+                                <Form
+                                    action={`/provider/clients/${client.id}`}
+                                    method="patch"
+                                    disableWhileProcessing
+                                    className="flex flex-col gap-3"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="client-notes-edit">
+                                                    Notes
+                                                </Label>
+                                                <textarea
+                                                    id="client-notes-edit"
+                                                    name="notes"
+                                                    rows={4}
+                                                    defaultValue={client.notes}
+                                                    className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                    aria-invalid={Boolean(
+                                                        errors.notes,
+                                                    )}
+                                                />
+                                                {errors.notes ? (
+                                                    <p
+                                                        role="alert"
+                                                        className="text-sm text-red-600 dark:text-red-400"
+                                                    >
+                                                        {errors.notes}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+                                            <input
+                                                type="hidden"
+                                                name="name"
+                                                value={client.name}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="email"
+                                                value={client.email}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="phone"
+                                                value={client.phone}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="location"
+                                                value={client.location}
+                                            />
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                                variant="outline"
+                                                size="sm"
+                                                className="w-fit"
+                                            >
+                                                {processing && <Spinner />}
+                                                Save notes
+                                            </Button>
+                                            <p className="text-xs text-muted-foreground">
+                                                Only your organisation can see
+                                                this record.
+                                            </p>
+                                        </>
+                                    )}
+                                </Form>
                             </CardContent>
                         </Card>
 

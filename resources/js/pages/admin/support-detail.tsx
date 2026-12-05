@@ -1,9 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, RotateCcw, Send } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
-import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +13,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { mockOrders, mockSupportCases } from '@/data/mock';
+import { Spinner } from '@/components/ui/spinner';
 import type { SupportCase } from '@/types/marketplace';
 
 interface SupportReply {
@@ -25,67 +23,28 @@ interface SupportReply {
     timeLabel: string;
 }
 
-function formString(data: FormData, key: string): string {
-    const value = data.get(key);
-
-    return typeof value === 'string' ? value.trim() : '';
-}
-
-export default function AdminSupportDetail({ caseId }: { caseId: string }) {
-    const supportCase = mockSupportCases.find((item) => item.id === caseId);
-    const [status, setStatus] = useState<SupportCase['status'] | null>(null);
+export default function AdminSupportDetail({
+    supportCase,
+    replies,
+    relatedOrder,
+}: {
+    supportCase: SupportCase & { reference?: string; description?: string };
+    replies: SupportReply[];
+    relatedOrder: {
+        id: string;
+        orderNumber: string;
+        serviceName: string;
+        status: string;
+    } | null;
+}) {
     const [confirmResolve, setConfirmResolve] = useState(false);
-    const [replies, setReplies] = useState<SupportReply[]>([
-        {
-            id: 'reply-seed',
-            author: 'Support agent (demo)',
-            body: 'Thanks for reporting this — we are looking into it and will update you here. (Prototype thread.)',
-            timeLabel: '4 Dec 2026',
-        },
-    ]);
 
-    if (!supportCase) {
-        return (
-            <>
-                <Head title="Case not found" />
-                <EmptyState
-                    title="Support case not found"
-                    description="This support case is not available in the prototype data."
-                    action={
-                        <Button variant="outline" asChild>
-                            <Link href="/admin/support">
-                                Back to support cases
-                            </Link>
-                        </Button>
-                    }
-                />
-            </>
+    const setStatus = (status: string) => {
+        router.patch(
+            `/admin/support/${supportCase.id}/status`,
+            { status },
+            { preserveState: true },
         );
-    }
-
-    const currentStatus: SupportCase['status'] = status ?? supportCase.status;
-    const relatedOrder = mockOrders.find((order) =>
-        supportCase.relatedLabel.includes(order.orderNumber),
-    );
-
-    const handleReply = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const body = formString(new FormData(event.currentTarget), 'reply');
-
-        if (!body) {
-            return;
-        }
-
-        setReplies((current) => [
-            ...current,
-            {
-                id: `reply-local-${Date.now()}`,
-                author: 'Support agent (demo) — you',
-                body,
-                timeLabel: 'Just now (prototype)',
-            },
-        ]);
-        event.currentTarget.reset();
     };
 
     return (
@@ -102,12 +61,22 @@ export default function AdminSupportDetail({ caseId }: { caseId: string }) {
 
                 <PageHeader
                     title={supportCase.subject}
-                    description={`Opened by ${supportCase.openedByName} · ${supportCase.createdAtLabel} · Related: ${supportCase.relatedLabel}`}
-                    actions={<StatusBadge status={currentStatus} />}
+                    description={`Opened by ${supportCase.openedByName} · ${supportCase.createdAtLabel} · Related: ${supportCase.relatedLabel}${supportCase.reference ? ` · ${supportCase.reference}` : ''}`}
+                    actions={<StatusBadge status={supportCase.status} />}
                 />
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
                     <div className="flex min-w-0 flex-col gap-6">
+                        {supportCase.description ? (
+                            <Card className="py-0">
+                                <CardContent className="px-5 py-4">
+                                    <p className="text-sm text-pretty">
+                                        {supportCase.description}
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : null}
+
                         <Card className="py-0">
                             <CardHeader className="px-5 pt-5 pb-2">
                                 <CardTitle className="text-base">
@@ -120,57 +89,79 @@ export default function AdminSupportDetail({ caseId }: { caseId: string }) {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-3 px-5 pb-5">
-                                {replies.map((reply) => (
-                                    <div
-                                        key={reply.id}
-                                        className="rounded-xl bg-muted/60 px-4 py-3"
-                                    >
-                                        <p className="text-sm font-medium">
-                                            {reply.author}
-                                        </p>
-                                        <p className="mt-1 text-sm text-pretty">
-                                            {reply.body}
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {reply.timeLabel}
-                                        </p>
-                                    </div>
-                                ))}
+                                {replies.length > 0 ? (
+                                    replies.map((reply) => (
+                                        <div
+                                            key={reply.id}
+                                            className="rounded-xl bg-muted/60 px-4 py-3"
+                                        >
+                                            <p className="text-sm font-medium">
+                                                {reply.author}
+                                            </p>
+                                            <p className="mt-1 text-sm text-pretty">
+                                                {reply.body}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {reply.timeLabel}
+                                            </p>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        No replies yet.
+                                    </p>
+                                )}
                             </CardContent>
                         </Card>
 
-                        {currentStatus !== 'resolved' ? (
+                        {supportCase.status !== 'resolved' ? (
                             <Card className="py-0">
                                 <CardContent className="px-5 py-5">
-                                    <form
-                                        onSubmit={handleReply}
+                                    <Form
+                                        action={`/admin/support/${supportCase.id}/reply`}
+                                        method="post"
+                                        disableWhileProcessing
+                                        resetOnSuccess
                                         className="flex flex-col gap-3"
                                     >
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="support-reply">
-                                                Reply
-                                            </Label>
-                                            <textarea
-                                                id="support-reply"
-                                                name="reply"
-                                                required
-                                                rows={3}
-                                                placeholder="What have you checked, and what happens next?"
-                                                className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-                                            />
-                                        </div>
-                                        <Button
-                                            type="submit"
-                                            className="w-fit bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8]"
-                                        >
-                                            <Send aria-hidden="true" />
-                                            Add response
-                                        </Button>
-                                        <p className="text-xs text-muted-foreground">
-                                            Prototype: replies are local to this
-                                            session.
-                                        </p>
-                                    </form>
+                                        {({ processing, errors }) => (
+                                            <>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="support-reply">
+                                                        Reply
+                                                    </Label>
+                                                    <textarea
+                                                        id="support-reply"
+                                                        name="body"
+                                                        required
+                                                        rows={3}
+                                                        placeholder="What have you checked, and what happens next?"
+                                                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                        aria-invalid={Boolean(
+                                                            errors.body,
+                                                        )}
+                                                    />
+                                                    {errors.body ? (
+                                                        <p
+                                                            role="alert"
+                                                            className="text-sm text-red-600 dark:text-red-400"
+                                                        >
+                                                            {errors.body}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
+                                                <Button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                    className="w-fit bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8]"
+                                                >
+                                                    {processing && <Spinner />}
+                                                    <Send aria-hidden="true" />
+                                                    Add response
+                                                </Button>
+                                            </>
+                                        )}
+                                    </Form>
                                 </CardContent>
                             </Card>
                         ) : null}
@@ -184,14 +175,14 @@ export default function AdminSupportDetail({ caseId }: { caseId: string }) {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-2 px-5 pb-5">
-                                {currentStatus === 'resolved' ? (
+                                {supportCase.status === 'resolved' ? (
                                     <>
                                         <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                                             <CheckCircle2
                                                 aria-hidden="true"
                                                 className="size-4.5"
                                             />
-                                            Resolved (prototype)
+                                            Resolved
                                         </p>
                                         <Button
                                             type="button"
@@ -219,7 +210,8 @@ export default function AdminSupportDetail({ caseId }: { caseId: string }) {
                                                 setStatus('in_progress')
                                             }
                                             disabled={
-                                                currentStatus === 'in_progress'
+                                                supportCase.status ===
+                                                'in_progress'
                                             }
                                         >
                                             Mark in progress
@@ -241,9 +233,7 @@ export default function AdminSupportDetail({ caseId }: { caseId: string }) {
                                         {relatedOrder.serviceName}
                                     </p>
                                     <p className="text-muted-foreground">
-                                        {relatedOrder.orderNumber} ·{' '}
-                                        {relatedOrder.customerName} ·{' '}
-                                        {relatedOrder.providerName}
+                                        {relatedOrder.orderNumber}
                                     </p>
                                     <StatusBadge status={relatedOrder.status} />
                                     <Button

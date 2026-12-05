@@ -20,12 +20,16 @@ const unreadMessages = mockConversations.reduce(
     (total, conversation) => total + conversation.unreadCount,
     0,
 );
-const unreadNotifications = mockNotifications.filter(
+const mockUnreadNotifications = mockNotifications.filter(
     (item) => !item.isRead,
 ).length;
 
 export default function CustomerLayout({ children }: { children: ReactNode }) {
-    const { auth } = usePage().props;
+    const { auth, unreadNotifications } = usePage().props;
+    const serverUnreadNotifications =
+        typeof unreadNotifications === 'number'
+            ? unreadNotifications
+            : mockUnreadNotifications;
     const authUser = auth?.user;
     const user = authUser
         ? {
@@ -77,7 +81,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
                     href: '/customer/notifications',
                     icon: Bell,
                     group: 'Account',
-                    badge: unreadNotifications || undefined,
+                    badge: serverUnreadNotifications || undefined,
                 },
                 {
                     title: 'Profile & preferences',

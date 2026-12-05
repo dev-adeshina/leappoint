@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
+use App\Models\AuditEvent;
 use App\Models\CaseMilestone;
 use App\Models\CaseNote;
 use App\Models\ConsultationAvailability;
@@ -13,6 +14,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Inquiry;
 use App\Models\ProviderAccount;
 use App\Models\ProviderApplication;
+use App\Models\ProviderClient;
 use App\Models\ProviderMember;
 use App\Models\ProviderProfile;
 use App\Models\Quote;
@@ -20,6 +22,7 @@ use App\Models\ServiceCategory;
 use App\Models\ServiceListing;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStatusHistory;
+use App\Models\SupportCase;
 use App\Models\User;
 use App\Models\WorkflowTemplate;
 use Illuminate\Database\Seeder;
@@ -90,6 +93,7 @@ class DatabaseSeeder extends Seeder
         $this->seedListings($meridian, $northbridge, $atlas, $categories);
         $this->seedCases($amara, $priya, $tomasz, $meridian, $northbridge, $atlas, $categories);
         $this->seedConsultationsAndMessages($amara, $priya, $tomasz, $meridian, $northbridge, $atlas);
+        $this->seedAdminData($admin, $amara, $priya, $meridian);
     }
 
     private function makeUser(string $name, string $email, string $role): User
@@ -736,5 +740,70 @@ class DatabaseSeeder extends Seeder
             ['last_read_at' => '2026-12-09 12:00:00'],
         );
         $addMessage($appointmentConversation, $elena, 'Your consultation is confirmed for 9 Dec, 10:00 (Europe/London). The meeting link will appear in your appointment details.', '2026-12-04 16:40:00');
+    }
+
+    private function seedAdminData(User $admin, User $amara, User $priya, ProviderAccount $meridian): void
+    {
+        $order1001 = ServiceOrder::query()->where('order_number', 'LP-2026-1001')->firstOrFail();
+
+        $case1 = SupportCase::query()->updateOrCreate(
+            ['reference' => 'SUP-2026-3001'],
+            [
+                'opened_by_user_id' => $amara->id,
+                'subject' => 'Customer reports a message was not received',
+                'description' => 'The customer did not see the latest case update in messages.',
+                'related_type' => ServiceOrder::class,
+                'related_id' => $order1001->id,
+                'status' => SupportCase::STATUS_OPEN,
+            ],
+        );
+        $case1->replies()->updateOrCreate(
+            ['body' => 'Thanks for reporting this — we are looking into it and will update you here. (Prototype thread.)'],
+            ['author_user_id' => $admin->id],
+        );
+
+        $case2 = SupportCase::query()->updateOrCreate(
+            ['reference' => 'SUP-2026-3002'],
+            [
+                'opened_by_user_id' => $priya->id,
+                'subject' => 'Appointment reschedule request unclear',
+                'related_type' => null,
+                'related_id' => null,
+                'status' => SupportCase::STATUS_RESOLVED,
+            ],
+        );
+        $case2->replies()->updateOrCreate(
+            ['body' => 'We confirmed the new time by email. (Prototype thread.)'],
+            ['author_user_id' => $admin->id],
+        );
+
+        ProviderClient::query()->updateOrCreate(
+            ['provider_account_id' => $meridian->id, 'email' => 'amara@example.com'],
+            [
+                'user_id' => $amara->id,
+                'name' => 'Amara Okafor',
+                'phone' => '+44 7000 000001',
+                'location' => 'Lagos (relocating to London)',
+                'notes' => 'September intake. Prefers in-app messages.',
+            ],
+        );
+        ProviderClient::query()->updateOrCreate(
+            ['provider_account_id' => $meridian->id, 'email' => 'priya@example.com'],
+            [
+                'user_id' => $priya->id,
+                'name' => 'Priya Shah',
+                'phone' => '+44 7000 000002',
+                'location' => 'Leeds, United Kingdom',
+                'notes' => 'Visitor visa readiness reviewed.',
+            ],
+        );
+
+        AuditEvent::query()->updateOrCreate(
+            ['action' => 'Seeded demo audit trail', 'subject_type' => ServiceOrder::class, 'subject_id' => $order1001->id],
+            [
+                'actor_user_id' => $admin->id,
+                'metadata' => ['subject_label' => 'LP-2026-1001'],
+            ],
+        );
     }
 }

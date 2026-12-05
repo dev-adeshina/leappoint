@@ -1,12 +1,11 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
-    CheckCircle2,
+    ArrowRight,
     ClipboardList,
     LifeBuoy,
+    ListChecks,
     ScrollText,
 } from 'lucide-react';
-import { useState } from 'react';
-import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatCard } from '@/components/marketplace/stat-card';
 import { StatusBadge } from '@/components/marketplace/status-badge';
@@ -18,53 +17,26 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    mockAuditEvents,
-    mockProviderApplications,
-    mockSupportCases,
-} from '@/data/mock';
-import type { ProviderApplication } from '@/types/marketplace';
+import type { ProviderApplication, SupportCase } from '@/types/marketplace';
 
-type ReviewAction = 'approved' | 'rejected';
+interface AdminStats {
+    pendingApplications: number;
+    openSupportCases: number;
+    approvedProviders: number;
+    users: number;
+    orders: number;
+    workflowTemplates: number;
+}
 
-export default function AdminOverview() {
-    const [applications, setApplications] = useState(mockProviderApplications);
-    const [reviewTarget, setReviewTarget] =
-        useState<ProviderApplication | null>(null);
-    const [reviewAction, setReviewAction] = useState<ReviewAction>('approved');
-    const [lastDecision, setLastDecision] = useState<string | null>(null);
-
-    const pending = applications.filter((item) => item.status === 'pending');
-    const openSupport = mockSupportCases.filter(
-        (item) => item.status !== 'resolved',
-    );
-
-    const openReview = (
-        application: ProviderApplication,
-        action: ReviewAction,
-    ) => {
-        setReviewTarget(application);
-        setReviewAction(action);
-    };
-
-    const confirmReview = () => {
-        if (!reviewTarget) {
-            return;
-        }
-
-        setApplications((current) =>
-            current.map((item) =>
-                item.id === reviewTarget.id
-                    ? { ...item, status: reviewAction }
-                    : item,
-            ),
-        );
-        setLastDecision(
-            `${reviewTarget.businessName} ${reviewAction === 'approved' ? 'approved' : 'rejected'} (prototype decision — an audit event would be recorded).`,
-        );
-        setReviewTarget(null);
-    };
-
+export default function AdminOverview({
+    stats,
+    pendingApplications,
+    openSupportCases,
+}: {
+    stats: AdminStats;
+    pendingApplications: ProviderApplication[];
+    openSupportCases: SupportCase[];
+}) {
     return (
         <>
             <Head title="Admin overview" />
@@ -74,40 +46,34 @@ export default function AdminOverview() {
                     description="Platform queues first. Access to customer conversations is limited to authorised support work and is audited."
                 />
 
-                {lastDecision ? (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                    >
-                        <CheckCircle2
-                            aria-hidden="true"
-                            className="size-4.5 shrink-0"
-                        />
-                        {lastDecision}
-                    </p>
-                ) : null}
-
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
                         label="Provider applications pending"
-                        value={pending.length}
+                        value={stats.pendingApplications}
                         icon={ClipboardList}
                         href="/admin/provider-applications"
                         iconClasses="bg-bauhaus-blue"
                     />
                     <StatCard
                         label="Support cases needing action"
-                        value={openSupport.length}
+                        value={stats.openSupportCases}
                         icon={LifeBuoy}
                         href="/admin/support"
                         iconClasses="bg-bauhaus-red"
                     />
                     <StatCard
-                        label="Recent audit events"
-                        value={mockAuditEvents.length}
+                        label="Approved providers"
+                        value={stats.approvedProviders}
                         icon={ScrollText}
-                        href="/admin/audit"
+                        href="/admin/providers"
                         iconClasses="bg-[#7A5C00]"
+                    />
+                    <StatCard
+                        label="Workflow templates"
+                        value={stats.workflowTemplates}
+                        icon={ListChecks}
+                        href="/admin/workflow-templates"
+                        iconClasses="bg-mid-teal"
                     />
                 </div>
 
@@ -123,8 +89,8 @@ export default function AdminOverview() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4 px-5 pb-5">
-                            {pending.length > 0 ? (
-                                pending.map((application) => (
+                            {pendingApplications.length > 0 ? (
+                                pendingApplications.map((application) => (
                                     <div
                                         key={application.id}
                                         className="flex flex-col gap-2 border-b pb-4 last:border-0 last:pb-0"
@@ -146,31 +112,19 @@ export default function AdminOverview() {
                                         <p className="text-sm text-pretty">
                                             {application.servicesSummary}
                                         </p>
-                                        <div className="flex gap-2">
-                                            <Button
-                                                size="sm"
-                                                onClick={() =>
-                                                    openReview(
-                                                        application,
-                                                        'approved',
-                                                    )
-                                                }
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="w-fit"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={`/admin/provider-applications/${application.id}`}
                                             >
-                                                Approve
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
-                                                onClick={() =>
-                                                    openReview(
-                                                        application,
-                                                        'rejected',
-                                                    )
-                                                }
-                                            >
-                                                Reject
-                                            </Button>
-                                        </div>
+                                                Review application
+                                                <ArrowRight aria-hidden="true" />
+                                            </Link>
+                                        </Button>
                                     </div>
                                 ))
                             ) : (
@@ -181,15 +135,15 @@ export default function AdminOverview() {
                         </CardContent>
                     </Card>
 
-                    <div className="flex flex-col gap-4">
-                        <Card className="py-0">
-                            <CardHeader className="px-5 pt-5 pb-2">
-                                <CardTitle className="text-base">
-                                    Support cases
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-col gap-3 px-5 pb-5">
-                                {mockSupportCases.map((supportCase) => (
+                    <Card className="py-0">
+                        <CardHeader className="px-5 pt-5 pb-2">
+                            <CardTitle className="text-base">
+                                Support cases needing action
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-3 px-5 pb-5">
+                            {openSupportCases.length > 0 ? (
+                                openSupportCases.map((supportCase) => (
                                     <div
                                         key={supportCase.id}
                                         className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
@@ -204,66 +158,33 @@ export default function AdminOverview() {
                                                 {supportCase.createdAtLabel}
                                             </p>
                                         </div>
-                                        <StatusBadge
-                                            status={supportCase.status}
-                                        />
+                                        <div className="flex items-center gap-2">
+                                            <StatusBadge
+                                                status={supportCase.status}
+                                            />
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={`/admin/support/${supportCase.id}`}
+                                                >
+                                                    Open
+                                                </Link>
+                                            </Button>
+                                        </div>
                                     </div>
-                                ))}
-                            </CardContent>
-                        </Card>
-
-                        <Card className="py-0">
-                            <CardHeader className="px-5 pt-5 pb-2">
-                                <CardTitle className="text-base">
-                                    Recent audit events
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-col gap-3 px-5 pb-5">
-                                {mockAuditEvents.map((event) => (
-                                    <div key={event.id} className="text-sm">
-                                        <p className="font-medium text-pretty">
-                                            {event.action}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {event.subjectLabel} ·{' '}
-                                            {event.actorName} ·{' '}
-                                            {event.createdAtLabel}
-                                        </p>
-                                    </div>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    </div>
+                                ))
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    No open support cases.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
-
-            <ConfirmDialog
-                open={reviewTarget !== null}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setReviewTarget(null);
-                    }
-                }}
-                title={
-                    reviewAction === 'approved'
-                        ? 'Approve this provider?'
-                        : 'Reject this provider application?'
-                }
-                description={
-                    reviewTarget
-                        ? reviewAction === 'approved'
-                            ? `${reviewTarget.businessName} will be able to complete its public profile and publish services. This decision is recorded in the audit log.`
-                            : `${reviewTarget.businessName} will not be published. In the live product they are given the reason and a route to reapply or request more information.`
-                        : ''
-                }
-                confirmLabel={
-                    reviewAction === 'approved'
-                        ? 'Approve provider'
-                        : 'Reject application'
-                }
-                destructive={reviewAction === 'rejected'}
-                onConfirm={confirmReview}
-            />
         </>
     );
 }

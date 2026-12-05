@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -7,14 +7,15 @@ import {
     Plane,
     Send,
 } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
+import { echo } from '@/echo';
+import type { BroadcastedMessage } from '@/echo';
 import { cn } from '@/lib/utils';
-import { mockConversations, mockCurrentUser } from '@/data/mock';
-import type { Conversation, Message } from '@/types/marketplace';
+import type { Conversation } from '@/types/marketplace';
 
 const contextIcons: Record<Conversation['contextType'], typeof Inbox> = {
     inquiry: Inbox,
@@ -23,13 +24,24 @@ const contextIcons: Record<Conversation['contextType'], typeof Inbox> = {
     booking: Plane,
 };
 
-export default function ProviderMessages() {
-    const [conversations, setConversations] = useState(mockConversations);
-    const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? '');
-    const [draft, setDraft] = useState('');
+export default function ProviderMessages({
+    conversations: conversationsProp,
+}: {
+    conversations: Conversation[];
+}) {
+    const { auth } = usePage().props;
+    const [conversations, setConversations] = useState(conversationsProp);
+    const [selectedId, setSelectedId] = useState(
+        conversationsProp[0]?.id ?? '',
+    );
     const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
 
     const selected = conversations.find((item) => item.id === selectedId);
+    const currentUserId = auth?.user?.id;
+
+    useEffect(() => {
+        setConversations(conversationsProp);
+    }, [conversationsProp]);
 
     const selectConversation = (id: string) => {
         setSelectedId(id);
@@ -39,38 +51,63 @@ export default function ProviderMessages() {
                 item.id === id ? { ...item, unreadCount: 0 } : item,
             ),
         );
+        router.post(
+            `/provider/messages/${id}/read`,
+            {},
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
-    const handleSend = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const body = draft.trim();
+    useEffect(() => {
+        const client = echo;
 
-        if (!body || !selected) {
+        if (!client || !selectedId) {
             return;
         }
 
-        const message: Message = {
-            id: `msg-local-${Date.now()}`,
-            senderName: mockCurrentUser.provider.name,
-            senderRole: 'provider',
-            body,
-            sentAtLabel: 'Just now (prototype)',
-        };
+        const channel = client.private(`conversation.${selectedId}`);
 
-        setConversations((current) =>
-            current.map((item) =>
-                item.id === selected.id
-                    ? {
-                          ...item,
-                          preview: body,
-                          updatedAtLabel: 'Just now',
-                          messages: [...(item.messages ?? []), message],
-                      }
-                    : item,
-            ),
-        );
-        setDraft('');
-    };
+        channel.listen('.message.sent', (payload: BroadcastedMessage) => {
+            setConversations((current) =>
+                current.map((conversation) => {
+                    if (conversation.id !== selectedId) {
+                        return conversation;
+                    }
+
+                    if (
+                        (conversation.messages ?? []).some(
+                            (m) => m.id === payload.id,
+                        )
+                    ) {
+                        return conversation;
+                    }
+
+                    return {
+                        ...conversation,
+                        preview: payload.body,
+                        updatedAtLabel: payload.createdAtLabel,
+                        messages: [
+                            ...(conversation.messages ?? []),
+                            {
+                                id: payload.id,
+                                senderName: payload.senderName,
+                                senderRole:
+                                    payload.senderId === currentUserId
+                                        ? ('provider' as const)
+                                        : ('customer' as const),
+                                body: payload.body,
+                                sentAtLabel: payload.createdAtLabel,
+                            },
+                        ],
+                    };
+                }),
+            );
+        });
+
+        return () => {
+            client.leave(`conversation.${selectedId}`);
+        };
+    }, [selectedId, currentUserId]);
 
     return (
         <>
@@ -149,6 +186,12 @@ export default function ProviderMessages() {
                                 </button>
                             );
                         })}
+                        {conversations.length === 0 ? (
+                            <p className="px-4 py-6 text-sm text-muted-foreground">
+                                No conversations yet. Customer replies will
+                                appear here.
+                            </p>
+                        ) : null}
                     </Card>
 
                     {selected ? (
@@ -214,49 +257,63 @@ export default function ProviderMessages() {
                                     );
                                 })}
                                 <p className="text-xs text-muted-foreground">
-                                    Sending here is prototype-only (local
-                                    state). Live messages persist in MySQL and
-                                    arrive via Reverb; customers also get
+                                    Messages persist in case history and arrive
+                                    in real time. Customers also get
                                     email/in-app notifications.
                                 </p>
                             </div>
 
-                            <form
-                                onSubmit={handleSend}
+                            <Form
+                                action={`/provider/messages/${selected.id}`}
+                                method="post"
+                                disableWhileProcessing
+                                resetOnSuccess
                                 className="mt-auto border-t px-4 py-3"
                             >
-                                <div className="flex items-end gap-2">
-                                    <label
-                                        htmlFor="provider-message-draft"
-                                        className="sr-only"
-                                    >
-                                        Message customer
-                                    </label>
-                                    <textarea
-                                        id="provider-message-draft"
-                                        value={draft}
-                                        onChange={(event) =>
-                                            setDraft(event.target.value)
-                                        }
-                                        rows={2}
-                                        placeholder="Message the customer about this case…"
-                                        className="min-w-0 flex-1 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-                                    />
-                                    <Button
-                                        type="submit"
-                                        disabled={!draft.trim()}
-                                    >
-                                        <Send aria-hidden="true" />
-                                        Send
-                                    </Button>
-                                </div>
-                                <p className="mt-2 text-xs text-muted-foreground">
-                                    Signed in as {
-                                        mockCurrentUser.provider.name
-                                    }{' '}
-                                    ({mockCurrentUser.provider.roleLabel})
-                                </p>
-                            </form>
+                                {({ processing, errors }) => (
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex items-end gap-2">
+                                            <label
+                                                htmlFor="provider-message-body"
+                                                className="sr-only"
+                                            >
+                                                Message customer
+                                            </label>
+                                            <textarea
+                                                id="provider-message-body"
+                                                name="body"
+                                                required
+                                                rows={2}
+                                                placeholder="Message the customer about this case…"
+                                                className="min-w-0 flex-1 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                aria-invalid={Boolean(
+                                                    errors.body,
+                                                )}
+                                            />
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing && <Spinner />}
+                                                <Send aria-hidden="true" />
+                                                Send
+                                            </Button>
+                                        </div>
+                                        {errors.body ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-red-600 dark:text-red-400"
+                                            >
+                                                {errors.body}
+                                            </p>
+                                        ) : null}
+                                        <p className="text-xs text-muted-foreground">
+                                            Signed in as{' '}
+                                            {auth?.user?.name ?? 'provider'}
+                                        </p>
+                                    </div>
+                                )}
+                            </Form>
                         </Card>
                     ) : (
                         <Card className="px-5 py-10 text-center">

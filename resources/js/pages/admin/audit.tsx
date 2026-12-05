@@ -1,26 +1,19 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ScrollText } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
 import { Card, CardContent } from '@/components/ui/card';
-import { mockAuditLog } from '@/data/mock';
+import type { AuditEvent } from '@/types/marketplace';
 
-export default function AdminAudit() {
-    const [query, setQuery] = useState('');
-
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
-
-        return mockAuditLog.filter(
-            (event) =>
-                !term ||
-                [event.actorName, event.action, event.subjectLabel]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term),
-        );
-    }, [query]);
+export default function AdminAudit({
+    events,
+    query: initialQuery,
+}: {
+    events: AuditEvent[];
+    query: string;
+}) {
+    const [query, setQuery] = useState(initialQuery);
 
     return (
         <>
@@ -34,17 +27,24 @@ export default function AdminAudit() {
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() =>
+                        router.get(
+                            '/admin/audit',
+                            query.trim() ? { q: query.trim() } : {},
+                            { preserveState: true, replace: true },
+                        )
+                    }
                     placeholder="Search by actor, action or subject…"
                 />
 
                 <p aria-live="polite" className="text-sm text-muted-foreground">
-                    {results.length} {results.length === 1 ? 'event' : 'events'}{' '}
+                    {events.length} {events.length === 1 ? 'event' : 'events'}{' '}
                     found
                 </p>
 
                 <Card className="py-0">
                     <CardContent className="flex flex-col px-5 py-2">
-                        {results.map((event) => (
+                        {events.map((event) => (
                             <div
                                 key={event.id}
                                 className="flex items-start gap-3 border-b py-3.5 last:border-0"
@@ -69,7 +69,7 @@ export default function AdminAudit() {
                                 </div>
                             </div>
                         ))}
-                        {results.length === 0 ? (
+                        {events.length === 0 ? (
                             <p className="py-6 text-center text-sm text-muted-foreground">
                                 No audit events match your search.
                             </p>

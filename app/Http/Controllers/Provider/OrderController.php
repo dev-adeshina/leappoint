@@ -7,11 +7,14 @@ use App\Models\CaseMilestone;
 use App\Models\CaseNote;
 use App\Models\ProviderAccount;
 use App\Models\ServiceOrder;
+use App\Notifications\CaseUpdateSent;
 use App\Support\MarketplacePresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -155,6 +158,12 @@ class OrderController extends Controller
                 }
             }
         });
+
+        Notification::send($order->customer, new CaseUpdateSent(
+            'Case update',
+            Str::limit($validated['customerUpdate'], 100),
+            '/customer/orders/'.$order->id,
+        ));
 
         return back();
     }

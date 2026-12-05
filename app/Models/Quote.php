@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $amount
  * @property string $currency
  * @property string $status
+ * @property \Illuminate\Support\Carbon|null $expires_at
  */
 class Quote extends Model
 {

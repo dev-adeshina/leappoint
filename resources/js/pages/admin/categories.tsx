@@ -12,15 +12,31 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import {
-    mockCategories,
-    mockServices,
-    mockWorkflowTemplates,
-} from '@/data/mock';
 
-export default function AdminCategories() {
+interface CategoryRow {
+    id: string;
+    name: string;
+    description: string;
+    count: number;
+    status: string;
+}
+
+interface TemplateRow {
+    id: string;
+    name: string;
+    category: string;
+    steps: string[];
+}
+
+export default function AdminCategories({
+    categories,
+    templates,
+}: {
+    categories: CategoryRow[];
+    templates: TemplateRow[];
+}) {
     const [expandedId, setExpandedId] = useState<string | null>(
-        mockWorkflowTemplates[0]?.id ?? null,
+        templates[0]?.id ?? null,
     );
 
     return (
@@ -71,7 +87,7 @@ export default function AdminCategories() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {mockCategories.map((category) => (
+                                    {categories.map((category) => (
                                         <tr
                                             key={category.id}
                                             className="border-b last:border-0"
@@ -86,18 +102,22 @@ export default function AdminCategories() {
                                                 {category.description}
                                             </td>
                                             <td className="px-5 py-3.5">
-                                                {
-                                                    mockServices.filter(
-                                                        (service) =>
-                                                            service.category ===
-                                                            category.name,
-                                                    ).length
-                                                }
+                                                {category.count}
                                             </td>
                                             <td className="px-5 py-3.5">
                                                 <StatusBadge
-                                                    status="approved"
-                                                    label="Active"
+                                                    status={
+                                                        category.status ===
+                                                        'active'
+                                                            ? 'approved'
+                                                            : 'suspended'
+                                                    }
+                                                    label={
+                                                        category.status ===
+                                                        'active'
+                                                            ? 'Active'
+                                                            : 'Inactive'
+                                                    }
                                                 />
                                             </td>
                                         </tr>
@@ -124,73 +144,78 @@ export default function AdminCategories() {
                     </div>
 
                     <div className="flex flex-col gap-3">
-                        {mockWorkflowTemplates.map((template) => {
-                            const expanded = expandedId === template.id;
+                        {templates.length > 0 ? (
+                            templates.map((template) => {
+                                const expanded = expandedId === template.id;
 
-                            return (
-                                <Card key={template.id} className="py-0">
-                                    <CardHeader className="gap-1 px-5 pt-5 pb-2">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <CardTitle className="flex items-center gap-2 text-base">
-                                                <ListChecks
-                                                    aria-hidden="true"
-                                                    className="size-4.5 text-primary"
-                                                />
-                                                {template.name}
-                                            </CardTitle>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                aria-expanded={expanded}
-                                                onClick={() =>
-                                                    setExpandedId(
-                                                        expanded
-                                                            ? null
-                                                            : template.id,
-                                                    )
-                                                }
-                                            >
-                                                {expanded
-                                                    ? 'Hide steps'
-                                                    : 'View steps'}
-                                                <ChevronDown
-                                                    aria-hidden="true"
-                                                    className={cn(
-                                                        'transition-transform',
-                                                        expanded &&
-                                                            'rotate-180',
+                                return (
+                                    <Card key={template.id} className="py-0">
+                                        <CardHeader className="gap-1 px-5 pt-5 pb-2">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <CardTitle className="flex items-center gap-2 text-base">
+                                                    <ListChecks
+                                                        aria-hidden="true"
+                                                        className="size-4.5 text-primary"
+                                                    />
+                                                    {template.name}
+                                                </CardTitle>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    aria-expanded={expanded}
+                                                    onClick={() =>
+                                                        setExpandedId(
+                                                            expanded
+                                                                ? null
+                                                                : template.id,
+                                                        )
+                                                    }
+                                                >
+                                                    {expanded
+                                                        ? 'Hide steps'
+                                                        : 'View steps'}
+                                                    <ChevronDown
+                                                        aria-hidden="true"
+                                                        className={cn(
+                                                            'transition-transform',
+                                                            expanded &&
+                                                                'rotate-180',
+                                                        )}
+                                                    />
+                                                </Button>
+                                            </div>
+                                            <CardDescription>
+                                                {template.category} ·{' '}
+                                                {template.steps.length} steps
+                                            </CardDescription>
+                                        </CardHeader>
+                                        {expanded ? (
+                                            <CardContent className="px-5 pb-5">
+                                                <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-sm">
+                                                    {template.steps.map(
+                                                        (step) => (
+                                                            <li
+                                                                key={step}
+                                                                className="text-pretty"
+                                                            >
+                                                                {step}
+                                                            </li>
+                                                        ),
                                                     )}
-                                                />
-                                            </Button>
-                                        </div>
-                                        <CardDescription>
-                                            {template.category} ·{' '}
-                                            {template.steps.length} steps
-                                        </CardDescription>
-                                    </CardHeader>
-                                    {expanded ? (
-                                        <CardContent className="px-5 pb-5">
-                                            <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-sm">
-                                                {template.steps.map((step) => (
-                                                    <li
-                                                        key={step}
-                                                        className="text-pretty"
-                                                    >
-                                                        {step}
-                                                    </li>
-                                                ))}
-                                            </ol>
-                                            <p className="mt-3 text-xs text-pretty text-muted-foreground">
-                                                Example template — providers
-                                                adapt steps per case in the live
-                                                product.
-                                            </p>
-                                        </CardContent>
-                                    ) : null}
-                                </Card>
-                            );
-                        })}
+                                                </ol>
+                                            </CardContent>
+                                        ) : null}
+                                    </Card>
+                                );
+                            })
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                No workflow templates yet. Providers can create
+                                them from their case workspace in the live
+                                product.
+                            </p>
+                        )}
                     </div>
                 </section>
             </div>

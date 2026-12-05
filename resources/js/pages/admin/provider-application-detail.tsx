@@ -1,8 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
-import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -13,16 +12,9 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { mockProviderApplications } from '@/data/mock';
-import type { ProviderApplicationStatus } from '@/types/marketplace';
+import type { ProviderApplication } from '@/types/marketplace';
 
 type ReviewAction = 'approved' | 'rejected' | 'info_requested';
-
-const publicProfileIds: Record<string, string> = {
-    'app-1': 'meridian',
-    'app-2': 'northbridge',
-    'app-4': 'atlas',
-};
 
 const actionCopy: Record<
     ReviewAction,
@@ -31,6 +23,7 @@ const actionCopy: Record<
         description: string;
         confirmLabel: string;
         destructive: boolean;
+        auditLine: string;
     }
 > = {
     approved: {
@@ -39,6 +32,7 @@ const actionCopy: Record<
             'The provider can complete and publish their public profile and listings. This decision is recorded in the audit log.',
         confirmLabel: 'Approve provider',
         destructive: false,
+        auditLine: 'Support agent approved the provider.',
     },
     rejected: {
         title: 'Reject this application?',
@@ -46,6 +40,7 @@ const actionCopy: Record<
             'The provider is not published. In the live product they are told the reason and given a route to reapply or request more information.',
         confirmLabel: 'Reject application',
         destructive: true,
+        auditLine: 'Support agent rejected the application.',
     },
     info_requested: {
         title: 'Request more information?',
@@ -53,53 +48,24 @@ const actionCopy: Record<
             'The application stays unpublished while the provider supplies the missing details. This is recorded in the audit log.',
         confirmLabel: 'Request information',
         destructive: false,
+        auditLine: 'Support agent requested more information.',
     },
 };
 
+const publicProfileIds: Record<string, string> = {
+    'Meridian Study Advisors': '1',
+    'NorthBridge Travel & Visas': '2',
+    'Atlas Tourism Consultants': '3',
+};
+
 export default function AdminProviderApplicationDetail({
-    applicationId,
+    application,
 }: {
-    applicationId: string;
+    application: ProviderApplication;
 }) {
-    const application = mockProviderApplications.find(
-        (item) => item.id === applicationId,
-    );
-    const [status, setStatus] = useState<ProviderApplicationStatus | null>(
-        null,
-    );
     const [pendingAction, setPendingAction] = useState<ReviewAction | null>(
         null,
     );
-
-    if (!application) {
-        return (
-            <>
-                <Head title="Application not found" />
-                <EmptyState
-                    title="Application not found"
-                    description="This application is not available in the prototype data."
-                    action={
-                        <Button variant="outline" asChild>
-                            <Link href="/admin/provider-applications">
-                                Back to applications
-                            </Link>
-                        </Button>
-                    }
-                />
-            </>
-        );
-    }
-
-    const currentStatus: ProviderApplicationStatus =
-        status ?? application.status;
-    const copy = pendingAction ? actionCopy[pendingAction] : null;
-    const publicProfileId = publicProfileIds[application.id];
-
-    const confirmAction = () => {
-        if (pendingAction) {
-            setStatus(pendingAction);
-        }
-    };
 
     const details: { label: string; value: string }[] = [
         { label: 'Business / individual', value: application.businessName },
@@ -109,6 +75,10 @@ export default function AdminProviderApplicationDetail({
         { label: 'Location', value: application.location },
         { label: 'Submitted', value: application.submittedAtLabel },
     ];
+
+    const copy = pendingAction ? actionCopy[pendingAction] : null;
+    const decided = application.status !== 'pending';
+    const publicProfileId = publicProfileIds[application.businessName];
 
     return (
         <>
@@ -125,27 +95,8 @@ export default function AdminProviderApplicationDetail({
                 <PageHeader
                     title={application.businessName}
                     description={`${application.providerTypeLabel} · Submitted ${application.submittedAtLabel}`}
-                    actions={<StatusBadge status={currentStatus} />}
+                    actions={<StatusBadge status={application.status} />}
                 />
-
-                {status ? (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                    >
-                        <CheckCircle2
-                            aria-hidden="true"
-                            className="size-4.5 shrink-0"
-                        />
-                        Decision recorded (prototype):{' '}
-                        {status === 'approved'
-                            ? 'approved'
-                            : status === 'rejected'
-                              ? 'rejected'
-                              : 'more information requested'}
-                        . A matching audit event is shown below.
-                    </p>
-                ) : null}
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
                     <div className="flex min-w-0 flex-col gap-6">
@@ -186,7 +137,7 @@ export default function AdminProviderApplicationDetail({
                         <Card className="py-0">
                             <CardHeader className="px-5 pt-5 pb-2">
                                 <CardTitle className="text-base">
-                                    Audit trail (prototype)
+                                    Audit trail
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-2 px-5 pb-5 text-sm">
@@ -196,16 +147,26 @@ export default function AdminProviderApplicationDetail({
                                     </span>{' '}
                                     Applicant submitted the application.
                                 </p>
-                                {status ? (
+                                {application.status === 'approved' ? (
                                     <p>
                                         <span className="text-muted-foreground">
-                                            Just now (prototype) ·
+                                            Review ·
                                         </span>{' '}
-                                        {status === 'approved'
-                                            ? 'Support agent approved the provider.'
-                                            : status === 'rejected'
-                                              ? 'Support agent rejected the application.'
-                                              : 'Support agent requested more information.'}
+                                        {actionCopy.approved.auditLine}
+                                    </p>
+                                ) : application.status === 'rejected' ? (
+                                    <p>
+                                        <span className="text-muted-foreground">
+                                            Review ·
+                                        </span>{' '}
+                                        {actionCopy.rejected.auditLine}
+                                    </p>
+                                ) : application.status === 'info_requested' ? (
+                                    <p>
+                                        <span className="text-muted-foreground">
+                                            Review ·
+                                        </span>{' '}
+                                        {actionCopy.info_requested.auditLine}
                                     </p>
                                 ) : (
                                     <p className="text-muted-foreground">
@@ -233,7 +194,7 @@ export default function AdminProviderApplicationDetail({
                                 <Button
                                     type="button"
                                     onClick={() => setPendingAction('approved')}
-                                    disabled={currentStatus === 'approved'}
+                                    disabled={application.status === 'approved'}
                                 >
                                     Approve provider
                                 </Button>
@@ -250,11 +211,12 @@ export default function AdminProviderApplicationDetail({
                                     type="button"
                                     variant="destructive"
                                     onClick={() => setPendingAction('rejected')}
-                                    disabled={currentStatus === 'rejected'}
+                                    disabled={application.status === 'rejected'}
                                 >
                                     Reject application
                                 </Button>
-                                {currentStatus === 'approved' &&
+                                {decided &&
+                                application.status === 'approved' &&
                                 publicProfileId ? (
                                     <Button variant="outline" asChild>
                                         <Link
@@ -282,7 +244,15 @@ export default function AdminProviderApplicationDetail({
                     description={`${application.businessName}: ${copy.description}`}
                     confirmLabel={copy.confirmLabel}
                     destructive={copy.destructive}
-                    onConfirm={confirmAction}
+                    onConfirm={() => {
+                        if (pendingAction) {
+                            router.post(
+                                `/admin/provider-applications/${application.id}/review`,
+                                { action: pendingAction },
+                                { preserveState: true },
+                            );
+                        }
+                    }}
                 />
             ) : null}
         </>

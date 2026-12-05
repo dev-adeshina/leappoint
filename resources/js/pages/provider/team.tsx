@@ -1,15 +1,13 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { Info, UserPlus } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockProviderMembers } from '@/data/mock';
+import { Spinner } from '@/components/ui/spinner';
+import { StatusBadge } from '@/components/marketplace/status-badge';
+import { PageHeader } from '@/components/marketplace/page-header';
 import type { ProviderMember, ProviderMemberRole } from '@/types/marketplace';
 
 const roleLabels: Record<ProviderMemberRole, string> = {
@@ -27,47 +25,15 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-function formString(data: FormData, key: string): string {
-    const value = data.get(key);
-
-    return typeof value === 'string' ? value.trim() : '';
-}
-
-export default function ProviderTeam() {
-    const [members, setMembers] =
-        useState<ProviderMember[]>(mockProviderMembers);
-    const [invited, setInvited] = useState(false);
-
-    const handleInvite = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const email = formString(data, 'email');
-        const role = formString(data, 'role') as ProviderMemberRole;
-
-        if (!email) {
-            return;
-        }
-
-        setMembers((current) => [
-            ...current,
-            {
-                id: `member-local-${Date.now()}`,
-                name: email.split('@')[0] ?? 'Invited member',
-                email,
-                role: role || 'advisor',
-                status: 'invited',
-            },
-        ]);
-        setInvited(true);
-        event.currentTarget.reset();
-    };
-
+export default function ProviderTeam({
+    members,
+    providerAccounts,
+}: {
+    members: ProviderMember[];
+    providerAccounts: { id: string; name: string }[];
+}) {
     const changeRole = (id: string, role: ProviderMemberRole) => {
-        setMembers((current) =>
-            current.map((member) =>
-                member.id === id ? { ...member, role } : member,
-            ),
-        );
+        router.patch(`/provider/team/${id}`, { role }, { preserveState: true });
     };
 
     return (
@@ -85,9 +51,9 @@ export default function ProviderTeam() {
                         className="mt-0.5 size-4 shrink-0"
                     />
                     The exact permission matrix (what each role may view or
-                    change) is an open product decision. This prototype shows
-                    neutral roles — Owner, Case manager, Advisor — without
-                    inventing fine-grained permissions.
+                    change) is an open product decision. This shows neutral
+                    roles — Owner, Case manager, Advisor — without inventing
+                    fine-grained permissions.
                 </p>
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
@@ -139,46 +105,54 @@ export default function ProviderTeam() {
                                             Owner
                                         </span>
                                     ) : (
-                                        <label
-                                            className="sr-only"
-                                            htmlFor={`role-${member.id}`}
-                                        >
-                                            Role for {member.name}
-                                        </label>
+                                        <>
+                                            <label
+                                                className="sr-only"
+                                                htmlFor={`role-${member.id}`}
+                                            >
+                                                Role for {member.name}
+                                            </label>
+                                            <select
+                                                id={`role-${member.id}`}
+                                                value={member.role}
+                                                onChange={(event) =>
+                                                    changeRole(
+                                                        member.id,
+                                                        event.target
+                                                            .value as ProviderMemberRole,
+                                                    )
+                                                }
+                                                className="h-9 rounded-lg border border-input bg-white px-2 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                aria-label={`Role for ${member.name}`}
+                                            >
+                                                {(
+                                                    Object.keys(
+                                                        roleLabels,
+                                                    ) as ProviderMemberRole[]
+                                                )
+                                                    .filter(
+                                                        (role) =>
+                                                            role !== 'owner',
+                                                    )
+                                                    .map((role) => (
+                                                        <option
+                                                            key={role}
+                                                            value={role}
+                                                        >
+                                                            {roleLabels[role]}
+                                                        </option>
+                                                    ))}
+                                            </select>
+                                        </>
                                     )}
-                                    {member.role !== 'owner' ? (
-                                        <select
-                                            id={`role-${member.id}`}
-                                            value={member.role}
-                                            onChange={(event) =>
-                                                changeRole(
-                                                    member.id,
-                                                    event.target
-                                                        .value as ProviderMemberRole,
-                                                )
-                                            }
-                                            className="h-9 rounded-lg border border-input bg-white px-2 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                                        >
-                                            {(
-                                                Object.keys(
-                                                    roleLabels,
-                                                ) as ProviderMemberRole[]
-                                            )
-                                                .filter(
-                                                    (role) => role !== 'owner',
-                                                )
-                                                .map((role) => (
-                                                    <option
-                                                        key={role}
-                                                        value={role}
-                                                    >
-                                                        {roleLabels[role]}
-                                                    </option>
-                                                ))}
-                                        </select>
-                                    ) : null}
                                 </div>
                             ))}
+                            {members.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    No team members yet — invite your first
+                                    colleague.
+                                </p>
+                            ) : null}
                         </CardContent>
                     </Card>
 
@@ -193,56 +167,105 @@ export default function ProviderTeam() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="px-5 pb-6">
-                            <form
-                                onSubmit={handleInvite}
+                            <Form
+                                action="/provider/team"
+                                method="post"
+                                disableWhileProcessing
+                                resetOnSuccess
                                 className="flex flex-col gap-4"
                             >
-                                <div className="grid gap-2">
-                                    <Label htmlFor="invite-email">
-                                        Email address
-                                    </Label>
-                                    <Input
-                                        id="invite-email"
-                                        name="email"
-                                        type="email"
-                                        required
-                                        placeholder="colleague@yourbusiness.example"
-                                        className="h-11 rounded-lg bg-white"
-                                    />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="invite-role">Role</Label>
-                                    <select
-                                        id="invite-role"
-                                        name="role"
-                                        className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                                        defaultValue="advisor"
-                                    >
-                                        <option value="case_manager">
-                                            Case manager
-                                        </option>
-                                        <option value="advisor">Advisor</option>
-                                    </select>
-                                </div>
-                                <Button
-                                    type="submit"
-                                    className="bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8]"
-                                >
-                                    Send invitation
-                                </Button>
-                                {invited ? (
-                                    <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                                        Invitation noted (prototype) — they will
-                                        appear as “Invitation sent” above.
-                                    </p>
-                                ) : (
-                                    <p className="text-xs text-pretty text-muted-foreground">
-                                        Prototype: invitations are local to this
-                                        session. Live invitations create
-                                        accounts with the role you assign.
-                                    </p>
+                                {({ processing, errors, wasSuccessful }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="invite-account">
+                                                Provider account
+                                            </Label>
+                                            <select
+                                                id="invite-account"
+                                                name="providerAccountId"
+                                                required
+                                                className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                defaultValue={
+                                                    providerAccounts[0]?.id
+                                                }
+                                            >
+                                                {providerAccounts.map(
+                                                    (account) => (
+                                                        <option
+                                                            key={account.id}
+                                                            value={account.id}
+                                                        >
+                                                            {account.name}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="invite-email">
+                                                Email address
+                                            </Label>
+                                            <Input
+                                                id="invite-email"
+                                                name="email"
+                                                type="email"
+                                                required
+                                                placeholder="colleague@yourbusiness.example"
+                                                className="h-11 rounded-lg bg-white"
+                                                aria-invalid={Boolean(
+                                                    errors.email,
+                                                )}
+                                            />
+                                            {errors.email ? (
+                                                <p
+                                                    role="alert"
+                                                    className="text-sm text-red-600 dark:text-red-400"
+                                                >
+                                                    {errors.email}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="invite-role">
+                                                Role
+                                            </Label>
+                                            <select
+                                                id="invite-role"
+                                                name="role"
+                                                className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                defaultValue="advisor"
+                                            >
+                                                <option value="case_manager">
+                                                    Case manager
+                                                </option>
+                                                <option value="advisor">
+                                                    Advisor
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8]"
+                                        >
+                                            {processing && <Spinner />}
+                                            Send invitation
+                                        </Button>
+                                        {wasSuccessful ? (
+                                            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                                                Invitation sent — they appear
+                                                above as “Invitation sent”.
+                                            </p>
+                                        ) : (
+                                            <p className="text-xs text-pretty text-muted-foreground">
+                                                Invited colleagues activate
+                                                their access when they sign in
+                                                with the invited email.
+                                            </p>
+                                        )}
+                                    </>
                                 )}
-                            </form>
+                            </Form>
                         </CardContent>
                     </Card>
                 </div>

@@ -3,14 +3,23 @@
 namespace App\Support;
 
 use App\Models\Appointment;
+use App\Models\AuditEvent;
 use App\Models\CaseMilestone;
 use App\Models\CaseNote;
 use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
+use App\Models\Conversation;
+use App\Models\Inquiry;
 use App\Models\ProviderAccount;
+use App\Models\ProviderApplication;
+use App\Models\ProviderClient;
+use App\Models\ProviderMember;
 use App\Models\ProviderProfile;
+use App\Models\Quote;
 use App\Models\ServiceListing;
 use App\Models\ServiceOrder;
+use App\Models\SupportCase;
+use App\Models\User;
 
 /**
  * Maps database models to the exact array shapes the Inertia React
@@ -55,6 +64,7 @@ class MarketplacePresenter
             'estimatedDuration' => $listing->estimated_duration ?? '',
             'prerequisites' => $listing->prerequisites ?? [],
             'terms' => $listing->terms ?? '',
+            'status' => $listing->status,
         ];
     }
 
@@ -217,5 +227,184 @@ class MarketplacePresenter
             'provider' => 'Provider',
             default => ucfirst(str_replace('_', ' ', $party)),
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function conversation(Conversation $conversation, User $currentUser): array
+    {
+        $context = $conversation->context;
+        $customerId = $context->customer_user_id ?? null;
+
+        $contextLabel = match (true) {
+            $context instanceof ServiceOrder => $context->order_number.' · '.$context->serviceListing->name,
+            $context instanceof Inquiry => $context->reference.' · '.$context->subject,
+            $context instanceof Appointment => $context->appointment_number.' · '.$context->starts_at->format('j M Y, H:i'),
+            default => 'Conversation',
+        };
+
+        $otherParty = $conversation->participants->firstWhere('user_id', '!=', $currentUser->id);
+
+        $messages = $conversation->messages->map(fn ($message) => [
+            'id' => (string) $message->id,
+            'senderName' => $message->sender->name,
+            'senderRole' => $customerId !== null && $message->sender_user_id === $customerId ? 'customer' : 'provider',
+            'body' => $message->body,
+            'sentAtLabel' => $message->created_at?->format('j M, H:i') ?? '',
+        ])->all();
+
+        $lastMessage = $conversation->messages->last();
+        $preview = '';
+        $updatedAtLabel = '';
+
+        if ($lastMessage !== null) {
+            $preview = $lastMessage->body;
+            $updatedAtLabel = $lastMessage->created_at?->format('j M, H:i') ?? '';
+        }
+
+        return [
+            'id' => (string) $conversation->id,
+            'contextType' => match (true) {
+                $context instanceof ServiceOrder => 'service_order',
+                $context instanceof Inquiry => 'inquiry',
+                $context instanceof Appointment => 'appointment',
+                default => 'booking',
+            },
+            'contextLabel' => $contextLabel,
+            'otherPartyName' => $otherParty?->user->name ?? 'Participant',
+            'preview' => $preview,
+            'updatedAtLabel' => $updatedAtLabel,
+            'unreadCount' => $conversation->unreadCountFor($currentUser),
+            'messages' => $messages,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function inquiry(Inquiry $inquiry): array
+    {
+        return [
+            'id' => (string) $inquiry->id,
+            'reference' => $inquiry->reference,
+            'serviceId' => (string) $inquiry->service_listing_id,
+            'serviceName' => $inquiry->serviceListing->name,
+            'providerName' => $inquiry->providerAccount->profile->name,
+            'customerName' => $inquiry->customer->name,
+            'subject' => $inquiry->subject,
+            'message' => $inquiry->message,
+            'status' => $inquiry->status,
+            'createdAtLabel' => $inquiry->created_at?->format('j M Y') ?? '',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function quote(Quote $quote): array
+    {
+        return [
+            'id' => (string) $quote->id,
+            'inquiryId' => (string) $quote->inquiry_id,
+            'amount' => (float) $quote->amount,
+            'currency' => $quote->currency,
+            'terms' => $quote->terms ?? '',
+            'status' => $quote->status,
+            'expiresAtLabel' => $quote->expires_at?->format('j M Y') ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function application(ProviderApplication $application): array
+    {
+        return [
+            'id' => (string) $application->id,
+            'businessName' => $application->business_name,
+            'providerTypeLabel' => self::providerTypeLabel($application->provider_type),
+            'contactName' => $application->contact_name,
+            'email' => $application->email,
+            'location' => $application->location ?? '',
+            'servicesSummary' => $application->services_summary,
+            'submittedAtLabel' => $application->created_at?->format('j M Y') ?? '',
+            'status' => $application->status,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function client(ProviderClient $client): array
+    {
+        return [
+            'id' => (string) $client->id,
+            'name' => $client->name,
+            'email' => $client->email,
+            'phone' => $client->phone ?? '',
+            'location' => $client->location ?? '',
+            'ordersCount' => $client->user_id !== null
+                ? ServiceOrder::query()->where('customer_user_id', $client->user_id)->count()
+                : 0,
+            'bookingsCount' => 0,
+            'notes' => $client->notes ?? '',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function member(ProviderMember $member): array
+    {
+        return [
+            'id' => (string) $member->id,
+            'name' => $member->user->name,
+            'email' => $member->user->email,
+            'role' => $member->role,
+            'status' => $member->status,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function supportCase(SupportCase $case): array
+    {
+        $related = $case->related;
+
+        $relatedLabel = match (true) {
+            $related instanceof ServiceOrder => $related->order_number,
+            $related instanceof Inquiry => $related->reference,
+            $related instanceof Appointment => $related->appointment_number,
+            default => 'Support case',
+        };
+
+        return [
+            'id' => (string) $case->id,
+            'subject' => $case->subject,
+            'openedByName' => $case->opener->name,
+            'relatedLabel' => $relatedLabel,
+            'status' => $case->status,
+            'createdAtLabel' => $case->created_at?->format('j M Y') ?? '',
+            'description' => $case->description ?? '',
+            'reference' => $case->reference,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function auditEvent(AuditEvent $event): array
+    {
+        $subjectLabel = $event->metadata['subject_label'] ?? ($event->subject_type ? class_basename($event->subject_type).' #'.$event->subject_id : 'Platform');
+
+        return [
+            'id' => (string) $event->id,
+            'actorName' => $event->actor_user_id !== null ? $event->actor->name : 'System',
+            'action' => $event->action,
+            'subjectLabel' => is_string($subjectLabel) ? $subjectLabel : 'Platform',
+            'createdAtLabel' => $event->created_at?->format('j M Y, H:i') ?? '',
+        ];
     }
 }

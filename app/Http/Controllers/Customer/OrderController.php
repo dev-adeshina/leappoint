@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\CaseMilestone;
+use App\Models\Inquiry;
 use App\Models\ServiceOrder;
 use App\Support\MarketplacePresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -31,10 +32,27 @@ class OrderController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        $inquiries = Inquiry::query()
+            ->with(['customer', 'providerAccount.profile', 'serviceListing', 'quotes'])
+            ->where('customer_user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function (Inquiry $inquiry) {
+                $quote = $inquiry->quotes->last();
+
+                return [
+                    ...MarketplacePresenter::inquiry($inquiry),
+                    'quoteStatus' => $quote?->status,
+                ];
+            })
+            ->values()
+            ->all();
+
         return Inertia::render('customer/orders', [
             'orders' => $orders
                 ->map(fn (ServiceOrder $order) => MarketplacePresenter::order($order, includeMilestones: true, customerVisibleOnly: true))
                 ->all(),
+            'inquiries' => $inquiries,
         ]);
     }
 

@@ -1,5 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays, EyeOff, FolderOpen, Inbox, Mail } from 'lucide-react';
+import {
+    ArrowRight,
+    CalendarDays,
+    EyeOff,
+    FolderOpen,
+    Inbox,
+    Mail,
+} from 'lucide-react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatCard } from '@/components/marketplace/stat-card';
 import { StatusBadge } from '@/components/marketplace/status-badge';
@@ -11,58 +18,54 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { mockAppointments, mockConversations, mockOrders } from '@/data/mock';
+import type { Appointment, Inquiry } from '@/types/marketplace';
 
-export default function ProviderOverview() {
-    const inquiries = mockOrders.filter(
-        (order) =>
-            order.status === 'new_inquiry' ||
-            order.status === 'awaiting_provider',
-    );
-    const ordersNeedingAction = mockOrders.filter(
-        (order) =>
-            order.status === 'in_progress' ||
-            order.status === 'waiting_for_customer' ||
-            order.status === 'quote_sent',
-    );
-    const upcoming = mockAppointments.filter(
-        (appointment) =>
-            appointment.status === 'confirmed' ||
-            appointment.status === 'requested',
-    );
-    const unreadTotal = mockConversations.reduce(
-        (total, conversation) => total + conversation.unreadCount,
-        0,
-    );
-
-    const stats = [
+export default function ProviderOverview({
+    stats,
+    inquiries,
+    upcomingAppointments,
+}: {
+    stats: {
+        newInquiries: number;
+        ordersNeedingAction: number;
+        upcomingAppointments: number;
+        unreadMessages: number;
+    };
+    inquiries: Inquiry[];
+    upcomingAppointments: Appointment[];
+}) {
+    const statItems = [
         {
             label: 'New inquiries',
-            value: inquiries.length,
+            value: stats.newInquiries,
             href: '/provider/inquiries',
             icon: Inbox,
             iconClasses: 'bg-bauhaus-blue',
+            description: 'Awaiting your response',
         },
         {
             label: 'Orders needing action',
-            value: ordersNeedingAction.length,
+            value: stats.ordersNeedingAction,
             href: '/provider/orders',
             icon: FolderOpen,
             iconClasses: 'bg-bauhaus-red',
+            description: 'In progress or waiting on customers',
         },
         {
             label: 'Upcoming appointments',
-            value: upcoming.length,
+            value: stats.upcomingAppointments,
             href: '/provider/appointments',
             icon: CalendarDays,
             iconClasses: 'bg-mid-teal',
+            description: 'Confirmed, requested or awaiting payment',
         },
         {
             label: 'Unread messages',
-            value: unreadTotal,
+            value: stats.unreadMessages,
             href: '/provider/messages',
             icon: Mail,
             iconClasses: 'bg-[#1C1B17]',
+            description: 'In case-linked conversations',
         },
     ];
 
@@ -83,11 +86,12 @@ export default function ProviderOverview() {
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {stats.map((stat) => (
+                    {statItems.map((stat) => (
                         <StatCard
                             key={stat.label}
                             label={stat.label}
                             value={stat.value}
+                            description={stat.description}
                             icon={stat.icon}
                             iconClasses={stat.iconClasses}
                             href={stat.href}
@@ -103,7 +107,7 @@ export default function ProviderOverview() {
                                     aria-hidden="true"
                                     className="size-4.5 text-primary"
                                 />
-                                Inquiries awaiting a response
+                                Latest inquiries
                             </CardTitle>
                             <CardDescription>
                                 Reply, ask a question, or send a quote.
@@ -111,28 +115,44 @@ export default function ProviderOverview() {
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3 px-5 pb-5">
                             {inquiries.length > 0 ? (
-                                inquiries.map((order) => (
+                                inquiries.map((inquiry) => (
                                     <div
-                                        key={order.id}
+                                        key={inquiry.id}
                                         className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
                                     >
                                         <div className="min-w-0">
                                             <p className="text-sm font-medium text-pretty">
-                                                {order.serviceName}
+                                                {inquiry.subject}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {order.customerName} ·{' '}
-                                                {order.orderNumber} · Received{' '}
-                                                {order.createdAt}
+                                                {inquiry.customerName} ·{' '}
+                                                {inquiry.reference} · Received{' '}
+                                                {inquiry.createdAtLabel}
                                             </p>
                                         </div>
-                                        <StatusBadge status={order.status} />
+                                        <div className="flex items-center gap-2">
+                                            <StatusBadge
+                                                status={inquiry.status}
+                                            />
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={`/provider/inquiries/${inquiry.id}`}
+                                                >
+                                                    Open
+                                                    <ArrowRight aria-hidden="true" />
+                                                </Link>
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-                                    No inquiries waiting. New inquiries will
-                                    appear here.
+                                    No inquiries yet. New inquiries will appear
+                                    here.
                                 </p>
                             )}
                         </CardContent>
@@ -150,26 +170,34 @@ export default function ProviderOverview() {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-3 px-5 pb-5">
-                                {upcoming.map((appointment) => (
-                                    <div
-                                        key={appointment.id}
-                                        className="flex items-start justify-between gap-3"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-medium text-pretty">
-                                                {appointment.consultationTitle}{' '}
-                                                — {appointment.customerName}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {appointment.startsAtLabel} (
-                                                {appointment.timezone})
-                                            </p>
+                                {upcomingAppointments.length > 0 ? (
+                                    upcomingAppointments.map((appointment) => (
+                                        <div
+                                            key={appointment.id}
+                                            className="flex items-start justify-between gap-3"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium text-pretty">
+                                                    {
+                                                        appointment.consultationTitle
+                                                    }{' '}
+                                                    — {appointment.customerName}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {appointment.startsAtLabel}{' '}
+                                                    ({appointment.timezone})
+                                                </p>
+                                            </div>
+                                            <StatusBadge
+                                                status={appointment.status}
+                                            />
                                         </div>
-                                        <StatusBadge
-                                            status={appointment.status}
-                                        />
-                                    </div>
-                                ))}
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        No upcoming appointments.
+                                    </p>
+                                )}
                             </CardContent>
                         </Card>
 
@@ -183,9 +211,9 @@ export default function ProviderOverview() {
                                     Internal notes are never customer-visible
                                 </p>
                                 <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
-                                    In the case workspace (Step 4), internal
-                                    notes are labelled “Internal — not visible
-                                    to customer” and filtered on the server, so
+                                    In the case workspace, internal notes are
+                                    labelled “Internal — not visible to
+                                    customer” and filtered on the server, so
                                     they cannot leak into the customer view.
                                 </p>
                             </div>
@@ -197,9 +225,11 @@ export default function ProviderOverview() {
                                 className="size-5 shrink-0 text-primary"
                             />
                             <p className="flex-1 text-sm">
-                                {unreadTotal} unread{' '}
-                                {unreadTotal === 1 ? 'message' : 'messages'} in
-                                case-linked conversations.
+                                {stats.unreadMessages} unread{' '}
+                                {stats.unreadMessages === 1
+                                    ? 'message'
+                                    : 'messages'}{' '}
+                                in case-linked conversations.
                             </p>
                             <Button size="sm" variant="outline" asChild>
                                 <Link href="/provider/messages">

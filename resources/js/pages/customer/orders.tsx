@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/types/marketplace';
-import type { ServiceOrder } from '@/types/marketplace';
+import type { Inquiry, ServiceOrder } from '@/types/marketplace';
 
 type Filter = 'all' | 'attention' | 'progress' | 'done';
 
@@ -68,7 +68,15 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function CustomerOrders({ orders }: { orders: ServiceOrder[] }) {
+type InquiryRow = Inquiry & { quoteStatus?: string | null };
+
+export default function CustomerOrders({
+    orders,
+    inquiries,
+}: {
+    orders: ServiceOrder[];
+    inquiries: InquiryRow[];
+}) {
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
 
@@ -126,6 +134,54 @@ export default function CustomerOrders({ orders }: { orders: ServiceOrder[] }) {
                         </button>
                     ))}
                 </div>
+
+                {inquiries.length > 0 ? (
+                    <section
+                        aria-labelledby="my-inquiries"
+                        className="flex flex-col gap-3"
+                    >
+                        <h2 id="my-inquiries" className="font-semibold">
+                            Inquiries & quotes
+                        </h2>
+                        <div className="flex flex-col gap-3">
+                            {inquiries.map((inquiry) => (
+                                <Card key={inquiry.id} className="py-0">
+                                    <CardContent className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-medium text-pretty">
+                                                {inquiry.subject}
+                                            </p>
+                                            <p className="text-sm text-pretty text-muted-foreground">
+                                                {inquiry.providerName} ·{' '}
+                                                {inquiry.reference} · Sent{' '}
+                                                {inquiry.createdAtLabel}
+                                            </p>
+                                        </div>
+                                        <StatusBadge status={inquiry.status} />
+                                        {inquiry.quoteStatus === 'sent' ? (
+                                            <StatusBadge
+                                                status="quote_sent"
+                                                label="Quote sent"
+                                            />
+                                        ) : null}
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={`/customer/inquiries/${inquiry.id}`}
+                                            >
+                                                View inquiry
+                                                <ArrowRight aria-hidden="true" />
+                                            </Link>
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    </section>
+                ) : null}
 
                 <p aria-live="polite" className="text-sm text-muted-foreground">
                     {results.length} {results.length === 1 ? 'order' : 'orders'}{' '}

@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight, SearchX } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { mockInquiries } from '@/data/mock';
+import type { Inquiry } from '@/types/marketplace';
 
 type Filter = 'all' | 'new' | 'quote_sent' | 'converted_to_order';
 
@@ -29,35 +29,46 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function ProviderInquiries() {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('all');
+export default function ProviderInquiries({
+    inquiries,
+    filters: initialFilters,
+}: {
+    inquiries: Inquiry[];
+    filters: { q: string; status: string };
+}) {
+    const [query, setQuery] = useState(initialFilters.q);
+    const [filter, setFilter] = useState<Filter>(
+        (filters.some((item) => item.id === initialFilters.status)
+            ? initialFilters.status
+            : 'all') as Filter,
+    );
 
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
+    const visit = (nextQuery: string, nextFilter: Filter) => {
+        const params: Record<string, string> = {};
 
-        return mockInquiries.filter((inquiry) => {
-            const matchesTerm =
-                !term ||
-                [
-                    inquiry.reference,
-                    inquiry.subject,
-                    inquiry.customerName,
-                    inquiry.serviceName,
-                ]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term);
-            const matchesFilter =
-                filter === 'all' ||
-                (filter === 'new' &&
-                    (inquiry.status === 'new_inquiry' ||
-                        inquiry.status === 'awaiting_provider')) ||
-                inquiry.status === filter;
+        if (nextQuery.trim()) {
+            params.q = nextQuery.trim();
+        }
 
-            return matchesTerm && matchesFilter;
+        if (nextFilter !== 'all') {
+            params.status = nextFilter;
+        }
+
+        router.get('/provider/inquiries', params, {
+            preserveState: true,
+            replace: true,
         });
-    }, [query, filter]);
+    };
+
+    const clearFilters = () => {
+        setQuery('');
+        setFilter('all');
+        router.get(
+            '/provider/inquiries',
+            {},
+            { preserveState: true, replace: true },
+        );
+    };
 
     return (
         <>
@@ -71,6 +82,7 @@ export default function ProviderInquiries() {
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() => visit(query, filter)}
                     placeholder="Search by customer, service or reference…"
                 />
 
@@ -84,7 +96,10 @@ export default function ProviderInquiries() {
                             key={item.id}
                             type="button"
                             aria-pressed={filter === item.id}
-                            onClick={() => setFilter(item.id)}
+                            onClick={() => {
+                                setFilter(item.id);
+                                visit(query, item.id);
+                            }}
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
@@ -98,8 +113,8 @@ export default function ProviderInquiries() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    {results.length > 0 ? (
-                        results.map((inquiry) => (
+                    {inquiries.length > 0 ? (
+                        inquiries.map((inquiry) => (
                             <Card
                                 key={inquiry.id}
                                 className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
@@ -149,10 +164,7 @@ export default function ProviderInquiries() {
                             action={
                                 <Button
                                     variant="outline"
-                                    onClick={() => {
-                                        setQuery('');
-                                        setFilter('all');
-                                    }}
+                                    onClick={clearFilters}
                                 >
                                     Clear search and filters
                                 </Button>

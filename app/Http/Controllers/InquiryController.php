@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Inquiry;
 use App\Models\ServiceListing;
+use App\Models\User;
+use App\Notifications\InquiryReceived;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class InquiryController extends Controller
@@ -25,12 +28,14 @@ class InquiryController extends Controller
             'contactPreference' => ['nullable', Rule::in(['in_app', 'email'])],
         ]);
 
-        $reference = DB::transaction(function () use ($request, $service, $validated): string {
+        $inquiry = null;
+
+        $reference = DB::transaction(function () use ($request, $service, $validated, &$inquiry): string {
             do {
                 $reference = 'INQ-2026-'.random_int(1000, 9999);
             } while (Inquiry::query()->where('reference', $reference)->exists());
 
-            Inquiry::query()->create([
+            $inquiry = Inquiry::query()->create([
                 'reference' => $reference,
                 'customer_user_id' => $request->user()->id,
                 'provider_account_id' => $service->provider_account_id,
@@ -42,6 +47,22 @@ class InquiryController extends Controller
 
             return $reference;
         });
+
+        $memberIds = $service->providerAccount->members()
+            ->where('status', 'active')
+            ->pluck('user_id')
+            ->merge([$service->provider_account_id ? $service->providerAccount->owner_user_id : null])
+            ->filter()
+            ->unique();
+
+        Notification::send(
+            User::query()->whereIn('id', $memberIds)->get(),
+            new InquiryReceived(
+                'New inquiry',
+                $request->user()->name.' asked about '.$service->name.': '.$validated['subject'],
+                '/provider/inquiries/'.$inquiry->id,
+            ),
+        );
 
         return redirect("/services/{$service->id}/inquire?".http_build_query([
             'sent' => $reference,

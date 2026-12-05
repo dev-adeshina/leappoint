@@ -47,6 +47,7 @@ export interface ServiceListing {
     estimatedDuration: string;
     prerequisites: string[];
     terms: string;
+    status?: string;
 }
 
 export type OrderStatus =
@@ -165,7 +166,7 @@ export interface Quote {
     currency: string;
     terms: string;
     status: QuoteStatus;
-    expiresAtLabel?: string;
+    expiresAtLabel?: string | null;
 }
 
 export interface ProviderClient {

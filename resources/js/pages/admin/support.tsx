@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
 import { StatusBadge } from '@/components/marketplace/status-badge';
@@ -8,7 +8,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { mockSupportCases } from '@/data/mock';
 import type { SupportCase } from '@/types/marketplace';
 
 type Filter = 'all' | SupportCase['status'];
@@ -29,30 +28,36 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function AdminSupport() {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('all');
+export default function AdminSupport({
+    cases,
+    filters: initialFilters,
+}: {
+    cases: (SupportCase & { reference?: string })[];
+    filters: { q: string; status: string };
+}) {
+    const [query, setQuery] = useState(initialFilters.q);
+    const [filter, setFilter] = useState<Filter>(
+        (filters.some((item) => item.id === initialFilters.status)
+            ? initialFilters.status
+            : 'all') as Filter,
+    );
 
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
+    const visit = (nextQuery: string, nextFilter: Filter) => {
+        const params: Record<string, string> = {};
 
-        return mockSupportCases.filter((supportCase) => {
-            const matchesTerm =
-                !term ||
-                [
-                    supportCase.subject,
-                    supportCase.openedByName,
-                    supportCase.relatedLabel,
-                ]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term);
-            const matchesFilter =
-                filter === 'all' || supportCase.status === filter;
+        if (nextQuery.trim()) {
+            params.q = nextQuery.trim();
+        }
 
-            return matchesTerm && matchesFilter;
+        if (nextFilter !== 'all') {
+            params.status = nextFilter;
+        }
+
+        router.get('/admin/support', params, {
+            preserveState: true,
+            replace: true,
         });
-    }, [query, filter]);
+    };
 
     return (
         <>
@@ -66,6 +71,7 @@ export default function AdminSupport() {
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() => visit(query, filter)}
                     placeholder="Search cases…"
                 />
 
@@ -79,7 +85,10 @@ export default function AdminSupport() {
                             key={item.id}
                             type="button"
                             aria-pressed={filter === item.id}
-                            onClick={() => setFilter(item.id)}
+                            onClick={() => {
+                                setFilter(item.id);
+                                visit(query, item.id);
+                            }}
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
@@ -93,7 +102,7 @@ export default function AdminSupport() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    {results.map((supportCase) => (
+                    {cases.map((supportCase) => (
                         <Card key={supportCase.id} className="py-0">
                             <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                 <Avatar className="size-10 shrink-0">
@@ -109,6 +118,9 @@ export default function AdminSupport() {
                                         {supportCase.openedByName} ·{' '}
                                         {supportCase.relatedLabel} ·{' '}
                                         {supportCase.createdAtLabel}
+                                        {supportCase.reference
+                                            ? ` · ${supportCase.reference}`
+                                            : ''}
                                     </p>
                                 </div>
                                 <StatusBadge status={supportCase.status} />
@@ -123,7 +135,7 @@ export default function AdminSupport() {
                             </CardContent>
                         </Card>
                     ))}
-                    {results.length === 0 ? (
+                    {cases.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             No support cases match this view.
                         </p>

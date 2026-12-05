@@ -1,13 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight, MapPin } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { SearchFilterBar } from '@/components/marketplace/search-filter-bar';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { getServicesByProviderId, mockProviders } from '@/data/mock';
+import type { Provider } from '@/types/marketplace';
 
 function initials(name: string): string {
     return name
@@ -18,28 +18,20 @@ function initials(name: string): string {
         .toUpperCase();
 }
 
-export default function AdminProviders() {
-    const [query, setQuery] = useState('');
-    const [suspendedIds, setSuspendedIds] = useState<string[]>([]);
+export default function AdminProviders({
+    providers,
+    query: initialQuery,
+}: {
+    providers: (Provider & { listingsCount: number; accountStatus: string })[];
+    query: string;
+}) {
+    const [query, setQuery] = useState(initialQuery);
 
-    const results = useMemo(() => {
-        const term = query.trim().toLowerCase();
-
-        return mockProviders.filter(
-            (provider) =>
-                !term ||
-                [provider.name, provider.typeLabel, provider.location]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(term),
-        );
-    }, [query]);
-
-    const toggleSuspended = (id: string) => {
-        setSuspendedIds((current) =>
-            current.includes(id)
-                ? current.filter((item) => item !== id)
-                : [...current, id],
+    const toggleStatus = (id: string, suspended: boolean) => {
+        router.patch(
+            `/admin/providers/${id}/status`,
+            { status: suspended ? 'approved' : 'suspended' },
+            { preserveState: true },
         );
     };
 
@@ -49,18 +41,26 @@ export default function AdminProviders() {
             <div className="flex flex-col gap-6">
                 <PageHeader
                     title="Providers"
-                    description="Approved provider accounts. Suspending an account removes it from public discovery in the live product."
+                    description="Provider accounts across the platform. Suspending an account removes it from public discovery in the live product."
                 />
 
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
+                    onSubmit={() =>
+                        router.get(
+                            '/admin/providers',
+                            query.trim() ? { q: query.trim() } : {},
+                            { preserveState: true, replace: true },
+                        )
+                    }
                     placeholder="Search providers…"
                 />
 
                 <div className="flex flex-col gap-3">
-                    {results.map((provider) => {
-                        const suspended = suspendedIds.includes(provider.id);
+                    {providers.map((provider) => {
+                        const suspended =
+                            provider.accountStatus === 'suspended';
 
                         return (
                             <Card key={provider.id} className="py-0">
@@ -84,11 +84,7 @@ export default function AdminProviders() {
                                                 {provider.location}
                                             </span>
                                             <span>
-                                                {
-                                                    getServicesByProviderId(
-                                                        provider.id,
-                                                    ).length
-                                                }{' '}
+                                                {provider.listingsCount}{' '}
                                                 listings
                                             </span>
                                         </p>
@@ -122,7 +118,10 @@ export default function AdminProviders() {
                                                     : 'destructive'
                                             }
                                             onClick={() =>
-                                                toggleSuspended(provider.id)
+                                                toggleStatus(
+                                                    provider.id,
+                                                    suspended,
+                                                )
                                             }
                                         >
                                             {suspended
@@ -134,17 +133,12 @@ export default function AdminProviders() {
                             </Card>
                         );
                     })}
-                    {results.length === 0 ? (
+                    {providers.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             No providers match your search.
                         </p>
                     ) : null}
                 </div>
-                <p className="text-xs text-pretty text-muted-foreground">
-                    Prototype: suspend/reinstate is local state only. Live
-                    suspension also hides listings, stops new inquiries, and is
-                    audit-logged.
-                </p>
             </div>
         </>
     );

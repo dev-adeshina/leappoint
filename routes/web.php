@@ -1,11 +1,32 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ListingController as AdminListingController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ProviderApplicationController as AdminProviderApplicationController;
+use App\Http\Controllers\Admin\ProviderController as AdminProviderController;
+use App\Http\Controllers\Admin\SupportController as AdminSupportController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ConsultationBookingController;
+use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\InquiryController as CustomerInquiryController;
+use App\Http\Controllers\Customer\MessageController as CustomerMessageController;
+use App\Http\Controllers\Customer\NotificationController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\QuoteController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\Provider\AppointmentController as ProviderAppointmentController;
+use App\Http\Controllers\Provider\ClientController;
+use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
+use App\Http\Controllers\Provider\InquiryController as ProviderInquiryController;
+use App\Http\Controllers\Provider\MessageController as ProviderMessageController;
 use App\Http\Controllers\Provider\OrderController as ProviderOrderController;
+use App\Http\Controllers\Provider\ServiceController as ProviderServiceController;
+use App\Http\Controllers\Provider\TeamController;
 use App\Http\Controllers\ProviderApplicationController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Http\Request;
@@ -33,7 +54,7 @@ Route::get('/providers/{provider}', [PublicController::class, 'providerShow'])->
 
 Route::inertia('/flights', 'public/flights')->name('flights.index');
 
-Route::inertia('/provider-application', 'public/provider-application')->name('provider-applications.create');
+Route::get('/provider-application', [ProviderApplicationController::class, 'create'])->name('provider-applications.create');
 
 Route::post('/provider-application', [ProviderApplicationController::class, 'store'])
     ->middleware('auth')
@@ -74,11 +95,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    Route::inertia('/customer', 'customer/overview')->name('customer.overview');
+    Route::get('/customer', [CustomerDashboardController::class, 'index'])->name('customer.overview');
 
     Route::get('/customer/orders', [CustomerOrderController::class, 'index'])->name('customer.orders.index');
 
     Route::get('/customer/orders/{order}', [CustomerOrderController::class, 'show'])->name('customer.orders.show');
+
+    Route::get('/customer/inquiries/{inquiry}', [CustomerInquiryController::class, 'show'])->name('customer.inquiries.show');
+
+    Route::post('/customer/quotes/{quote}/accept', [QuoteController::class, 'accept'])->name('customer.quotes.accept');
+
+    Route::post('/customer/quotes/{quote}/decline', [QuoteController::class, 'decline'])->name('customer.quotes.decline');
 
     Route::get('/customer/appointments', [AppointmentController::class, 'index'])->name('customer.appointments.index');
 
@@ -86,11 +113,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/customer/appointments/book/{consultation}', [AppointmentController::class, 'store'])->name('customer.appointments.store');
 
-    Route::inertia('/customer/messages', 'customer/messages')->name('customer.messages.index');
+    Route::get('/customer/messages', [CustomerMessageController::class, 'index'])->name('customer.messages.index');
+
+    Route::post('/customer/messages/{conversation}', [MessageController::class, 'store'])->name('customer.messages.store');
+
+    Route::post('/customer/messages/{conversation}/read', [MessageController::class, 'markRead'])->name('customer.messages.read');
 
     Route::inertia('/customer/bookings', 'customer/bookings')->name('customer.bookings.index');
 
-    Route::inertia('/customer/notifications', 'customer/notifications')->name('customer.notifications.index');
+    Route::get('/customer/notifications', [NotificationController::class, 'index'])->name('customer.notifications.index');
+
+    Route::post('/customer/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('customer.notifications.read-all');
 
 });
 
@@ -98,15 +131,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
-    Route::inertia('/provider', 'provider/overview')->name('provider.overview');
+    Route::get('/provider', [ProviderDashboardController::class, 'index'])->name('provider.overview');
 
-    Route::inertia('/provider/inquiries', 'provider/inquiries')->name('provider.inquiries.index');
+    Route::get('/provider/inquiries', [ProviderInquiryController::class, 'index'])->name('provider.inquiries.index');
 
-    Route::get('/provider/inquiries/{inquiry}', function (string $inquiry) {
-        return Inertia::render('provider/inquiry-detail', [
-            'inquiryId' => $inquiry,
-        ]);
-    })->name('provider.inquiries.show');
+    Route::get('/provider/inquiries/{inquiry}', [ProviderInquiryController::class, 'show'])->name('provider.inquiries.show');
+
+    Route::post('/provider/inquiries/{inquiry}/quote', [ProviderInquiryController::class, 'storeQuote'])->name('provider.inquiries.quote');
 
     Route::get('/provider/orders', [ProviderOrderController::class, 'index'])->name('provider.orders.index');
 
@@ -124,21 +155,35 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
     Route::patch('/provider/appointments/{appointment}', [ProviderAppointmentController::class, 'update'])->name('provider.appointments.update');
 
-    Route::inertia('/provider/clients', 'provider/clients')->name('provider.clients.index');
+    Route::get('/provider/clients', [ClientController::class, 'index'])->name('provider.clients.index');
 
-    Route::get('/provider/clients/{client}', function (string $client) {
-        return Inertia::render('provider/client-detail', [
-            'clientId' => $client,
-        ]);
-    })->name('provider.clients.show');
+    Route::post('/provider/clients', [ClientController::class, 'store'])->name('provider.clients.store');
+
+    Route::get('/provider/clients/{client}', [ClientController::class, 'show'])->name('provider.clients.show');
+
+    Route::patch('/provider/clients/{client}', [ClientController::class, 'update'])->name('provider.clients.update');
 
     Route::inertia('/provider/bookings', 'provider/bookings')->name('provider.bookings.index');
 
-    Route::inertia('/provider/messages', 'provider/messages')->name('provider.messages.index');
+    Route::get('/provider/messages', [ProviderMessageController::class, 'index'])->name('provider.messages.index');
 
-    Route::inertia('/provider/services', 'provider/services')->name('provider.services.index');
+    Route::post('/provider/messages/{conversation}', [MessageController::class, 'store'])->name('provider.messages.store');
 
-    Route::inertia('/provider/team', 'provider/team')->name('provider.team.index');
+    Route::post('/provider/messages/{conversation}/read', [MessageController::class, 'markRead'])->name('provider.messages.read');
+
+    Route::get('/provider/services', [ProviderServiceController::class, 'index'])->name('provider.services.index');
+
+    Route::patch('/provider/profile/{provider}', [ProviderServiceController::class, 'updateProfile'])->name('provider.profile.update');
+
+    Route::post('/provider/services', [ProviderServiceController::class, 'storeListing'])->name('provider.services.store');
+
+    Route::patch('/provider/services/{listing}', [ProviderServiceController::class, 'updateListing'])->name('provider.services.update');
+
+    Route::get('/provider/team', [TeamController::class, 'index'])->name('provider.team.index');
+
+    Route::post('/provider/team', [TeamController::class, 'store'])->name('provider.team.store');
+
+    Route::patch('/provider/team/{member}', [TeamController::class, 'updateRole'])->name('provider.team.update');
 
 });
 
@@ -146,39 +191,43 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
-    Route::inertia('/admin', 'admin/overview')->name('admin.overview');
+    Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.overview');
 
-    Route::inertia('/admin/provider-applications', 'admin/provider-applications')->name('admin.provider-applications.index');
+    Route::get('/admin/provider-applications', [AdminProviderApplicationController::class, 'index'])->name('admin.provider-applications.index');
 
-    Route::get('/admin/provider-applications/{application}', function (string $application) {
-        return Inertia::render('admin/provider-application-detail', [
-            'applicationId' => $application,
-        ]);
-    })->name('admin.provider-applications.show');
+    Route::get('/admin/provider-applications/{application}', [AdminProviderApplicationController::class, 'show'])->name('admin.provider-applications.show');
 
-    Route::inertia('/admin/providers', 'admin/providers')->name('admin.providers.index');
+    Route::post('/admin/provider-applications/{application}/review', [AdminProviderApplicationController::class, 'review'])->name('admin.provider-applications.review');
 
-    Route::inertia('/admin/users', 'admin/users')->name('admin.users.index');
+    Route::get('/admin/providers', [AdminProviderController::class, 'index'])->name('admin.providers.index');
 
-    Route::inertia('/admin/listings', 'admin/listings')->name('admin.listings.index');
+    Route::patch('/admin/providers/{provider}/status', [AdminProviderController::class, 'updateStatus'])->name('admin.providers.update-status');
 
-    Route::inertia('/admin/orders', 'admin/orders')->name('admin.orders.index');
+    Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+
+    Route::patch('/admin/users/{user}/status', [AdminUserController::class, 'updateStatus'])->name('admin.users.update-status');
+
+    Route::get('/admin/listings', [AdminListingController::class, 'index'])->name('admin.listings.index');
+
+    Route::patch('/admin/listings/{listing}/status', [AdminListingController::class, 'updateStatus'])->name('admin.listings.update-status');
+
+    Route::get('/admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
 
     Route::inertia('/admin/payments', 'admin/payments')->name('admin.payments.index');
 
-    Route::inertia('/admin/support', 'admin/support')->name('admin.support.index');
+    Route::get('/admin/support', [AdminSupportController::class, 'index'])->name('admin.support.index');
 
-    Route::get('/admin/support/{case}', function (string $case) {
-        return Inertia::render('admin/support-detail', [
-            'caseId' => $case,
-        ]);
-    })->name('admin.support.show');
+    Route::get('/admin/support/{case}', [AdminSupportController::class, 'show'])->name('admin.support.show');
 
-    Route::inertia('/admin/categories', 'admin/categories')->name('admin.categories.index');
+    Route::post('/admin/support/{case}/reply', [AdminSupportController::class, 'reply'])->name('admin.support.reply');
 
-    Route::inertia('/admin/workflow-templates', 'admin/categories')->name('admin.workflow-templates.index');
+    Route::patch('/admin/support/{case}/status', [AdminSupportController::class, 'updateStatus'])->name('admin.support.update-status');
 
-    Route::inertia('/admin/audit', 'admin/audit')->name('admin.audit.index');
+    Route::get('/admin/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
+
+    Route::get('/admin/workflow-templates', [CategoryController::class, 'index'])->name('admin.workflow-templates.index');
+
+    Route::get('/admin/audit', [AuditController::class, 'index'])->name('admin.audit.index');
 
 });
 
