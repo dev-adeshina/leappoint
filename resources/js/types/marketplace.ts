@@ -338,26 +338,6 @@ export interface WorkflowTemplate {
     steps: string[];
 }
 
-export interface FlightOffer {
-    id: string;
-    airline: string;
-    routeLabel: string;
-    fromCode: string;
-    fromCity: string;
-    departTimeLabel: string;
-    toCode: string;
-    toCity: string;
-    arriveTimeLabel: string;
-    departsLabel: string;
-    arrivesLabel: string;
-    durationLabel: string;
-    stopsLabel: 'Non-stop' | '1 stop';
-    totalPrice: number;
-    currency: string;
-    restrictions: string;
-    bookingStatus: 'available' | 'pending' | 'confirmed' | 'failed';
-}
-
 // --- Duffel flight results (normalised server-side, see FlightGateway) ---
 
 export interface FlightSegment {

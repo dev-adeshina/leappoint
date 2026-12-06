@@ -37,8 +37,9 @@ test('searching returns gateway offers', function () {
             ->has('offers', 2)
             ->where('offers.0.owner_name', 'Fake Air')
             ->where('offers.0.slices.0.origin_code', 'LHR')
-            ->where('offers.0.slices.0.stops', 0)
-            ->where('offers.1.slices.0.stops', 1),
+            // Cheapest first: the £142.60 one-stop offer precedes £184.20 direct.
+            ->where('offers.0.slices.0.stops', 1)
+            ->where('offers.1.slices.0.stops', 0),
         );
 });
 
@@ -81,5 +82,45 @@ test('gateway failures render an error instead of a 500', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('offers', [])
             ->where('error', 'Flight search is unavailable right now. Please try again in a moment.'),
+        );
+});
+
+test('non-stop, max-price and airline filters narrow the results', function () {
+    $date = now()->addDays(14)->toDateString();
+
+    $this->get('/flights?'.http_build_query([
+        'origin' => 'LHR',
+        'destination' => 'JFK',
+        'departureDate' => $date,
+        'nonStopOnly' => '1',
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('offers', 1)
+            ->where('offers.0.slices.0.stops', 0)
+            ->where('filters.nonStopOnly', true),
+        );
+
+    $this->get('/flights?'.http_build_query([
+        'origin' => 'LHR',
+        'destination' => 'JFK',
+        'departureDate' => $date,
+        'maxPrice' => '150',
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('offers', 1)
+            ->where('offers.0.total_amount', '142.60'),
+        );
+
+    $this->get('/flights?'.http_build_query([
+        'origin' => 'LHR',
+        'destination' => 'JFK',
+        'departureDate' => $date,
+        'airline' => 'Nope Air',
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('offers', 0),
         );
 });

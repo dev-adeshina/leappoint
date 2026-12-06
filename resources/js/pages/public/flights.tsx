@@ -27,6 +27,9 @@ interface FlightFilters {
     returnDate: string;
     passengers: number;
     cabinClass: string;
+    nonStopOnly: boolean;
+    maxPrice: string;
+    airline: string;
 }
 
 const fieldClasses =
@@ -340,6 +343,54 @@ export default function Flights({
                                             ? 'Searching…'
                                             : 'Search flights'}
                                     </Button>
+                                </div>
+                                <div className="mt-3 flex flex-wrap items-end gap-4">
+                                    <label className="flex h-11 items-center gap-2.5 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            name="nonStopOnly"
+                                            value="1"
+                                            defaultChecked={filters.nonStopOnly}
+                                            className="size-4 rounded accent-primary"
+                                        />
+                                        Non-stop only
+                                    </label>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-max-price"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            Max price
+                                        </Label>
+                                        <Input
+                                            id="flight-max-price"
+                                            name="maxPrice"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="Any"
+                                            defaultValue={filters.maxPrice}
+                                            className={fieldClasses}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-airline"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            Airline
+                                        </Label>
+                                        <Input
+                                            id="flight-airline"
+                                            name="airline"
+                                            placeholder="Any airline"
+                                            defaultValue={filters.airline}
+                                            className={fieldClasses}
+                                        />
+                                    </div>
+                                    <span className="pb-2 text-xs text-muted-foreground">
+                                        Results are shown cheapest first.
+                                    </span>
                                 </div>
                             </>
                         )}

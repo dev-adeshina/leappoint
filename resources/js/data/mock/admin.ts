@@ -1,7 +1,6 @@
 import type {
     AppNotification,
     AuditEvent,
-    FlightOffer,
     ProviderApplication,
     SupportCase,
 } from '@/types/marketplace';
@@ -139,47 +138,5 @@ export const mockNotifications: AppNotification[] = [
         description: 'Atlas Tourism Consultants replied to your inquiry.',
         createdAtLabel: '3 Dec, 11:15',
         isRead: true,
-    },
-];
-
-/** Prototype flight offers — clearly sample data, not live inventory (spec §14.4). */
-export const mockFlightOffers: FlightOffer[] = [
-    {
-        id: 'flight-1',
-        airline: 'Example Air',
-        routeLabel: 'London (LHR) → New York (JFK)',
-        fromCode: 'LHR',
-        fromCity: 'London',
-        departTimeLabel: '08:40 · 12 Dec',
-        toCode: 'JFK',
-        toCity: 'New York',
-        arriveTimeLabel: '11:55 · 12 Dec',
-        departsLabel: '12 Dec 2026, 08:40',
-        arrivesLabel: '12 Dec 2026, 11:55',
-        durationLabel: '8h 15m',
-        stopsLabel: 'Non-stop',
-        totalPrice: 642,
-        currency: 'GBP',
-        restrictions: 'Checked baggage included · fare rules from provider',
-        bookingStatus: 'available',
-    },
-    {
-        id: 'flight-2',
-        airline: 'Example Air',
-        routeLabel: 'London (LHR) → New York (JFK)',
-        fromCode: 'LHR',
-        fromCity: 'London',
-        departTimeLabel: '13:20 · 12 Dec',
-        toCode: 'JFK',
-        toCity: 'New York',
-        arriveTimeLabel: '18:05 · 12 Dec',
-        departsLabel: '12 Dec 2026, 13:20',
-        arrivesLabel: '12 Dec 2026, 18:05',
-        durationLabel: '8h 45m',
-        stopsLabel: '1 stop',
-        totalPrice: 488,
-        currency: 'GBP',
-        restrictions: 'Cabin baggage only · refund rules from provider',
-        bookingStatus: 'available',
     },
 ];

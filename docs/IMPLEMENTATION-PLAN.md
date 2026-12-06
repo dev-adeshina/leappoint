@@ -120,25 +120,25 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 - **Acceptance:** a client can send a passport-scan PDF in chat and the
   provider can download it in the case; non-participants cannot.
 
-## Phase 5 — Polish bundle (S, parallel-safe) · no dependencies
+## Phase 5 — Polish bundle (S, parallel-safe) · no dependencies — **done 2026-12-06**
 
-- [ ] 5.1 Case reports/exports: provider/admin CSV export per order
+- [x] 5.1 Case reports/exports: provider/admin CSV export per order
       (milestones, statuses, notes — internal notes excluded from customer
       copies) + print-friendly case summary.
-- [ ] 5.2 Appointment reminders: `appointments:send-reminders` hourly
+- [x] 5.2 Appointment reminders: `appointments:send-reminders` hourly
       command + `reminder_sent_at` column; notifies 24h before confirmed/
       requested appointments via existing notification classes; idempotent.
-- [ ] 5.3 Dashboard aggregation (tracker 1.10): customer overview stats via
+- [x] 5.3 Dashboard aggregation (tracker 1.10): customer overview stats via
       aggregate queries + recent-5 orders (no all-orders `get()`).
-- [ ] 5.4 PHPStan: resolve the 8 pre-existing `nullsafe.neverNull` presenter
+- [x] 5.4 PHPStan: resolve the 8 pre-existing `nullsafe.neverNull` presenter
       errors properly (relation typing/stubs — do not just drop `?->` on
       genuinely nullable FKs).
-- [ ] 5.5 Admin nav: split Categories and Workflow Templates onto distinct
+- [x] 5.5 Admin nav: split Categories and Workflow Templates onto distinct
       pages (shared components; both already CRUD-capable).
-- [ ] 5.6 Dead-code cleanup: `BoardingPassCard` + mock flight/client data are
+- [x] 5.6 Dead-code cleanup: `BoardingPassCard` + mock flight/client data are
       now unused by pages — remove or repurpose; retire the mock
       `FlightOffer` type if orphaned.
-- [ ] 5.7 Flight search refinements: cheapest-first sort + non-stop/max-price
+- [x] 5.7 Flight search refinements: cheapest-first sort + non-stop/max-price
       filters (server-side over normalised offers; results already capped
       at 50).
 

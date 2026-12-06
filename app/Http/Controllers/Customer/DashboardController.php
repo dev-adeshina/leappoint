@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\CaseMilestone;
-use App\Models\Conversation;
 use App\Models\ServiceOrder;
 use App\Support\MarketplacePresenter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,6 +18,25 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        // Stats are aggregates; only the recent board (latest 20) is loaded.
+        $activeOrder = ServiceOrder::query()
+            ->with([
+                'customer',
+                'providerAccount.profile',
+                'providerAccount.owner',
+                'serviceListing',
+                'milestones.history.changer',
+                'milestones.attachments',
+                'payments',
+            ])
+            ->where('customer_user_id', $user->id)
+            ->whereIn('status', [
+                ServiceOrder::STATUS_WAITING_FOR_CUSTOMER,
+                ServiceOrder::STATUS_IN_PROGRESS,
+            ])
+            ->latest()
+            ->first();
+
         $orders = ServiceOrder::query()
             ->with([
                 'customer',
@@ -25,16 +44,15 @@ class DashboardController extends Controller
                 'providerAccount.owner',
                 'serviceListing',
                 'milestones.history.changer',
+                'milestones.attachments',
                 'payments',
             ])
             ->where('customer_user_id', $user->id)
-            ->orderByDesc('created_at')
+            ->latest()
+            ->limit(20)
             ->get();
 
-        $activeOrder = $orders->first(
-            fn (ServiceOrder $order) => $order->status === ServiceOrder::STATUS_WAITING_FOR_CUSTOMER
-                || $order->status === ServiceOrder::STATUS_IN_PROGRESS,
-        ) ?? $orders->first();
+        $activeOrder ??= $orders->first();
 
         $upcomingAppointments = Appointment::query()
             ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
@@ -44,25 +62,36 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        $unreadMessages = Conversation::query()
-            ->whereHas('participants', fn ($query) => $query->where('user_id', $user->id))
-            ->get()
-            ->sum(fn (Conversation $conversation) => $conversation->unreadCountFor($user));
+        $unreadMessages = DB::table('messages')
+            ->join('conversation_participants', 'conversation_participants.conversation_id', '=', 'messages.conversation_id')
+            ->where('conversation_participants.user_id', $user->id)
+            ->where('messages.sender_user_id', '!=', $user->id)
+            ->where(function ($query): void {
+                $query->whereNull('conversation_participants.last_read_at')
+                    ->orWhereColumn('messages.created_at', '>', 'conversation_participants.last_read_at');
+            })
+            ->count();
 
         $actionNeeded = CaseMilestone::query()
             ->customerVisible()
-            ->whereIn('service_order_id', $orders->pluck('id'))
+            ->whereHas('serviceOrder', fn ($query) => $query->where('customer_user_id', $user->id))
             ->where('state', CaseMilestone::STATE_WAITING_FOR_YOU)
             ->count();
 
         return Inertia::render('customer/overview', [
             'stats' => [
-                'activeServices' => $orders->whereNotIn('status', [
-                    ServiceOrder::STATUS_COMPLETED,
-                    ServiceOrder::STATUS_CANCELLED,
-                ])->count(),
+                'activeServices' => ServiceOrder::query()
+                    ->where('customer_user_id', $user->id)
+                    ->whereNotIn('status', [
+                        ServiceOrder::STATUS_COMPLETED,
+                        ServiceOrder::STATUS_CANCELLED,
+                    ])
+                    ->count(),
                 'actionNeeded' => $actionNeeded,
-                'upcomingAppointments' => $upcomingAppointments->count(),
+                'upcomingAppointments' => Appointment::query()
+                    ->where('customer_user_id', $user->id)
+                    ->upcoming()
+                    ->count(),
                 'unreadMessages' => $unreadMessages,
             ],
             'activeOrder' => $activeOrder !== null

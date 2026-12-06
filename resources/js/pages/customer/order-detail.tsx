@@ -73,7 +73,16 @@ export default function CustomerOrderDetail({
                 <PageHeader
                     title={order.serviceName}
                     description={`${order.providerName} · ${order.orderNumber} · Started ${order.createdAt}`}
-                    actions={<StatusBadge status={order.status} />}
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={order.status} />
+                            <Button variant="outline" asChild>
+                                <a href={`/customer/orders/${order.id}/export`}>
+                                    Export CSV
+                                </a>
+                            </Button>
+                        </div>
+                    }
                 />
 
                 {paymentError ? (

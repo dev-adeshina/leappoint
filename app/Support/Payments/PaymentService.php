@@ -173,9 +173,9 @@ class PaymentService
                 'reason' => $reason,
             ]);
 
+            // refund() already guards that only paid payments reach here.
             if ($result['status'] === Refund::STATUS_COMPLETED
-                && (float) $refundAmount >= (float) $payment->amount
-                && $payment->status === Payment::STATUS_PAID) {
+                && (float) $refundAmount >= (float) $payment->amount) {
                 $payment->update(['status' => Payment::STATUS_REFUNDED]);
 
                 $commission = $payment->commissionRecord;

@@ -28,6 +28,7 @@ use App\Http\Controllers\DuffelWebhookController;
 use App\Http\Controllers\FlightSearchController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\OrderExportController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentCheckoutController;
 use App\Http\Controllers\PaymentWebhookController;
@@ -134,6 +135,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/customer/orders/{order}', [CustomerOrderController::class, 'show'])->name('customer.orders.show');
 
+    Route::get('/customer/orders/{order}/export', OrderExportController::class)->name('customer.orders.export');
+
     Route::get('/customer/inquiries/{inquiry}', [CustomerInquiryController::class, 'show'])->name('customer.inquiries.show');
 
     Route::post('/customer/quotes/{quote}/accept', [QuoteController::class, 'accept'])->name('customer.quotes.accept');
@@ -203,6 +206,8 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
     Route::get('/provider/orders', [ProviderOrderController::class, 'index'])->name('provider.orders.index');
 
     Route::get('/provider/orders/{order}', [ProviderOrderController::class, 'show'])->name('provider.orders.show');
+
+    Route::get('/provider/orders/{order}/export', OrderExportController::class)->name('provider.orders.export');
 
     Route::patch('/provider/orders/milestones/{milestone}', [ProviderOrderController::class, 'updateMilestone'])->name('provider.milestones.update');
 
@@ -320,6 +325,8 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('/admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
 
+    Route::get('/admin/orders/{order}/export', OrderExportController::class)->name('admin.orders.export');
+
     Route::get('/admin/payments', [AdminPaymentController::class, 'index'])->name('admin.payments.index');
 
     Route::get('/admin/commissions', [AdminCommissionController::class, 'index'])->name('admin.commissions.index');
@@ -350,7 +357,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::patch('/admin/categories/{category}', [CategoryController::class, 'updateCategory'])->name('admin.categories.update');
 
-    Route::get('/admin/workflow-templates', [CategoryController::class, 'index'])->name('admin.workflow-templates.index');
+    Route::get('/admin/workflow-templates', [CategoryController::class, 'templates'])->name('admin.workflow-templates.index');
 
     Route::post('/admin/workflow-templates', [CategoryController::class, 'storeTemplate'])->name('admin.workflow-templates.store');
 

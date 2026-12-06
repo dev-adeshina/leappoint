@@ -4,6 +4,21 @@ use App\Models\AuditEvent;
 use App\Models\ServiceCategory;
 use App\Models\User;
 use App\Models\WorkflowTemplate;
+use Inertia\Testing\AssertableInertia as Assert;
+
+test('categories and workflow templates render on distinct admin pages', function () {
+    $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+    $this->actingAs($admin)
+        ->get('/admin/categories')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/categories'));
+
+    $this->actingAs($admin)
+        ->get('/admin/workflow-templates')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/workflow-templates'));
+});
 
 test('admins can create and deactivate service categories', function () {
     $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);

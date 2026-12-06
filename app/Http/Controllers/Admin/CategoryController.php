@@ -27,6 +27,19 @@ class CategoryController extends Controller
 
     public function index(): Response
     {
+        return Inertia::render('admin/categories', $this->pageProps());
+    }
+
+    public function templates(): Response
+    {
+        return Inertia::render('admin/workflow-templates', $this->pageProps());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pageProps(): array
+    {
         $categories = ServiceCategory::query()
             ->withCount(['listings' => fn ($query) => $query->where('status', 'published')])
             ->orderBy('name')
@@ -50,7 +63,9 @@ class CategoryController extends Controller
                 'serviceCategoryId' => $template->service_category_id !== null
                     ? (string) $template->service_category_id
                     : '',
-                'category' => $template->category?->name ?? 'All categories',
+                'category' => $template->service_category_id !== null
+                    ? (string) (ServiceCategory::query()->whereKey($template->service_category_id)->value('name') ?? 'All categories')
+                    : 'All categories',
                 'status' => $template->status,
                 'steps' => $template->milestones
                     ->map(fn ($milestone) => [
@@ -63,11 +78,11 @@ class CategoryController extends Controller
             ])
             ->all();
 
-        return Inertia::render('admin/categories', [
+        return [
             'categories' => $categories,
             'templates' => $templates,
             'responsibleParties' => self::RESPONSIBLE_PARTIES,
-        ]);
+        ];
     }
 
     /**

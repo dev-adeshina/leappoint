@@ -91,7 +91,23 @@ export default function ProviderOrderDetail({
                 <PageHeader
                     title={order.serviceName}
                     description={`${order.customerName} · ${order.orderNumber} · Started ${order.createdAt}`}
-                    actions={<StatusBadge status={order.status} />}
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={order.status} />
+                            <Button variant="outline" asChild>
+                                <a href={`/provider/orders/${order.id}/export`}>
+                                    Export CSV
+                                </a>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                type="button"
+                                onClick={() => window.print()}
+                            >
+                                Print summary
+                            </Button>
+                        </div>
+                    }
                 />
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">

@@ -149,8 +149,8 @@ class MarketplacePresenter
         $payable = $payment->payable;
 
         $payableLabel = match (true) {
-            $payable instanceof ServiceOrder => $payable->order_number.' · '.($payable->serviceListing?->name ?? 'Service order'),
-            $payable instanceof Appointment => $payable->appointment_number.' · '.($payable->consultationType?->title ?? 'Consultation'),
+            $payable instanceof ServiceOrder => $payable->order_number.' · '.(self::listingName($payable->service_listing_id) ?? 'Service order'),
+            $payable instanceof Appointment => $payable->appointment_number.' · '.(self::consultationTitle($payable->consultation_type_id) ?? 'Consultation'),
             default => $payment->reference,
         };
 
@@ -179,9 +179,9 @@ class MarketplacePresenter
             'id' => (string) $commission->id,
             'paymentReference' => $commission->payment->reference,
             'payerName' => $commission->payment->user->name,
-            'providerName' => $commission->providerAccount?->profile?->name ?? 'Platform',
+            'providerName' => self::providerProfileName($commission->provider_account_id) ?? 'Platform',
             'orderLabel' => $order !== null
-                ? $order->order_number.' · '.($order->serviceListing?->name ?? 'Service order')
+                ? $order->order_number.' · '.(self::listingName($order->service_listing_id) ?? 'Service order')
                 : 'Appointment / other',
             'ratePercent' => round(((float) $commission->rate) * 100, 2),
             'amount' => (float) $commission->amount,
@@ -495,8 +495,8 @@ class MarketplacePresenter
             'respondedAtLabel' => $review->responded_at?->format('j M Y') ?? null,
             'createdAtLabel' => $review->created_at?->format('j M Y') ?? '',
             'reviewableLabel' => match (true) {
-                $transaction instanceof ServiceOrder => $transaction->order_number.' · '.($transaction->serviceListing?->name ?? 'Service order'),
-                $transaction instanceof Appointment => $transaction->appointment_number.' · '.($transaction->consultationType?->title ?? 'Consultation'),
+                $transaction instanceof ServiceOrder => $transaction->order_number.' · '.(self::listingName($transaction->service_listing_id) ?? 'Service order'),
+                $transaction instanceof Appointment => $transaction->appointment_number.' · '.(self::consultationTitle($transaction->consultation_type_id) ?? 'Consultation'),
                 default => 'Completed transaction',
             },
             'isVerified' => $review->isVerified(),
@@ -515,6 +515,33 @@ class MarketplacePresenter
             'count' => $ratings->count(),
             'average' => $ratings->isEmpty() ? null : round((float) $ratings->avg(), 1),
         ];
+    }
+
+    private static function listingName(?int $serviceListingId): ?string
+    {
+        if ($serviceListingId === null) {
+            return null;
+        }
+
+        $name = ServiceListing::query()->whereKey($serviceListingId)->value('name');
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    private static function consultationTitle(int $consultationTypeId): ?string
+    {
+        $title = ConsultationType::query()->whereKey($consultationTypeId)->value('title');
+
+        return is_string($title) && $title !== '' ? $title : null;
+    }
+
+    private static function providerProfileName(int $providerAccountId): ?string
+    {
+        $name = ProviderProfile::query()
+            ->where('provider_account_id', $providerAccountId)
+            ->value('name');
+
+        return is_string($name) && $name !== '' ? $name : null;
     }
 
     /**

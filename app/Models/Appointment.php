@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $timezone
  * @property string $status
  * @property string|null $meeting_details
+ * @property Carbon|null $reminder_sent_at
  */
 class Appointment extends Model
 {

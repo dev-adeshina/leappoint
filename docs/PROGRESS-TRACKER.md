@@ -404,6 +404,33 @@ not started, by design.
   message/milestone; account-deletion cleanup not yet wired (Phase 4.5
   note in plan — follow-up when account deletion is exercised).
 
+### 2026-12-06 (later) — Implementation Phase 5 built (polish bundle)
+
+- 5.1 Case exports: `OrderExportController` CSV (order, milestones,
+  notes, payments) at customer/provider/admin routes; staff copies
+  include internal material, customer copies exclude internal
+  milestones/notes. Export + Print buttons on provider order detail,
+  Export on customer order detail. Tests: `CaseExportTest`.
+- 5.2 Appointment reminders: `appointments:send-reminders` hourly +
+  `reminder_sent_at` column; 24h window, idempotent. Tests in
+  `AppointmentRemindersTest`.
+- 5.3 Customer dashboard: stats are now DB aggregates (active services,
+  true upcoming count, single-query unread count); orders board loads
+  latest 20 (active order still resolved by status query).
+- 5.4 PHPStan: presenter nullsafe errors fixed via type-safe `value()`
+  lookups; redundant always-true status check removed in PaymentService;
+  fputcsv/I-inquiry issues fixed along the way. Presenter + PaymentService
+  now report **0 errors** (was 7).
+- 5.5 Admin nav split: `/admin/categories` (categories only, links onward)
+  and `/admin/workflow-templates` (shared extracted section component);
+  distinct-page test added.
+- 5.6 Dead mock code removed: `BoardingPassCard`, `FlightRouteVisual`,
+  `mockFlightOffers`, `mockClients`, and the `FlightOffer` mock type.
+- 5.7 Flight search: cheapest-first sort + server-side non-stop /
+  max-price / airline filters (still capped at 50); tests updated/added.
+- Suite 235 passed; types/build/pint/vp-check clean; PHPStan clean on all
+  touched backend files.
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -416,13 +443,11 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
 4. ✅ **Phase 3 — Duffel Payments flights** (built 2026-12-06, committed
    `3c28ecf`; live use still gated on Duffel approval + live token — Phase 6).
 5. ✅ **Phase 4 — chat/milestone attachments** (built 2026-12-06, uncommitted).
-6. **Phase 5 — polish bundle** (case exports, appointment reminders,
-   dashboard aggregation, PHPStan 8, admin nav split, dead-mock cleanup,
-   search sort/filters) — parallel-safe.
+6. ✅ **Phase 5 — polish bundle** (built 2026-12-06, uncommitted).
 7. **Phase 6 — live gates + ops** (live Paystack/Duffel tokens, webhook
    subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
    then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `3c28ecf` pushed 2026-12-06 (Phase 3 Duffel Payments);
-Phase 4 (attachments) built on top, uncommitted, 226 tests. Run the suite
+Committed baseline: `36c80ac` pushed 2026-12-06 (Phase 4 attachments);
+Phase 5 (polish bundle) built on top, uncommitted, 235 tests. Run the suite
 + `npm run build` before new work.

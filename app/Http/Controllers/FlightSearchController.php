@@ -39,6 +39,9 @@ class FlightSearchController extends Controller
             'returnDate' => (string) $request->query('returnDate', ''),
             'passengers' => (int) $request->query('passengers', 1),
             'cabinClass' => (string) $request->query('cabinClass', 'economy'),
+            'nonStopOnly' => $request->boolean('nonStopOnly'),
+            'maxPrice' => (string) $request->query('maxPrice', ''),
+            'airline' => (string) $request->query('airline', ''),
         ];
 
         $searched = $filters['origin'] !== ''
@@ -57,6 +60,9 @@ class FlightSearchController extends Controller
                 'returnDate' => ['nullable', 'date', 'after_or_equal:departureDate'],
                 'passengers' => ['nullable', 'integer', 'min:1', 'max:9'],
                 'cabinClass' => ['nullable', Rule::in(['economy', 'premium_economy', 'business', 'first'])],
+                'nonStopOnly' => ['nullable', 'boolean'],
+                'maxPrice' => ['nullable', 'numeric', 'min:0'],
+                'airline' => ['nullable', 'string', 'max:100'],
             ]);
 
             $slices = [[
@@ -82,9 +88,14 @@ class FlightSearchController extends Controller
                     'cabin_class' => $validated['cabinClass'] ?? 'economy',
                 ]);
 
-                // Duffel returns a full page of offers; cap what we
-                // render (sorting/filtering is a later refinement).
-                $offers = array_slice($result['offers'], 0, 50);
+                $offers = $this->sortAndFilter(
+                    $result['offers'],
+                    (bool) ($validated['nonStopOnly'] ?? false),
+                    isset($validated['maxPrice']) && $validated['maxPrice'] !== ''
+                        ? (float) $validated['maxPrice']
+                        : null,
+                    trim((string) ($validated['airline'] ?? '')),
+                );
                 $offerRequestId = $result['offer_request_id'];
             } catch (FlightGatewayException $exception) {
                 $offers = [];
@@ -103,5 +114,61 @@ class FlightSearchController extends Controller
             'preview' => $flights->isPreview(),
             'bookingBasePath' => $bookingBasePath,
         ]);
+    }
+
+    /**
+     * Cheapest-first ordering (offers without a price last), then the
+     * optional non-stop / max-price / airline filters, capped at 50
+     * rendered results.
+     *
+     * @param  array<int, array<string, mixed>>  $offers
+     * @return array<int, array<string, mixed>>
+     */
+    private function sortAndFilter(array $offers, bool $nonStopOnly, ?float $maxPrice, string $airline): array
+    {
+        $filtered = array_values(array_filter($offers, function (array $offer) use ($nonStopOnly, $maxPrice, $airline): bool {
+            if ($nonStopOnly) {
+                foreach ((array) ($offer['slices'] ?? []) as $slice) {
+                    if ((int) ($slice['stops'] ?? 0) > 0) {
+                        return false;
+                    }
+                }
+            }
+
+            if ($maxPrice !== null) {
+                $amount = $offer['total_amount'] ?? null;
+
+                if ($amount === null || (float) $amount > $maxPrice) {
+                    return false;
+                }
+            }
+
+            if ($airline !== '' && stripos((string) ($offer['owner_name'] ?? ''), $airline) === false) {
+                return false;
+            }
+
+            return true;
+        }));
+
+        usort($filtered, function (array $a, array $b): int {
+            $amountA = $a['total_amount'] ?? null;
+            $amountB = $b['total_amount'] ?? null;
+
+            if ($amountA === null && $amountB === null) {
+                return 0;
+            }
+
+            if ($amountA === null) {
+                return 1;
+            }
+
+            if ($amountB === null) {
+                return -1;
+            }
+
+            return (float) $amountA <=> (float) $amountB;
+        });
+
+        return array_slice($filtered, 0, 50);
     }
 }
