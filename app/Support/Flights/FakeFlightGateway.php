@@ -125,8 +125,19 @@ class FakeFlightGateway implements FlightGateway
             'total_amount' => '184.20',
             'total_currency' => 'GBP',
             'raw' => $this->orderCancelled
-                ? ['id' => $orderId, 'status' => 'cancelled']
+                ? ['id' => $orderId, 'cancelled_at' => '2026-01-02T03:04:05.000000Z']
                 : ['id' => $orderId],
+        ];
+    }
+
+    public function createWebhookSubscription(string $url, array $events): array
+    {
+        $this->ensureAvailable();
+
+        return [
+            'id' => 'fake-webhook-1',
+            'url' => $url,
+            'events' => $events,
         ];
     }
 

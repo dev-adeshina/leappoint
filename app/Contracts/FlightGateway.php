@@ -58,6 +58,14 @@ interface FlightGateway
     public function createComponentClientKey(): string;
 
     /**
+     * Subscribe a webhook URL to Duffel order events.
+     *
+     * @param  array<int, string>  $events
+     * @return array{id: string|null, url: string, events: array<int, string>}
+     */
+    public function createWebhookSubscription(string $url, array $events): array;
+
+    /**
      * Cancel an order (Duffel: create a cancellation, then confirm it).
      *
      * @return array{cancellation_id: string|null, refund_amount: string|null, refund_currency: string|null, raw: array<string, mixed>}

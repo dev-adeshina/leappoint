@@ -32,6 +32,17 @@ return [
     // /webhooks/duffel only accepts correctly signed payloads.
     'webhook_secret' => env('DUFFEL_WEBHOOK_SECRET'),
 
+    // Public URL Duffel should POST events to (used by the
+    // duffel:subscribe-webhooks command; must be the deployed
+    // /webhooks/duffel endpoint).
+    'webhook_url' => env('DUFFEL_WEBHOOK_URL'),
+
+    'webhook_events' => [
+        'order.created',
+        'order.updated',
+        'order.airline_initiated_change_detected',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Default flight gateway driver

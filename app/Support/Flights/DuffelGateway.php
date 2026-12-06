@@ -110,6 +110,24 @@ class DuffelGateway implements FlightGateway
         return $clientKey;
     }
 
+    public function createWebhookSubscription(string $url, array $events): array
+    {
+        $response = $this->request('POST', '/air/webhooks', [
+            'data' => [
+                'url' => $url,
+                'events' => $events,
+            ],
+        ]);
+
+        $data = (array) ($response['data'] ?? []);
+
+        return [
+            'id' => isset($data['id']) ? (string) $data['id'] : null,
+            'url' => (string) ($data['url'] ?? $url),
+            'events' => array_values((array) ($data['events'] ?? $events)),
+        ];
+    }
+
     public function cancelOrder(string $orderId): array
     {
         $cancellation = $this->request('POST', '/air/order_cancellations', [

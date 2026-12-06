@@ -158,7 +158,12 @@ class FlightBookingService
 
         if ($cancelled) {
             $updates['status'] = FlightBooking::STATUS_CANCELLED;
-            $updates['cancelled_at'] = $booking->cancelled_at ?? now();
+            // Duffel orders carry cancelled_at (verified against the
+            // test API); fall back to local time when absent.
+            $updates['cancelled_at'] = $booking->cancelled_at
+                ?? (isset($raw['cancelled_at']) && is_string($raw['cancelled_at'])
+                    ? CarbonImmutable::parse($raw['cancelled_at'])
+                    : now());
         } elseif ($booking->status === FlightBooking::STATUS_PENDING) {
             $updates['status'] = FlightBooking::STATUS_CONFIRMED;
             $updates['confirmed_at'] = $booking->confirmed_at ?? now();

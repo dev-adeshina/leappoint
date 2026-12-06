@@ -144,6 +144,13 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 
 ## Phase 6 — Live gates & production ops (owner-led)
 
+**Code prep done 2026-12-06:** `duffel:subscribe-webhooks` command +
+gateway method (fake-tested), cancelled-order sync verified live against
+the Duffel test API (`cancelled_at` mapping correct), deployment runbook
+at [`DEPLOYMENT.md`](./DEPLOYMENT.md). Remaining below are owner/external
+actions (live keys, Duffel approval, webhook creation, server setup,
+mail/error-reporting provider choice).
+
 - [ ] 6.1 Live Paystack keys → smoke-test NGN (+one legacy GBP) charge and
       refund against production config.
 - [ ] 6.2 Live Duffel token; create webhook subscription

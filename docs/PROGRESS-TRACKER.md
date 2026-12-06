@@ -431,6 +431,25 @@ not started, by design.
 - Suite 235 passed; types/build/pint/vp-check clean; PHPStan clean on all
   touched backend files.
 
+### 2026-12-06 (later) — Implementation Phase 6 code prep done
+
+- Cancelled-order sync verified against the live Duffel test API: a test
+  order was cancelled through the gateway (full refund quoted) and the
+  returned order carries `cancelled_at` (our mapping keys off exactly
+  that) — sync now also parses Duffel's timestamp instead of local now.
+- `duffel:subscribe-webhooks` command + `FlightGateway::createWebhookSubscription`
+  (real + Fake); `DUFFEL_WEBHOOK_URL` config/env added. Tested
+  (`DuffelWebhookSubscriptionTest`).
+- [`DEPLOYMENT.md`](./DEPLOYMENT.md) runbook: first deploy, full env
+  checklist, Supervisor queue/Reverb workers, scheduler cron, backup/
+  restore drill, release steps, monitoring minimums, Paystack + Duffel
+  go-live sequences.
+- env() audit: no env() calls outside config files (config-cache safe).
+- Suite 239 passed. Remaining Phase 6 items are owner/external:
+  Duffel card approval + live tokens, creating the webhook subscription,
+  Paystack live smoke test, server/DNS/TLS setup, mail + error-reporting
+  provider choices (#10).
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -444,10 +463,13 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    `3c28ecf`; live use still gated on Duffel approval + live token — Phase 6).
 5. ✅ **Phase 4 — chat/milestone attachments** (built 2026-12-06, uncommitted).
 6. ✅ **Phase 5 — polish bundle** (built 2026-12-06, uncommitted).
-7. **Phase 6 — live gates + ops** (live Paystack/Duffel tokens, webhook
-   subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
-   then hotels (Phase 7) whenever §14 #6 lands.
+7. 🟡 **Phase 6 — live gates + ops**: code prep done 2026-12-06 (webhook
+   subscription command, DEPLOYMENT.md runbook, cancelled-order sync
+   live-verified). Remaining are owner/external: Duffel card approval +
+   live tokens, creating the webhook subscription + secret, Paystack live
+   smoke test, server setup per runbook, mail/error-reporting choices.
+   Then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `36c80ac` pushed 2026-12-06 (Phase 4 attachments);
-Phase 5 (polish bundle) built on top, uncommitted, 235 tests. Run the suite
+Committed baseline: `9ae263f` pushed 2026-12-06 (Phase 5 polish);
+Phase 6 prep built on top, uncommitted, 239 tests. Run the suite
 + `npm run build` before new work.
