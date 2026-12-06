@@ -1,10 +1,6 @@
 import { Form } from '@inertiajs/react';
-import {
-    DuffelCardForm,
-    createThreeDSecureSession,
-    useDuffelCardFormActions,
-} from '@duffel/components';
-import type { CreateCardForTemporaryUseData } from '@duffel/components';
+import { DuffelCardPayment } from '@/components/marketplace/duffel-card-payment';
+import type { DuffelCardPaymentHandle } from '@/components/marketplace/duffel-card-payment';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -73,12 +69,10 @@ export function FlightPassengerForm({
 }) {
     const passengers = offer.passengers.length > 0 ? offer.passengers : [null];
     const cardMode = componentClientKey !== null && componentClientKey !== '';
-    const { ref: cardFormRef, createCardForTemporaryUse } =
-        useDuffelCardFormActions();
+    const cardPaymentRef = useRef<DuffelCardPaymentHandle>(null);
     const [threeDSecureSessionId, setThreeDSecureSessionId] = useState('');
     const [cardLast4Digits, setCardLast4Digits] = useState('');
     const [cardBrand, setCardBrand] = useState('');
-    const [cardError, setCardError] = useState<string | null>(null);
     const [cardBusy, setCardBusy] = useState(false);
     const pendingSubmitRef = useRef(false);
 
@@ -93,40 +87,9 @@ export function FlightPassengerForm({
         }
     }, [threeDSecureSessionId]);
 
-    const handleCardCreated = async (data: CreateCardForTemporaryUseData) => {
-        setCardLast4Digits(data.last_4_digits);
-        setCardBrand(data.brand);
-
-        try {
-            const session = await createThreeDSecureSession(
-                componentClientKey as string,
-                data.id,
-                offer.id,
-                [],
-                true,
-            );
-
-            if (session.status === 'ready_for_payment') {
-                setThreeDSecureSessionId(session.id);
-            } else {
-                setCardError(
-                    'Card authentication did not complete. Please try again, or use a different card.',
-                );
-                setCardBusy(false);
-            }
-        } catch {
-            setCardError(
-                'Card authentication failed. Please try again, or use a different card.',
-            );
-            setCardBusy(false);
-        }
-    };
-
     const handlePayClick = () => {
-        setCardError(null);
-        setCardBusy(true);
         pendingSubmitRef.current = true;
-        createCardForTemporaryUse();
+        cardPaymentRef.current?.pay();
     };
 
     return (
@@ -365,51 +328,29 @@ export function FlightPassengerForm({
                     ))}
 
                     {cardMode ? (
-                        <Card className="py-0">
-                            <CardHeader className="px-5 pt-5 pb-2">
-                                <CardTitle className="text-base">
-                                    Payment card
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-col gap-3 px-5 pb-5">
-                                <DuffelCardForm
-                                    ref={cardFormRef}
-                                    clientKey={componentClientKey as string}
-                                    intent="to-create-card-for-temporary-use"
-                                    onCreateCardForTemporaryUseSuccess={
-                                        handleCardCreated
-                                    }
-                                    onCreateCardForTemporaryUseFailure={() => {
-                                        setCardError(
-                                            'Your card could not be captured. Please check the details and try again.',
-                                        );
-                                        setCardBusy(false);
-                                    }}
-                                />
-                                {cardError ? (
-                                    <p
-                                        role="alert"
-                                        className="text-sm font-medium text-red-600"
-                                    >
-                                        {cardError}
-                                    </p>
-                                ) : null}
-                                {errors.threeDSecureSessionId ? (
-                                    <p
-                                        role="alert"
-                                        className="text-sm font-medium text-red-600"
-                                    >
-                                        {errors.threeDSecureSessionId}
-                                    </p>
-                                ) : null}
-                                <p className="text-xs text-pretty text-muted-foreground">
-                                    Card details are entered into Duffel's
-                                    secure form and never reach our servers. You
-                                    may be asked to verify the payment with your
-                                    bank (3-D Secure).
+                        <>
+                            <DuffelCardPayment
+                                ref={cardPaymentRef}
+                                componentClientKey={
+                                    componentClientKey as string
+                                }
+                                resourceId={offer.id}
+                                onSessionReady={(sessionId, last4, brand) => {
+                                    setCardLast4Digits(last4);
+                                    setCardBrand(brand);
+                                    setThreeDSecureSessionId(sessionId);
+                                }}
+                                onBusyChange={setCardBusy}
+                            />
+                            {errors.threeDSecureSessionId ? (
+                                <p
+                                    role="alert"
+                                    className="text-sm font-medium text-red-600"
+                                >
+                                    {errors.threeDSecureSessionId}
                                 </p>
-                            </CardContent>
-                        </Card>
+                            ) : null}
+                        </>
                     ) : null}
 
                     <p className="text-sm text-pretty text-muted-foreground">

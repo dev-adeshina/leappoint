@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import type { FlightBookingSummary } from '@/types/marketplace';
 
 /**
  * Cancel / refresh controls for a booking detail page. Cancellation
@@ -10,20 +9,19 @@ import type { FlightBookingSummary } from '@/types/marketplace';
  * amount shown afterwards is whatever the airline returns.
  */
 export function FlightBookingActions({
-    booking,
+    status,
     cancelUrl,
     syncUrl,
 }: {
-    booking: FlightBookingSummary;
+    status: string;
     cancelUrl: string;
     syncUrl: string;
 }) {
     const [confirmingCancel, setConfirmingCancel] = useState(false);
     const [processing, setProcessing] = useState(false);
 
-    const canCancel = booking.status === 'confirmed';
-    const canRefresh =
-        booking.status === 'confirmed' || booking.status === 'pending';
+    const canCancel = status === 'confirmed';
+    const canRefresh = status === 'confirmed' || status === 'pending';
 
     if (!canCancel && !canRefresh) {
         return null;

@@ -164,7 +164,7 @@ mail/error-reporting provider choice).
       error reporting, deploy runbook. Accessibility pass against launch
       market (#1 currency ≠ market; wording check still open under #5).
 
-## Phase 7 — Hotels (later) · depends: #6 provider selection
+## Phase 7 — Hotels (later) · depends: #6 provider selection — **built 2026-12-06 (live verification pending Stays access)**
 
 Design complete 2026-12-06: see [`HOTELS-DESIGN.md`](./HOTELS-DESIGN.md)
 (recommends Duffel Stays; tasks 7.0–7.7 there supersede 7.2–7.4 below

@@ -474,6 +474,31 @@ not started, by design.
   search for launch markets, build tasks 7.0–7.7. Awaits owner provider
   confirmation + Stays access request in the Duffel dashboard.
 
+### 2026-12-06 (later) — Phase 7 hotels built (Duffel Stays)
+
+- Spike: live test-API search returned 403 "feature not enabled" —
+  **Stays access must be requested from Duffel sales (owner)**. Build
+  proceeded against Fake + Http::fake tests from the verified docs shapes.
+- `StayGateway` contract + `DuffelStaysGateway` + `FakeStayGateway` +
+  `StayGatewayManager` (shared `DuffelApiClient` trait extracted from the
+  flights gateway); config/stays.php curated destinations (8 launch
+  markets) for coordinate search.
+- `hotel_bookings` model/migration/factory/policy/presenter mirroring
+  flights; `HotelBookingService` (quote re-fetch + expiry, card/balance,
+  failed/action-required persistence, cancel with refunds, sync with
+  gateway cancelled_at parsing).
+- UI: public `/stays` search + rates pages (cancellation timelines shown),
+  customer + provider stay booking (shared `StayGuestForm` + extracted
+  `DuffelCardPayment`), detail pages (shared card + generalised actions),
+  hotel sections on both bookings lists, flights-page hotels card now
+  links to real search. Webhooks dispatch `SyncHotelBookingStatus` for
+  `booking.*`/`stays.*` events.
+- Tests: `StayGatewayTest` + `HotelBookingTest` (11 new; suite 252 passed).
+  Types/build/pint/phpstan/vp-check clean on touched code.
+- **Pending live verification once access lands:** test-mode
+  search→rates→quote→booking (card + balance shapes), cancellation
+  endpoint behaviour, webhook event names for stays.
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -492,8 +517,10 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    live-verified). Remaining are owner/external: Duffel card approval +
    live tokens, creating the webhook subscription + secret, Paystack live
    smoke test, server setup per runbook, mail/error-reporting choices.
-   Then hotels (Phase 7) whenever §14 #6 lands.
+   Hotels (Phase 7) built 2026-12-06 against fakes — live verification
+   pending Duffel Stays access (owner: request from Duffel sales).
 
-Committed baseline: `4414867` pushed 2026-12-06 (Phase 6 prep);
-Resend/Sentry wiring + hotel design built on top, uncommitted,
-241 tests. Run the suite + `npm run build` before new work.
+Committed baseline: `6124553` pushed 2026-12-06 (Resend/Sentry + hotel
+design); Phase 7 hotels built on top, uncommitted, 252 tests. Run the
+suite + `npm run build` before new work. All plan phases (1–7) are now
+built; remaining work is the Phase 6 live gates (owner/external).

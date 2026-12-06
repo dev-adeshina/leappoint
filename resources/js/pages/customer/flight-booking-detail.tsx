@@ -28,7 +28,7 @@ export default function CustomerFlightBookingDetail({
                     booking={booking}
                     actions={
                         <FlightBookingActions
-                            booking={booking}
+                            status={booking.status}
                             cancelUrl={`/customer/bookings/${booking.id}/cancel`}
                             syncUrl={`/customer/bookings/${booking.id}/sync`}
                         />

@@ -15,13 +15,18 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { formatMoney } from '@/types/marketplace';
-import type { FlightBookingSummary } from '@/types/marketplace';
+import type {
+    FlightBookingSummary,
+    HotelBookingSummary,
+} from '@/types/marketplace';
 
 export default function ProviderBookings({
     bookings,
+    hotelBookings = [],
     pagination,
 }: {
     bookings: FlightBookingSummary[];
+    hotelBookings?: HotelBookingSummary[];
     pagination: PaginationMeta;
 }) {
     return (
@@ -125,6 +130,86 @@ export default function ProviderBookings({
                     />
                 )}
 
+                {hotelBookings.length > 0 ? (
+                    <section
+                        aria-labelledby="hotel-bookings-heading"
+                        className="flex flex-col gap-3"
+                    >
+                        <h2
+                            id="hotel-bookings-heading"
+                            className="font-semibold"
+                        >
+                            Hotel bookings
+                        </h2>
+                        {hotelBookings.map((booking) => (
+                            <Card
+                                key={booking.id}
+                                className="py-0 transition-shadow hover:shadow-md"
+                            >
+                                <CardContent className="flex flex-col gap-3 px-5 py-4">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                            <BedDouble
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                        </span>
+                                        <p className="font-semibold text-pretty">
+                                            {booking.accommodationName}
+                                        </p>
+                                        <StatusBadge
+                                            status={booking.status}
+                                            label={
+                                                booking.status === 'pending'
+                                                    ? 'Pending'
+                                                    : undefined
+                                            }
+                                        />
+                                        <span className="text-xs text-muted-foreground">
+                                            {booking.reference}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {booking.checkInDate ?? '—'} →{' '}
+                                        {booking.checkOutDate ?? '—'} ·{' '}
+                                        {booking.roomsCount}{' '}
+                                        {booking.roomsCount === 1
+                                            ? 'room'
+                                            : 'rooms'}{' '}
+                                        ·{' '}
+                                        {booking.guestNames.join(', ') ||
+                                            `${booking.guestsCount} guest(s)`}
+                                    </p>
+                                    <div className="flex items-center justify-between gap-2 border-t pt-3">
+                                        <p className="text-sm text-muted-foreground">
+                                            {booking.totalAmount !== null
+                                                ? formatMoney(
+                                                      Number(
+                                                          booking.totalAmount,
+                                                      ),
+                                                      booking.totalCurrency ??
+                                                          'GBP',
+                                                  )
+                                                : '—'}
+                                        </p>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={`/provider/stays/${booking.id}`}
+                                            >
+                                                View booking
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </section>
+                ) : null}
+
                 <Card className="overflow-hidden py-0">
                     <div aria-hidden="true" className="flex h-2">
                         <span className="flex-1 bg-bauhaus-red" />
@@ -136,19 +221,15 @@ export default function ProviderBookings({
                             aria-hidden="true"
                             className="size-6 text-primary"
                         />
-                        <CardTitle className="pt-1">
-                            Hotels — coming in a later phase
-                        </CardTitle>
+                        <CardTitle className="pt-1">Hotels</CardTitle>
                         <CardDescription className="text-pretty">
-                            A hotel provider has not been selected yet, so there
-                            are no hotel bookings to list here.
+                            Search and book hotels directly, or ask a provider
+                            to arrange one for you.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="px-5 pb-5">
                         <Button variant="outline" asChild>
-                            <Link href="/flights#hotels">
-                                See the hotels entry point
-                            </Link>
+                            <Link href="/provider/stays">Search hotels</Link>
                         </Button>
                     </CardContent>
                 </Card>

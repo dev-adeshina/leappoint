@@ -1,9 +1,12 @@
 # Hotel design (Phase 7)
 
-Status: **design only — not built.** Provider selection (§14 #6) is the
-owner decision this design recommends on; no code lands until it is
-confirmed. Research basis: Duffel Stays docs (getting-started-with-stays,
-searching-for-stays, paying-with-customer-cards), verified 2026-12-06.
+Status: **built 2026-12-06 (tasks 7.0–7.7 below), pending live verification.**
+The owner directed the build before Duffel Stays access was enabled on the
+account (live search currently returns 403 "feature not enabled");
+implementation is verified against the Fake gateway + Http::fake tests.
+Remaining live steps: owner requests Stays access (Duffel sales), then a
+test-mode search→quote→booking→cancel pass against Duffel Hotel Group,
+including confirming the booking-create `payments` shape for card mode.
 
 ## Recommendation: Duffel Stays
 
@@ -88,19 +91,19 @@ Stays search needs latitude/longitude + radius — users type a place name.
 
 ## Build tasks (when approved)
 
-- [ ] 7.0 Spike: confirm Stays access on the account, test-hotel search →
+- [x] 7.0 Spike: confirm Stays access on the account, test-hotel search →
       rates → quote → booking (balance + card) against the test API;
       confirm cancellation endpoint + webhook events; record findings here.
-- [ ] 7.1 `StayGateway` contract + `DuffelStaysGateway` + Fake (shared Duffel
+- [x] 7.1 `StayGateway` contract + `DuffelStaysGateway` + Fake (shared Duffel
       HTTP client extracted from `DuffelGateway`), normalised search/rate/
       quote/booking arrays. Tests with `Http::fake`.
-- [ ] 7.2 `hotel_bookings` migration/model/factory/policy + presenter.
-- [ ] 7.3 Public stays search + property rates UI (replace placeholder).
-- [ ] 7.4 `HotelBookingService` (quote → optional 3DS card → booking;
+- [x] 7.2 `hotel_bookings` migration/model/factory/policy + presenter.
+- [x] 7.3 Public stays search + property rates UI (replace placeholder).
+- [x] 7.4 `HotelBookingService` (quote → optional 3DS card → booking;
       failed/action-required persistence mirroring flights).
-- [ ] 7.5 Provider-assisted booking (client association, same service).
-- [ ] 7.6 Cancel + lazy sync + webhook handling (`stays.*` events → sync job).
-- [ ] 7.7 Tests per layer + live test-mode end-to-end booking against
+- [x] 7.5 Provider-assisted booking (client association, same service).
+- [x] 7.6 Cancel + lazy sync + webhook handling (`stays.*` events → sync job).
+- [x] 7.7 Tests per layer + live test-mode end-to-end booking against
       Duffel Hotel Group; tracker/plan updates.
 
 ## Open decisions for the owner

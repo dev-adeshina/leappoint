@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\FlightBooking;
+use App\Models\HotelBooking;
 use App\Support\Flights\Exceptions\FlightGatewayException;
 use App\Support\Flights\FlightBookingService;
 use App\Support\Flights\FlightGatewayManager;
@@ -35,9 +36,21 @@ class FlightBookingController extends Controller
             ->latest()
             ->paginate(20);
 
+        $hotelBookings = HotelBooking::query()
+            ->with(['customer', 'bookedBy', 'providerAccount.profile'])
+            ->where(fn ($query) => $query
+                ->where('customer_user_id', $user->id)
+                ->orWhere('booked_by_user_id', $user->id))
+            ->latest()
+            ->limit(20)
+            ->get();
+
         return Inertia::render('customer/bookings', [
             'bookings' => $bookingPage->getCollection()
                 ->map(fn (FlightBooking $booking) => MarketplacePresenter::flightBooking($booking))
+                ->all(),
+            'hotelBookings' => $hotelBookings
+                ->map(fn (HotelBooking $booking) => MarketplacePresenter::hotelBooking($booking))
                 ->all(),
             'pagination' => PaginationPresenter::meta($bookingPage),
         ]);

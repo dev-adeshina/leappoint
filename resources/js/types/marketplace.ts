@@ -379,6 +379,86 @@ export interface FlightOfferResult {
     slices: FlightSlice[];
 }
 
+export interface StayAccommodation {
+    id: string | null;
+    name: string | null;
+    description: string | null;
+    rating: number | string | null;
+    address: string;
+    amenities: string[];
+    images: string[];
+}
+
+export interface StaySearchResultItem {
+    id: string;
+    accommodation: StayAccommodation;
+    cheapest_rate: {
+        id: string | null;
+        total_amount: string | null;
+        total_currency: string | null;
+    } | null;
+}
+
+export interface StayRate {
+    id: string;
+    total_amount: string | null;
+    total_currency: string | null;
+    board_type: string | null;
+    refundable: boolean;
+    cancellation_timeline: {
+        deadline: string | null;
+        description: string | null;
+    }[];
+}
+
+export interface StayRoom {
+    id: string;
+    name: string | null;
+    beds: unknown;
+    rates: StayRate[];
+}
+
+export interface StayQuote {
+    id: string;
+    total_amount: string | null;
+    total_currency: string | null;
+    expires_at: string | null;
+    check_in_date: string | null;
+    check_out_date: string | null;
+    accommodation: StayAccommodation | null;
+    rate: StayRate | null;
+}
+
+export interface HotelBookingSummary {
+    id: string;
+    reference: string;
+    duffelBookingId: string | null;
+    status: string;
+    accommodationName: string;
+    accommodation: StayAccommodation | null;
+    rate: StayRate | null;
+    checkInDate: string | null;
+    checkOutDate: string | null;
+    roomsCount: number;
+    guestsCount: number;
+    guestNames: string[];
+    specialRequests: string | null;
+    keyCollection: unknown;
+    totalAmount: string | null;
+    totalCurrency: string | null;
+    refundAmount: string | null;
+    refundCurrency: string | null;
+    cardBrand: string | null;
+    cardLast4Digits: string | null;
+    providerName: string | null;
+    customerName: string | null;
+    bookedByName: string | null;
+    failureReason: string | null;
+    createdAtLabel: string;
+    confirmedAtLabel: string | null;
+    cancelledAtLabel: string | null;
+}
+
 export interface FlightBookingSummary {
     id: string;
     reference: string;

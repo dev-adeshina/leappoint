@@ -12,6 +12,7 @@ use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
 use App\Models\Conversation;
 use App\Models\FlightBooking;
+use App\Models\HotelBooking;
 use App\Models\Inquiry;
 use App\Models\Payment;
 use App\Models\PayoutRecord;
@@ -645,6 +646,54 @@ class MarketplacePresenter
             'gatewayReference' => $payout->gateway_reference,
             'paidAtLabel' => $payout->paid_at?->format('j M Y, H:i'),
             'createdAtLabel' => $payout->created_at?->format('j M Y, H:i') ?? '',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function hotelBooking(HotelBooking $booking): array
+    {
+        $guestNames = [];
+        $details = $booking->guest_details ?? [];
+        $guests = is_array($details['guests'] ?? null) ? $details['guests'] : [];
+
+        foreach ($guests as $guest) {
+            if (is_array($guest)) {
+                $guestNames[] = trim(
+                    (string) ($guest['given_name'] ?? '').' '.(string) ($guest['family_name'] ?? ''),
+                );
+            }
+        }
+
+        return [
+            'id' => (string) $booking->id,
+            'reference' => $booking->reference,
+            'duffelBookingId' => $booking->duffel_booking_id,
+            'status' => $booking->status,
+            'accommodationName' => $booking->accommodation_name,
+            'accommodation' => $booking->accommodation_snapshot,
+            'rate' => $booking->rate_snapshot,
+            'checkInDate' => $booking->check_in_date?->format('Y-m-d'),
+            'checkOutDate' => $booking->check_out_date?->format('Y-m-d'),
+            'roomsCount' => $booking->rooms_count,
+            'guestsCount' => $booking->guests_count,
+            'guestNames' => $guestNames,
+            'specialRequests' => $booking->special_requests,
+            'keyCollection' => $booking->key_collection,
+            'totalAmount' => $booking->total_amount !== null ? (string) $booking->total_amount : null,
+            'totalCurrency' => $booking->total_currency,
+            'refundAmount' => $booking->refund_amount !== null ? (string) $booking->refund_amount : null,
+            'refundCurrency' => $booking->refund_currency,
+            'cardBrand' => $booking->card_brand,
+            'cardLast4Digits' => $booking->card_last_4_digits,
+            'providerName' => self::providerProfileName($booking->provider_account_id ?? 0),
+            'customerName' => $booking->customer?->name,
+            'bookedByName' => $booking->bookedBy?->name,
+            'failureReason' => $booking->failure_reason,
+            'createdAtLabel' => $booking->created_at?->format('j M Y, H:i') ?? '',
+            'confirmedAtLabel' => $booking->confirmed_at?->format('j M Y, H:i'),
+            'cancelledAtLabel' => $booking->cancelled_at?->format('j M Y, H:i'),
         ];
     }
 

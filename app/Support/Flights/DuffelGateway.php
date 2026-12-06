@@ -3,10 +3,8 @@
 namespace App\Support\Flights;
 
 use App\Contracts\FlightGateway;
+use App\Support\Flights\Concerns\DuffelApiClient;
 use App\Support\Flights\Exceptions\FlightGatewayException;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Duffel Flights API (v2) client.
@@ -27,25 +25,22 @@ use Illuminate\Support\Facades\Http;
  */
 class DuffelGateway implements FlightGateway
 {
-    private readonly string $baseUrl;
-
-    private readonly ?string $apiKey;
-
-    private readonly int $timeout;
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    use DuffelApiClient;
 
     /**
      * @param  array<string, mixed>  $config
      */
     public function __construct(array $config = [])
     {
-        $this->apiKey = isset($config['api_key']) ? (string) $config['api_key'] : null;
-        $this->baseUrl = rtrim((string) ($config['base_url'] ?? 'https://api.duffel.com'), '/');
-        $this->timeout = (int) ($config['timeout'] ?? 30);
+        $this->initDuffelClient($config);
     }
 
     public function searchOffers(array $criteria): array
     {
-        $created = $this->request('POST', '/air/offer_requests', [
+        $created = $this->duffelRequest('POST', '/air/offer_requests', [
             'data' => $criteria,
         ]);
 
@@ -55,7 +50,7 @@ class DuffelGateway implements FlightGateway
             throw new FlightGatewayException('Duffel did not return an offer request id.');
         }
 
-        $listed = $this->request('GET', "/air/offers?offer_request_id={$offerRequestId}&limit=100");
+        $listed = $this->duffelRequest('GET', "/air/offers?offer_request_id={$offerRequestId}&limit=100");
 
         $offers = array_map(
             fn (array $offer): array => $this->normalizeOffer($offer),
@@ -70,14 +65,14 @@ class DuffelGateway implements FlightGateway
 
     public function getOffer(string $offerId): array
     {
-        $response = $this->request('GET', "/air/offers/{$offerId}");
+        $response = $this->duffelRequest('GET', "/air/offers/{$offerId}");
 
         return $this->normalizeOffer((array) ($response['data'] ?? []));
     }
 
     public function createOrder(array $payload): array
     {
-        $response = $this->request('POST', '/air/orders', [
+        $response = $this->duffelRequest('POST', '/air/orders', [
             'data' => [
                 'selected_offers' => [(string) $payload['offer_id']],
                 'passengers' => $payload['passengers'],
@@ -90,14 +85,14 @@ class DuffelGateway implements FlightGateway
 
     public function getOrder(string $orderId): array
     {
-        $response = $this->request('GET', "/air/orders/{$orderId}");
+        $response = $this->duffelRequest('GET', "/air/orders/{$orderId}");
 
         return $this->normalizeOrder((array) ($response['data'] ?? []));
     }
 
     public function createComponentClientKey(): string
     {
-        $response = $this->request('POST', '/identity/component_client_keys', [
+        $response = $this->duffelRequest('POST', '/identity/component_client_keys', [
             'data' => new \stdClass,
         ]);
 
@@ -112,7 +107,7 @@ class DuffelGateway implements FlightGateway
 
     public function createWebhookSubscription(string $url, array $events): array
     {
-        $response = $this->request('POST', '/air/webhooks', [
+        $response = $this->duffelRequest('POST', '/air/webhooks', [
             'data' => [
                 'url' => $url,
                 'events' => $events,
@@ -130,7 +125,7 @@ class DuffelGateway implements FlightGateway
 
     public function cancelOrder(string $orderId): array
     {
-        $cancellation = $this->request('POST', '/air/order_cancellations', [
+        $cancellation = $this->duffelRequest('POST', '/air/order_cancellations', [
             'data' => ['order_id' => $orderId],
         ]);
 
@@ -140,7 +135,7 @@ class DuffelGateway implements FlightGateway
             throw new FlightGatewayException('Duffel did not return a cancellation id.');
         }
 
-        $confirmed = $this->request('POST', "/air/order_cancellations/{$cancellationId}/actions/confirm", [
+        $confirmed = $this->duffelRequest('POST', "/air/order_cancellations/{$cancellationId}/actions/confirm", [
             'data' => new \stdClass,
         ]);
 
@@ -272,61 +267,5 @@ class DuffelGateway implements FlightGateway
         }
 
         return $hours > 0 ? "{$hours}h {$minutes}m" : "{$minutes}m";
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $body
-     * @return array<string, mixed>
-     */
-    private function request(string $method, string $path, ?array $body = null): array
-    {
-        if ($this->apiKey === null || $this->apiKey === '') {
-            throw new FlightGatewayException('Duffel API key is not configured.');
-        }
-
-        try {
-            $pending = Http::withToken($this->apiKey)
-                ->withHeader('Duffel-Version', 'v2')
-                ->acceptJson()
-                ->timeout($this->timeout);
-
-            $response = $pending->send(
-                $method,
-                $this->baseUrl.$path,
-                $body === null ? [] : ['json' => $body],
-            );
-        } catch (ConnectionException $exception) {
-            throw new FlightGatewayException(
-                'Could not reach Duffel: '.$exception->getMessage(),
-                previous: $exception,
-            );
-        }
-
-        if (! $response->successful()) {
-            throw new FlightGatewayException($this->errorMessage($response));
-        }
-
-        $decoded = $response->json();
-
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    private function errorMessage(Response $response): string
-    {
-        $errors = $response->json('errors');
-
-        if (is_array($errors) && $errors !== []) {
-            $first = $errors[0];
-
-            if (is_array($first)) {
-                $detail = $first['detail'] ?? $first['title'] ?? null;
-
-                if (is_string($detail) && $detail !== '') {
-                    return 'Duffel: '.$detail;
-                }
-            }
-        }
-
-        return 'Duffel request failed with status '.$response->status().'.';
     }
 }

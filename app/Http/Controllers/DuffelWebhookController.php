@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SyncFlightBookingStatus;
+use App\Jobs\SyncHotelBookingStatus;
 use App\Models\FlightBooking;
+use App\Models\HotelBooking;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -35,6 +37,12 @@ class DuffelWebhookController extends Controller
             && str_starts_with($type, 'order.')
             && FlightBooking::query()->where('duffel_order_id', $orderId)->exists()) {
             SyncFlightBookingStatus::dispatch($orderId);
+        }
+
+        if ($orderId !== null
+            && (str_starts_with($type, 'booking.') || str_starts_with($type, 'stays.'))
+            && HotelBooking::query()->where('duffel_booking_id', $orderId)->exists()) {
+            SyncHotelBookingStatus::dispatch($orderId);
         }
 
         return response()->json(['success' => true]);

@@ -597,7 +597,7 @@ export default function Flights({
                     <span id="hotels-heading">
                         <PageHeader
                             title="Hotels"
-                            description="Hotel search and booking is reserved for a later phase."
+                            description="Search and book hotels with the same secure Duffel checkout."
                         />
                     </span>
                     <Card className="mt-4 overflow-hidden py-0">
@@ -612,21 +612,17 @@ export default function Flights({
                                 className="size-6 text-primary"
                             />
                             <CardTitle className="pt-1">
-                                Coming in a later phase
+                                Search hotels
                             </CardTitle>
                             <CardDescription className="text-pretty">
-                                A hotel provider has not been selected yet, so
-                                there are no live hotels, prices or availability
-                                to show. This entry point will become the hotel
-                                search once an integration and its
-                                payment/confirmation process are confirmed.
+                                Browse stays by destination and dates, compare
+                                rooms and cancellation terms, and book with the
+                                same Duffel card checkout as flights.
                             </CardDescription>
                         </CardHeader>
                         <CardFooter className="px-5 pb-5">
                             <Button variant="outline" asChild>
-                                <Link href="/services">
-                                    Browse travel services meanwhile
-                                </Link>
+                                <Link href="/stays">Search hotels</Link>
                             </Button>
                         </CardFooter>
                     </Card>
@@ -638,8 +634,7 @@ export default function Flights({
                             Prefer help arranging travel? A provider can search
                             and book on your behalf using the same tools, and
                             the booking will appear in both your account and
-                            theirs. Provider-assisted booking opens in the next
-                            step.
+                            theirs.
                         </p>
                     </CardContent>
                 </Card>

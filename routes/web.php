@@ -24,6 +24,7 @@ use App\Http\Controllers\Customer\NotificationController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\QuoteController;
 use App\Http\Controllers\Customer\ReviewController as CustomerReviewController;
+use App\Http\Controllers\Customer\StayBookingController as CustomerStayBookingController;
 use App\Http\Controllers\DuffelWebhookController;
 use App\Http\Controllers\FlightSearchController;
 use App\Http\Controllers\InquiryController;
@@ -43,11 +44,13 @@ use App\Http\Controllers\Provider\OrderController as ProviderOrderController;
 use App\Http\Controllers\Provider\PayoutController as ProviderPayoutController;
 use App\Http\Controllers\Provider\ReviewController as ProviderReviewController;
 use App\Http\Controllers\Provider\ServiceController as ProviderServiceController;
+use App\Http\Controllers\Provider\StayBookingController as ProviderStayBookingController;
 use App\Http\Controllers\Provider\TeamController;
 use App\Http\Controllers\Provider\WorkflowTemplateController as ProviderWorkflowTemplateController;
 use App\Http\Controllers\ProviderApplicationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\StaySearchController;
 use App\Http\Controllers\SupportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +88,10 @@ Route::get('/attachments/{attachment}/download', [AttachmentController::class, '
     ->name('attachments.download');
 
 Route::get('/flights', [FlightSearchController::class, 'index'])->name('flights.index');
+
+Route::get('/stays', [StaySearchController::class, 'index'])->name('stays.index');
+
+Route::get('/stays/{searchResultId}/rates', [StaySearchController::class, 'rates'])->name('stays.rates');
 
 Route::get('/provider-application', [ProviderApplicationController::class, 'create'])->name('provider-applications.create');
 
@@ -173,6 +180,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/customer/bookings/{flightBooking}/sync', [CustomerFlightBookingController::class, 'sync'])->name('customer.bookings.sync');
 
+    Route::get('/customer/stays/book/{rate}', [CustomerStayBookingController::class, 'book'])->name('customer.stays.book');
+
+    Route::post('/customer/stays/book/{rate}', [CustomerStayBookingController::class, 'store'])->name('customer.stays.store');
+
+    Route::get('/customer/stays/{hotelBooking}', [CustomerStayBookingController::class, 'show'])->name('customer.stays.show');
+
+    Route::post('/customer/stays/{hotelBooking}/cancel', [CustomerStayBookingController::class, 'cancel'])->name('customer.stays.cancel');
+
+    Route::post('/customer/stays/{hotelBooking}/sync', [CustomerStayBookingController::class, 'sync'])->name('customer.stays.sync');
+
     Route::get('/customer/support', [SupportController::class, 'index'])->name('customer.support.index');
 
     Route::post('/customer/support', [SupportController::class, 'store'])->name('customer.support.store');
@@ -252,6 +269,20 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
     Route::post('/provider/bookings/{flightBooking}/cancel', [ProviderFlightBookingController::class, 'cancel'])->name('provider.bookings.cancel');
 
     Route::post('/provider/bookings/{flightBooking}/sync', [ProviderFlightBookingController::class, 'sync'])->name('provider.bookings.sync');
+
+    Route::get('/provider/stays', [StaySearchController::class, 'providerIndex'])->name('provider.stays.index');
+
+    Route::get('/provider/stays/{searchResultId}/rates', [StaySearchController::class, 'providerRates'])->name('provider.stays.rates');
+
+    Route::get('/provider/stays/book/{rate}', [ProviderStayBookingController::class, 'book'])->name('provider.stays.book');
+
+    Route::post('/provider/stays/book/{rate}', [ProviderStayBookingController::class, 'store'])->name('provider.stays.store');
+
+    Route::get('/provider/stays/{hotelBooking}', [ProviderStayBookingController::class, 'show'])->name('provider.stays.show');
+
+    Route::post('/provider/stays/{hotelBooking}/cancel', [ProviderStayBookingController::class, 'cancel'])->name('provider.stays.cancel');
+
+    Route::post('/provider/stays/{hotelBooking}/sync', [ProviderStayBookingController::class, 'sync'])->name('provider.stays.sync');
 
     Route::get('/provider/messages', [ProviderMessageController::class, 'index'])->name('provider.messages.index');
 
