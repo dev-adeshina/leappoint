@@ -16,6 +16,9 @@ use Illuminate\Support\Carbon;
  * @property string $reference
  * @property string|null $duffel_order_id
  * @property string|null $duffel_booking_reference
+ * @property string|null $duffel_three_d_secure_session_id
+ * @property string|null $card_last_4_digits
+ * @property string|null $card_brand
  * @property string|null $duffel_offer_request_id
  * @property string|null $duffel_offer_id
  * @property string $status
@@ -79,6 +82,9 @@ class FlightBooking extends Model
         'reference',
         'duffel_order_id',
         'duffel_booking_reference',
+        'duffel_three_d_secure_session_id',
+        'card_last_4_digits',
+        'card_brand',
         'duffel_offer_request_id',
         'duffel_offer_id',
         'status',

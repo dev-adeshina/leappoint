@@ -7,7 +7,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['duffel.default' => 'fake']);
+    config(['duffel.default' => 'fake', 'duffel.payment_type' => 'balance']);
 });
 
 test('providers can view the assisted booking form with their clients', function () {

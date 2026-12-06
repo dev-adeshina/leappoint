@@ -19,6 +19,8 @@ class FakeFlightGateway implements FlightGateway
 
     private readonly bool $orderCancelled;
 
+    private readonly string $cardOutcome;
+
     private readonly ?string $expiresAt;
 
     /**
@@ -29,6 +31,7 @@ class FakeFlightGateway implements FlightGateway
         $this->fail = (bool) ($config['fail'] ?? false);
         $this->failCreateOrder = (bool) ($config['fail_create_order'] ?? false);
         $this->orderCancelled = (bool) ($config['order_cancelled'] ?? false);
+        $this->cardOutcome = (string) ($config['card_outcome'] ?? 'authorised');
         $this->expiresAt = isset($config['expires_at']) ? (string) $config['expires_at'] : null;
     }
 
@@ -70,12 +73,35 @@ class FakeFlightGateway implements FlightGateway
         ]], [['id' => 'fake-pas-1', 'type' => 'adult', 'cabin_class' => 'economy']], '184.20', null);
     }
 
+    public function createComponentClientKey(): string
+    {
+        $this->ensureAvailable();
+
+        return 'fake-component-client-key';
+    }
+
     public function createOrder(array $payload): array
     {
         $this->ensureAvailable();
 
         if ($this->failCreateOrder) {
             throw new FlightGatewayException('Fake gateway: order creation failed.');
+        }
+
+        $payment = $payload['payments'][0] ?? [];
+
+        if (($payment['type'] ?? null) === 'card') {
+            if (empty($payment['three_d_secure_session_id'])) {
+                throw new FlightGatewayException('Fake gateway: three_d_secure_session_id is required for card payments.');
+            }
+
+            if ($this->cardOutcome === 'declined') {
+                throw new FlightGatewayException('Fake gateway: card declined by issuer.');
+            }
+
+            if ($this->cardOutcome === 'requires_action') {
+                throw new FlightGatewayException('three_d_secure authentication required');
+            }
         }
 
         $payment = $payload['payments'][0] ?? [];

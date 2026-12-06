@@ -13,11 +13,13 @@ export default function CustomerFlightBook({
     offer,
     offerRequestId,
     preview,
+    componentClientKey,
     leadPassenger,
 }: {
     offer: FlightOfferResult;
     offerRequestId: string | null;
     preview: boolean;
+    componentClientKey: string | null;
     leadPassenger: {
         givenName: string;
         familyName: string;
@@ -90,6 +92,7 @@ export default function CustomerFlightBook({
                     offer={offer}
                     offerRequestId={offerRequestId}
                     leadDefaults={leadPassenger}
+                    componentClientKey={componentClientKey}
                 />
             </div>
         </>

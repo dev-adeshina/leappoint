@@ -356,6 +356,34 @@ not started, by design.
 - Next: Phase 3 (Duffel Payments) — research task 3.0 first; owner action
   (Duffel Payments enablement + live token path) still pending in parallel.
 
+### 2026-12-06 (later) — Implementation Phase 3 built (Duffel Payments)
+
+- Research (3.0): Duffel Cards flow verified against live docs + test API —
+  server creates component client key (`POST /identity/component_client_keys`,
+  201 with test token, no prior approval needed in test mode) → browser
+  `@duffel/components` `DuffelCardForm` captures the card client-side →
+  `createThreeDSecureSession(clientKey, cardId, offerId, [], true)` resolves
+  `ready_for_payment` (challenge modal handled by the library) → order with
+  `payments:[{type:'card', currency, amount, three_d_secure_session_id}]`.
+  Production use requires Duffel approval (owner action, Phase 6 gates).
+- Gateway: `createComponentClientKey()` on contract + Duffel (real) + Fake;
+  Fake gains `card_outcome` (authorised/declined/requires_action).
+- Booking: `payment_type` now defaults to **card** (balance path retained);
+  service requires a 3DS session id in card mode (validation, no row),
+  declined ⇒ `failed` row, authentication-required errors ⇒
+  `action-required` row (session id + card brand/last4 stored; no PAN ever
+  touches our server). Migration adds session/card-meta columns.
+- UI: shared `FlightPassengerForm` renders Duffel's card form in card mode
+  (capture → 3DS → auto-submit with hidden session fields); detail card
+  shows "Paid by card". New dependency: `@duffel/components` 3.17.1.
+- Tests: `DuffelPaymentsTest` (5) + gateway client-key/card-payload tests;
+  existing booking tests pinned to balance mode. Suite 219 passed;
+  types/build/pint/phpstan clean on touched code.
+- Still external: Duffel approval for card payments + live token (Phase 6);
+  in-browser test-card checkout is the remaining manual verification
+  (test cards: 4242… challenge required, 4111110116638870 no challenge,
+  name "Declined" declines — Duffel Airways offers only).
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -365,8 +393,8 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    (Phase 3 critical path) while dev proceeds.
 2. ✅ **Phase 1 — multi-currency** (done 2026-12-06, committed `0e93de8`).
 3. ✅ **Phase 2 — payouts completion** (built 2026-12-06, uncommitted).
-4. **Phase 3 — Duffel Payments flights** (research spike -> card payment in
-   adapter+Fake -> booking rework with `action-required` for 3DS).
+4. ✅ **Phase 3 — Duffel Payments flights** (built 2026-12-06, uncommitted;
+   live use still gated on Duffel approval + live token — Phase 6).
 5. **Phase 4 — chat/milestone attachments** (private storage, policies,
    upload/download UI, audited admin access).
 6. **Phase 5 — polish bundle** (case exports, appointment reminders,
@@ -376,6 +404,6 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
    then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `0e93de8` pushed 2026-12-06 (Phase 1 multi-currency);
-Phase 2 (payouts) built on top, uncommitted, 212 tests. Run the suite
+Committed baseline: `154c18d` pushed 2026-12-06 (Phase 2 payouts);
+Phase 3 (Duffel Payments) built on top, uncommitted, 219 tests. Run the suite
 + `npm run build` before new work.

@@ -58,6 +58,19 @@ export function FlightBookingDetailCard({
                             </dd>
                         </div>
                     ) : null}
+                    {booking.cardLast4Digits ? (
+                        <div>
+                            <dt className="text-muted-foreground">
+                                Paid by card
+                            </dt>
+                            <dd className="font-medium">
+                                {booking.cardBrand
+                                    ? `${booking.cardBrand} `
+                                    : ''}
+                                •• {booking.cardLast4Digits}
+                            </dd>
+                        </div>
+                    ) : null}
                     <div>
                         <dt className="text-muted-foreground">Travellers</dt>
                         <dd className="font-medium">

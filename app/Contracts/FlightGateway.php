@@ -51,6 +51,13 @@ interface FlightGateway
     public function getOrder(string $orderId): array;
 
     /**
+     * Create a component client key for Duffel's browser card form
+     * (Duffel Cards / Duffel Payments). The key is safe to expose to
+     * the browser; the API token never leaves the server.
+     */
+    public function createComponentClientKey(): string;
+
+    /**
      * Cancel an order (Duffel: create a cancellation, then confirm it).
      *
      * @return array{cancellation_id: string|null, refund_amount: string|null, refund_currency: string|null, raw: array<string, mixed>}

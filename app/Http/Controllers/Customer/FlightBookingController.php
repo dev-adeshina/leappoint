@@ -66,6 +66,7 @@ class FlightBookingController extends Controller
 
         try {
             $freshOffer = $flights->driver()->getOffer($offer);
+            $componentClientKey = $this->componentClientKey($flights);
         } catch (FlightGatewayException) {
             return redirect('/flights')->withErrors([
                 'booking' => 'This fare could not be loaded. Please search again.',
@@ -78,6 +79,7 @@ class FlightBookingController extends Controller
             'offer' => $freshOffer,
             'offerRequestId' => $request->query('offerRequestId'),
             'preview' => $flights->isPreview(),
+            'componentClientKey' => $componentClientKey,
             'leadPassenger' => [
                 'givenName' => $nameParts[0],
                 'familyName' => $nameParts[1] ?? '',
@@ -95,6 +97,9 @@ class FlightBookingController extends Controller
 
         $validated = $request->validate(array_merge([
             'offerRequestId' => ['nullable', 'string', 'max:64'],
+            'threeDSecureSessionId' => ['nullable', 'string', 'max:64'],
+            'cardLast4Digits' => ['nullable', 'digits:4'],
+            'cardBrand' => ['nullable', 'string', 'max:32'],
         ], FlightBookingService::passengerValidationRules()));
 
         try {
@@ -103,6 +108,9 @@ class FlightBookingController extends Controller
                 $offer,
                 $validated['offerRequestId'] ?? null,
                 $validated['passengers'],
+                threeDSecureSessionId: $validated['threeDSecureSessionId'] ?? null,
+                cardLast4Digits: $validated['cardLast4Digits'] ?? null,
+                cardBrand: $validated['cardBrand'] ?? null,
             );
         } catch (FlightGatewayException) {
             return back()->withErrors([
@@ -113,6 +121,12 @@ class FlightBookingController extends Controller
         if ($booking->status === FlightBooking::STATUS_FAILED) {
             return back()->withErrors([
                 'booking' => 'This booking could not be completed (reference '.$booking->reference.'). You have not been charged for this attempt — please try again or contact support.',
+            ])->withInput();
+        }
+
+        if ($booking->status === FlightBooking::STATUS_ACTION_REQUIRED) {
+            return back()->withErrors([
+                'booking' => 'Card authentication is incomplete (reference '.$booking->reference.'). Please complete the card check and confirm again.',
             ])->withInput();
         }
 
@@ -154,5 +168,18 @@ class FlightBookingController extends Controller
         }
 
         return back()->with('success', 'Booking status refreshed.');
+    }
+
+    /**
+     * Duffel Cards component client key when card payments are active,
+     * else null (balance mode needs no browser card capture).
+     */
+    private function componentClientKey(FlightGatewayManager $flights): ?string
+    {
+        if ((string) config('duffel.payment_type', 'card') !== 'card') {
+            return null;
+        }
+
+        return $flights->driver()->createComponentClientKey();
     }
 }

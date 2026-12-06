@@ -35,12 +35,14 @@ export default function ProviderFlightBook({
     offer,
     offerRequestId,
     preview,
+    componentClientKey,
     clients,
     selectedClientId,
 }: {
     offer: FlightOfferResult;
     offerRequestId: string | null;
     preview: boolean;
+    componentClientKey: string | null;
     clients: ProviderClientOption[];
     selectedClientId: string | null;
 }) {
@@ -122,6 +124,7 @@ export default function ProviderFlightBook({
                             preselected?.userEmail ?? preselected?.email ?? '',
                     }}
                     submitLabel="Confirm booking for client"
+                    componentClientKey={componentClientKey}
                 >
                     {(errors) => (
                         <Card className="py-0">

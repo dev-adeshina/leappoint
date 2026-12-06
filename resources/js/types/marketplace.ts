@@ -392,6 +392,8 @@ export interface FlightBookingSummary {
     reference: string;
     duffelOrderId: string | null;
     duffelBookingReference: string | null;
+    cardBrand: string | null;
+    cardLast4Digits: string | null;
     status: string;
     origin: string;
     destination: string;

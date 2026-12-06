@@ -147,3 +147,55 @@ test('orders can be created, fetched and cancelled', function () {
         && ($request['data']['payments'][0]['type'] ?? null) === 'balance',
     );
 });
+
+test('component client keys are created via the identity endpoint', function () {
+    Http::fake([
+        'api.duffel.com/identity/component_client_keys' => Http::response([
+            'data' => ['component_client_key' => 'client-key-123'],
+        ], 201),
+    ]);
+
+    expect(duffelGateway()->createComponentClientKey())->toBe('client-key-123');
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/identity/component_client_keys')
+        && $request->hasHeader('Authorization', 'Bearer duffel_test_example')
+        && $request->hasHeader('Duffel-Version', 'v2'));
+});
+
+test('card orders send the three_d_secure_session_id', function () {
+    Http::fake([
+        'api.duffel.com/air/orders' => Http::response([
+            'data' => [
+                'id' => 'ord_card',
+                'booking_reference' => 'CARD01',
+                'total_amount' => '412.20',
+                'total_currency' => 'GBP',
+            ],
+        ], 201),
+    ]);
+
+    $order = duffelGateway()->createOrder([
+        'offer_id' => 'off_123',
+        'passengers' => [[
+            'id' => 'pas_1',
+            'title' => 'mr',
+            'gender' => 'm',
+            'given_name' => 'Tony',
+            'family_name' => 'Stark',
+            'born_on' => '1980-07-24',
+            'email' => 'tony@example.com',
+            'phone_number' => '+442080160508',
+        ]],
+        'payments' => [[
+            'type' => 'card',
+            'currency' => 'GBP',
+            'amount' => '412.20',
+            'three_d_secure_session_id' => 'tds_123',
+        ]],
+    ]);
+
+    expect($order['id'])->toBe('ord_card');
+
+    Http::assertSent(fn (Request $request) => ($request['data']['payments'][0]['type'] ?? null) === 'card'
+        && ($request['data']['payments'][0]['three_d_secure_session_id'] ?? null) === 'tds_123');
+});

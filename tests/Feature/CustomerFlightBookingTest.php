@@ -5,7 +5,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['duffel.default' => 'fake']);
+    config(['duffel.default' => 'fake', 'duffel.payment_type' => 'balance']);
 });
 
 function validPassenger(array $overrides = []): array

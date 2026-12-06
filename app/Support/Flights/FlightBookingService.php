@@ -63,11 +63,14 @@ class FlightBookingService
         ?string $offerRequestId,
         array $passengerDetails,
         array $searchContext = [],
+        ?string $threeDSecureSessionId = null,
+        ?string $cardLast4Digits = null,
+        ?string $cardBrand = null,
     ): FlightBooking {
         return $this->performBooking([
             'booked_by_user_id' => $customer->id,
             'customer_user_id' => $customer->id,
-        ], $offerId, $offerRequestId, $passengerDetails, $searchContext);
+        ], $offerId, $offerRequestId, $passengerDetails, $searchContext, $threeDSecureSessionId, $cardLast4Digits, $cardBrand);
     }
 
     /**
@@ -87,13 +90,16 @@ class FlightBookingService
         ?string $offerRequestId,
         array $passengerDetails,
         array $searchContext = [],
+        ?string $threeDSecureSessionId = null,
+        ?string $cardLast4Digits = null,
+        ?string $cardBrand = null,
     ): FlightBooking {
         return $this->performBooking([
             'booked_by_user_id' => $actor->id,
             'customer_user_id' => $client->user_id,
             'provider_account_id' => $account->id,
             'provider_client_id' => $client->id,
-        ], $offerId, $offerRequestId, $passengerDetails, $searchContext);
+        ], $offerId, $offerRequestId, $passengerDetails, $searchContext, $threeDSecureSessionId, $cardLast4Digits, $cardBrand);
     }
 
     /**
@@ -174,6 +180,9 @@ class FlightBookingService
         ?string $offerRequestId,
         array $passengerDetails,
         array $searchContext,
+        ?string $threeDSecureSessionId,
+        ?string $cardLast4Digits,
+        ?string $cardBrand,
     ): FlightBooking {
         $gateway = $this->flights->driver();
 
@@ -197,6 +206,14 @@ class FlightBookingService
             ]);
         }
 
+        $paymentType = (string) config('duffel.payment_type', 'card');
+
+        if ($paymentType === 'card' && ($threeDSecureSessionId === null || $threeDSecureSessionId === '')) {
+            throw ValidationException::withMessages([
+                'threeDSecureSessionId' => 'Card authentication is required before booking. Please pay with your card to continue.',
+            ]);
+        }
+
         $slices = array_values((array) ($offer['slices'] ?? []));
         $firstSlice = is_array($slices[0] ?? null) ? $slices[0] : [];
         $lastSlice = is_array($slices[array_key_last($slices)] ?? null) ? $slices[array_key_last($slices)] : [];
@@ -214,6 +231,9 @@ class FlightBookingService
             'cabin_class' => $offerPassengers[0]['cabin_class'] ?? null,
             'total_amount' => $offer['total_amount'] ?? null,
             'total_currency' => $offer['total_currency'] ?? null,
+            'duffel_three_d_secure_session_id' => $threeDSecureSessionId,
+            'card_last_4_digits' => $cardLast4Digits,
+            'card_brand' => $cardBrand,
             'search_params' => $searchContext,
             'offer_snapshot' => $offer,
             'passenger_details' => $passengerDetails,
@@ -237,20 +257,33 @@ class FlightBookingService
             ];
         }
 
+        $payment = [
+            'type' => $paymentType,
+            'currency' => $offer['total_currency'] ?? Currencies::defaultCode(),
+            'amount' => (string) ($offer['total_amount'] ?? '0.00'),
+        ];
+
+        if ($paymentType === 'card') {
+            $payment['three_d_secure_session_id'] = $threeDSecureSessionId;
+        }
+
         try {
             $order = $gateway->createOrder([
                 'offer_id' => $offerId,
                 'passengers' => $passengers,
-                'payments' => [[
-                    'type' => (string) config('duffel.payment_type', 'balance'),
-                    'currency' => $offer['total_currency'] ?? Currencies::defaultCode(),
-                    'amount' => (string) ($offer['total_amount'] ?? '0.00'),
-                ]],
+                'payments' => [$payment],
             ]);
         } catch (FlightGatewayException $exception) {
+            $message = $exception->getMessage();
+            $needsAuthentication = $paymentType === 'card'
+                && (str_contains(strtolower($message), 'three_d')
+                    || str_contains(strtolower($message), 'authentication required'));
+
             $booking->update([
-                'status' => FlightBooking::STATUS_FAILED,
-                'failure_reason' => $exception->getMessage(),
+                'status' => $needsAuthentication
+                    ? FlightBooking::STATUS_ACTION_REQUIRED
+                    : FlightBooking::STATUS_FAILED,
+                'failure_reason' => $message,
             ]);
 
             return $booking;

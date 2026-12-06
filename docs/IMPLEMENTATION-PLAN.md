@@ -77,23 +77,23 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 - **Acceptance:** admin can pay out a provider's NGN balance against recorded
   earnings with a full audit trail; provider sees balances/history.
 
-## Phase 3 — Duffel Payments for flights (M–L) · depends: #7 ✅ (account enablement ⏳ owner)
+## Phase 3 — Duffel Payments for flights (M–L) · depends: #7 ✅ (account enablement ⏳ owner) — **done 2026-12-06 (test mode; live gated on enablement + live token, Phase 6)**
 
-- [ ] 3.0 Verify current Duffel Payments API shape + test-card flow in test
+- [x] 3.0 Verify current Duffel Payments API shape + test-card flow in test
       mode (research spike): payment creation, 3DS/action-required
       handling, confirmation webhook/return semantics.
-- [ ] 3.1 Config `payment_type=card`; extend `FlightGateway` with card-payment
+- [x] 3.1 Config `payment_type=card`; extend `FlightGateway` with card-payment
       creation/confirmation; `DuffelGateway` implements it; Fake mirrors it
       (authorised / declined / action-required outcomes).
-- [ ] 3.2 Booking rework: collect card through Duffel's JS/hosted capture
+- [x] 3.2 Booking rework: collect card through Duffel's JS/hosted capture
       (no PAN on our servers) → create+confirm Duffel payment → create order.
       Declined card ⇒ booking `failed`; 3DS pending ⇒ booking
       `action-required`, then confirmed via return/webhook sync.
       `FlightBookingService` orchestrates; `action-required` status finally
       gets a producer.
-- [ ] 3.3 UI: card entry step in the booking form; clear declined/3DS states;
+- [x] 3.3 UI: card entry step in the booking form; clear declined/3DS states;
       preview labelling retained until live token.
-- [ ] 3.4 Tests: authorised test-card booking; declined card → failed booking,
+- [x] 3.4 Tests: authorised test-card booking; declined card → failed booking,
       no Duffel order; action-required → confirmed after confirm step;
       Paystack never involved in flight payment paths (asserted).
 - **Acceptance:** test-mode flight paid by Duffel test card end-to-end;

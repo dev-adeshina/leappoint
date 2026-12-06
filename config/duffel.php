@@ -21,10 +21,12 @@ return [
 
     'timeout' => (int) env('DUFFEL_TIMEOUT', 30),
 
-    // How Duffel orders are paid for at creation time. "balance" pays
-    // from the Duffel account balance; collecting customer cards inside
-    // Duffel Payments is the alternative once §14 #7 is confirmed.
-    'payment_type' => env('DUFFEL_PAYMENT_TYPE', 'balance'),
+    // How Duffel orders are paid for at creation time. "card" (default,
+    // per §14 #7 decision) pays with the customer's card via Duffel Cards:
+    // browser card capture + a ready 3DS session id, never platform
+    // gateways. "balance" pays from the Duffel account balance (legacy/
+    // fallback path retained for internal use).
+    'payment_type' => env('DUFFEL_PAYMENT_TYPE', 'card'),
 
     // Secret from the Duffel dashboard webhook settings. When set,
     // /webhooks/duffel only accepts correctly signed payloads.

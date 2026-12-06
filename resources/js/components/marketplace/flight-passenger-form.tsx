@@ -1,4 +1,11 @@
 import { Form } from '@inertiajs/react';
+import {
+    DuffelCardForm,
+    createThreeDSecureSession,
+    useDuffelCardFormActions,
+} from '@duffel/components';
+import type { CreateCardForTemporaryUseData } from '@duffel/components';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,6 +51,7 @@ export function FlightPassengerForm({
     offerRequestId,
     leadDefaults,
     submitLabel = 'Confirm booking',
+    componentClientKey = null,
     children,
 }: {
     action: string;
@@ -55,12 +63,75 @@ export function FlightPassengerForm({
         email: string;
     };
     submitLabel?: string;
+    /**
+     * When present (Duffel card payments), card details are captured by
+     * Duffel's PCI-compliant component and authenticated with 3DS before
+     * the form submits with the resulting session id.
+     */
+    componentClientKey?: string | null;
     children?: ReactNode | ((errors: Record<string, string>) => ReactNode);
 }) {
     const passengers = offer.passengers.length > 0 ? offer.passengers : [null];
+    const cardMode = componentClientKey !== null && componentClientKey !== '';
+    const { ref: cardFormRef, createCardForTemporaryUse } =
+        useDuffelCardFormActions();
+    const [threeDSecureSessionId, setThreeDSecureSessionId] = useState('');
+    const [cardLast4Digits, setCardLast4Digits] = useState('');
+    const [cardBrand, setCardBrand] = useState('');
+    const [cardError, setCardError] = useState<string | null>(null);
+    const [cardBusy, setCardBusy] = useState(false);
+    const pendingSubmitRef = useRef(false);
+
+    useEffect(() => {
+        if (threeDSecureSessionId && pendingSubmitRef.current) {
+            pendingSubmitRef.current = false;
+            (
+                document.getElementById(
+                    'flight-passenger-form',
+                ) as HTMLFormElement | null
+            )?.requestSubmit();
+        }
+    }, [threeDSecureSessionId]);
+
+    const handleCardCreated = async (data: CreateCardForTemporaryUseData) => {
+        setCardLast4Digits(data.last_4_digits);
+        setCardBrand(data.brand);
+
+        try {
+            const session = await createThreeDSecureSession(
+                componentClientKey as string,
+                data.id,
+                offer.id,
+                [],
+                true,
+            );
+
+            if (session.status === 'ready_for_payment') {
+                setThreeDSecureSessionId(session.id);
+            } else {
+                setCardError(
+                    'Card authentication did not complete. Please try again, or use a different card.',
+                );
+                setCardBusy(false);
+            }
+        } catch {
+            setCardError(
+                'Card authentication failed. Please try again, or use a different card.',
+            );
+            setCardBusy(false);
+        }
+    };
+
+    const handlePayClick = () => {
+        setCardError(null);
+        setCardBusy(true);
+        pendingSubmitRef.current = true;
+        createCardForTemporaryUse();
+    };
 
     return (
         <Form
+            id="flight-passenger-form"
             method="post"
             action={action}
             disableWhileProcessing
@@ -72,6 +143,24 @@ export function FlightPassengerForm({
                         type="hidden"
                         name="offerRequestId"
                         value={offerRequestId ?? ''}
+                    />
+                    <input
+                        type="hidden"
+                        name="threeDSecureSessionId"
+                        value={threeDSecureSessionId}
+                        readOnly
+                    />
+                    <input
+                        type="hidden"
+                        name="cardLast4Digits"
+                        value={cardLast4Digits}
+                        readOnly
+                    />
+                    <input
+                        type="hidden"
+                        name="cardBrand"
+                        value={cardBrand}
+                        readOnly
                     />
 
                     {typeof children === 'function'
@@ -275,19 +364,82 @@ export function FlightPassengerForm({
                         </Card>
                     ))}
 
+                    {cardMode ? (
+                        <Card className="py-0">
+                            <CardHeader className="px-5 pt-5 pb-2">
+                                <CardTitle className="text-base">
+                                    Payment card
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-3 px-5 pb-5">
+                                <DuffelCardForm
+                                    ref={cardFormRef}
+                                    clientKey={componentClientKey as string}
+                                    intent="to-create-card-for-temporary-use"
+                                    onCreateCardForTemporaryUseSuccess={
+                                        handleCardCreated
+                                    }
+                                    onCreateCardForTemporaryUseFailure={() => {
+                                        setCardError(
+                                            'Your card could not be captured. Please check the details and try again.',
+                                        );
+                                        setCardBusy(false);
+                                    }}
+                                />
+                                {cardError ? (
+                                    <p
+                                        role="alert"
+                                        className="text-sm font-medium text-red-600"
+                                    >
+                                        {cardError}
+                                    </p>
+                                ) : null}
+                                {errors.threeDSecureSessionId ? (
+                                    <p
+                                        role="alert"
+                                        className="text-sm font-medium text-red-600"
+                                    >
+                                        {errors.threeDSecureSessionId}
+                                    </p>
+                                ) : null}
+                                <p className="text-xs text-pretty text-muted-foreground">
+                                    Card details are entered into Duffel's
+                                    secure form and never reach our servers. You
+                                    may be asked to verify the payment with your
+                                    bank (3-D Secure).
+                                </p>
+                            </CardContent>
+                        </Card>
+                    ) : null}
+
                     <p className="text-sm text-pretty text-muted-foreground">
                         These details are sent to Duffel and the airline to
                         issue the tickets, exactly as entered. Double-check
                         spelling before confirming.
                     </p>
 
-                    <Button
-                        type="submit"
-                        disabled={processing}
-                        className="w-fit"
-                    >
-                        {processing ? 'Confirming booking…' : submitLabel}
-                    </Button>
+                    {cardMode ? (
+                        <Button
+                            type="button"
+                            onClick={handlePayClick}
+                            disabled={processing || cardBusy}
+                            className="w-fit"
+                        >
+                            {processing
+                                ? 'Confirming booking…'
+                                : cardBusy
+                                  ? 'Authenticating card…'
+                                  : submitLabel}
+                        </Button>
+                    ) : (
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="w-fit"
+                        >
+                            {processing ? 'Confirming booking…' : submitLabel}
+                        </Button>
+                    )}
                 </>
             )}
         </Form>

@@ -533,6 +533,8 @@ class MarketplacePresenter
             'reference' => $booking->reference,
             'duffelOrderId' => $booking->duffel_order_id,
             'duffelBookingReference' => $booking->duffel_booking_reference,
+            'cardBrand' => $booking->card_brand,
+            'cardLast4Digits' => $booking->card_last_4_digits,
             'status' => $booking->status,
             'origin' => $booking->origin,
             'destination' => $booking->destination,

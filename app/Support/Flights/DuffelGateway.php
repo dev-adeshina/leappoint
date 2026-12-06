@@ -95,6 +95,21 @@ class DuffelGateway implements FlightGateway
         return $this->normalizeOrder((array) ($response['data'] ?? []));
     }
 
+    public function createComponentClientKey(): string
+    {
+        $response = $this->request('POST', '/identity/component_client_keys', [
+            'data' => new \stdClass,
+        ]);
+
+        $clientKey = $response['data']['component_client_key'] ?? null;
+
+        if (! is_string($clientKey) || $clientKey === '') {
+            throw new FlightGatewayException('Duffel did not return a component client key.');
+        }
+
+        return $clientKey;
+    }
+
     public function cancelOrder(string $orderId): array
     {
         $cancellation = $this->request('POST', '/air/order_cancellations', [
