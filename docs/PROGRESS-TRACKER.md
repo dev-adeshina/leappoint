@@ -165,18 +165,25 @@ not started, by design.
 | Accessibility                                                       | 🟡       | Pending launch-market selection (§14 #1).                                                                                                                                            |
 | Audit coverage                                                      | 🟡 ⚠️    | Admin/account/payment/category/template/support actions logged via `AuditLogger`; admin _conversation_ viewing now audited (1.4). Any future admin message access must stay audited. |
 
-## Decisions blocking implementation (SDD §14) — all still open
+## Decisions (SDD §14) — owner-directed 2026-12-06; see IMPLEMENTATION-PLAN.md
 
-1. Launch country/market + currency (blocks live Paystack, payouts display) 🔒
-2. Who collects payments + commission/payout settlement model (blocks payouts) 🔒
-3. Refund/cancellation/no-show/dispute policies (blocks paid-cancel refunds) 🔒
-4. Document types + retention/access rules (blocks attachments) 🔒
-5. Provider verification checks (public profile wording)
-6. Hotel provider selection (Phase 3)
-7. Duffel commercial/payment arrangement (Phase 3) — 🟡 test token provisioned (`DUFFEL_API_KEY`, test mode, 2026-12-06); Duffel balance vs Duffel Payments + live token still to confirm before live booking checkout
-8. Team role permission matrix
-9. Meeting-link provider choice, free-consultation limits
-10. Email delivery provider, VPS sizing/backup policy
+1. ✅ **Multi-currency incl. NGN** (default NGN; per-record currency array)
+   → Phase 1. Market wording still open under #5.
+2. ✅ **Platform collects; complete payouts** (earnings − commission, per
+   currency, admin-paid over `payout_records`) → Phase 2.
+3. ✅ **No auto-refund** — refunds admin/manual only; flights follow Duffel
+   airline refund quotes. Closed; nothing to build.
+4. ✅ **Build chat attachments** with defaults (private disk, ≤10MB,
+   allow-listed types, context policies, audited admin downloads) → Phase 4.
+5. Provider verification checks (public profile wording) — still open, non-blocking.
+6. ✅ **Hotels: later** — deferred to Phase F4 after provider selection.
+7. ✅ **Duffel Payments (not Paystack) for flights** — card payments via
+   Duffel, `action-required` for 3DS → Phase 3. Still needs account
+   enablement + live token (external wait, start day 1 of the plan).
+8. Team role permission matrix — still open, non-blocking.
+9. Meeting-link provider choice, free-consultation limits — still open;
+   provider-supplied URLs remain the mechanism.
+10. Email delivery provider, VPS sizing/backup policy — deferred to Phase 6.
 
 ---
 
@@ -293,22 +300,41 @@ not started, by design.
   customer payment collection, §14 #7 decision + live token, Duffel
   webhook subscription creation, hotels (§14 #6).
 
+### 2026-12-06 (later) — owner decisions recorded; implementation plan created
+
+- Everything committed and pushed as `197c2bc` (195 tests green at commit).
+- Owner decisions: #1 multi-currency incl. NGN; #2 complete payouts;
+  #3 no auto-refund (closed, nothing to build); #4 build chat attachments;
+  #6 hotels later; #7 Duffel Payments (not Paystack) for flights.
+  Recorded in the decision register above and in the new
+  [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) (Phases A–F with
+  tasks, dependencies, acceptance criteria, and a 4-week schedule;
+  Duffel Payments enablement is the day-1 external critical path).
+  No code changed in this session beyond docs. Next build step: Phase 1.
+  Plan later restructured (owner request) from lettered phases/weeks into
+  numbered Phases 1–7 with numbered tasks.
+
 ## Next steps for the following agent (in order)
 
-1. `git status` — review and **commit the WIP tree** (see warning above);
-   run the full test suite + `npm run build` first.
-2. **Phase 3 flights (owner-prioritised 2026-12-06; steps 1–6 done):**
-   remaining before live money moves — customer payment collection +
-   §14 #7 balance-vs-Duffel-Payments decision + live token; create the
-   Duffel webhook subscription once a public URL exists (and set
-   `DUFFEL_WEBHOOK_SECRET`); verify cancelled-order sync mapping against a
-   live cancelled test order. Hotels wait for §14 #6. Search page now caps
-   at 50 offers (sorting/filtering still a refinement).
-3. Decide §14 #1 (market/currency) with the owner → switch currency defaults
-   → validate live Paystack checkout end-to-end.
-4. Finish the remaining Phase 1 🟡s above (1.10 dashboard aggregation,
-   appointment reminders, fix the 8 pre-existing PHPStan errors; optionally
-   split the admin categories/templates nav pages).
-5. Phase 2 leftovers that are unblocked: case reports/exports.
-6. Blocked items stay blocked until their §14 decision: payouts (#2),
-   attachments (#4), paid-cancel refunds (#3).
+Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
+plan of record (owner decisions of 2026-12-06 recorded there and above):
+
+1. **Owner, day 1 (external):** submit Duffel Payments enablement request
+   (Phase 3 critical path) while dev proceeds.
+2. **Phase 1 — multi-currency** (NGN default; config list; remove GBP
+   hardcodes; currency selects in provider forms; tests).
+3. **Phase 2 — payouts completion** (earnings-per-currency service, admin
+   payout UI over `payout_records`, provider balance/history read-only).
+4. **Phase 3 — Duffel Payments flights** (research spike -> card payment in
+   adapter+Fake -> booking rework with `action-required` for 3DS).
+5. **Phase 4 — chat/milestone attachments** (private storage, policies,
+   upload/download UI, audited admin access).
+6. **Phase 5 — polish bundle** (case exports, appointment reminders,
+   dashboard aggregation, PHPStan 8, admin nav split, dead-mock cleanup,
+   search sort/filters) — parallel-safe.
+7. **Phase 6 — live gates + ops** (live Paystack/Duffel tokens, webhook
+   subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
+   then hotels (Phase 7) whenever §14 #6 lands.
+
+Committed baseline: `197c2bc` pushed 2026-12-06 (195 tests). Run the suite
++ `npm run build` before new work.
