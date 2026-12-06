@@ -35,25 +35,25 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 6. **Phase 6 — Live gates & production ops**. Depends on Phases 1–4 for the token/webhook items.
 7. **Phase 7 — Hotels** (§14 #6, later). Depends on provider selection.
 
-## Phase 1 — Multi-currency foundation (S–M) · depends: #1 ✅
+## Phase 1 — Multi-currency foundation (S–M) · depends: #1 ✅ — **done 2026-12-06**
 
-- [ ] 1.1 `config/payments.php`: `default_currency` (env
+- [x] 1.1 `config/payments.php`: `default_currency` (env
       `PAYMENT_DEFAULT_CURRENCY`, default `NGN`) and `currencies` supported
       list (NGN, USD, GBP, EUR, ZAR, KES, GHS). `.env.example` updated.
-- [ ] 1.2 Replace hardcoded `'GBP'`/defaults in backend: `PaymentService`
+- [x] 1.2 Replace hardcoded `'GBP'`/defaults in backend: `PaymentService`
       default currency, provider consultation-type + listing creation
       (accept `currency` input), presenter fallbacks, purchase/appointment
       flows. Search targets: `?? 'GBP'` (≈10 sites) — gateways themselves
       already pass currency through (verified).
-- [ ] 1.3 Provider forms gain a currency select (server-supplied supported
+- [x] 1.3 Provider forms gain a currency select (server-supplied supported
       list) on service + consultation-type creation; prices display via the
       existing currency-aware `formatMoney`.
-- [ ] 1.4 Frontend audit: replace `'GBP'` fallbacks with the record's currency
+- [x] 1.4 Frontend audit: replace `'GBP'` fallbacks with the record's currency
       (≈34 occurrences, mostly fallbacks/mock-adjacent; labelled sample data
       may keep GBP).
-- [ ] 1.5 Seeder: leave demo GBP data as-is (per-row currency already
+- [x] 1.5 Seeder (optional): leave demo GBP data as-is (per-row currency already
       supported) unless owner wants NGN demo listings — optional.
-- [ ] 1.6 Tests: NGN consultation checkout sends `currency: NGN` to Paystack
+- [x] 1.6 Tests: NGN consultation checkout sends `currency: NGN` to Paystack
       (Http::fake); creating a listing/consultation with USD persists it;
       unsupported currency rejected; GBP regression covered.
 - **Acceptance:** no non-seeder/non-mock `'GBP'` default remains;

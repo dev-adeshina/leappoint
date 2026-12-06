@@ -314,6 +314,30 @@ not started, by design.
   Plan later restructured (owner request) from lettered phases/weeks into
   numbered Phases 1–7 with numbered tasks.
 
+### 2026-12-06 (later) — Implementation Phase 1 built (multi-currency)
+
+- `config/payments.php`: `default_currency` (env `PAYMENT_DEFAULT_CURRENCY`,
+  default **NGN**) + `currencies` [NGN, USD, GBP, EUR, ZAR, KES, GHS];
+  `App\Support\Currencies` helper (supported/default/normalize/rule).
+- All backend GBP defaults replaced (PaymentService now
+  `?string $currency = null` → config default; presenter/purchase/
+  appointment/flight fallbacks → `Currencies::defaultCode()`). Provider
+  listing create+edit, consultation-type creation, and quote creation
+  accept a validated supported currency (upper-case normalised) with
+  currency selects in all three forms (server-supplied list).
+- Commission totals are now grouped per currency (controller + page;
+  mixed-currency sums eliminated). Existing GBP rows/data untouched;
+  factories/seeder/mock sample data keep GBP as fixtures/labelled samples.
+- Tests: `MultiCurrencyTest` (9 new; suite 204 passed) — NGN default,
+  Paystack payload currency, USD listing, EUR consultation, quote NGN +
+  unsupported rejection, per-currency commission totals. Also fixed a
+  latent 500 in quote sending when a provider has no profile.
+- PHPStan clean on touched backend (one pre-existing PaymentService:178
+  `identical.alwaysTrue` error is untouched WIP debt, tracked under
+  Phase 5.4 alongside the presenter errors). Types/build/pint clean.
+- Next: Phase 2 (payouts). Owner action still pending in parallel:
+  Duffel Payments enablement request (Phase 3 prerequisite).
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -336,5 +360,6 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
    then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `197c2bc` pushed 2026-12-06 (195 tests). Run the suite
+Committed baseline: `10d31e3` pushed 2026-12-06 (plan docs); Phase 1
+(multi-currency) built on top, uncommitted, 204 tests. Run the suite
 + `npm run build` before new work.

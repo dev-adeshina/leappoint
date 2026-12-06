@@ -17,6 +17,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Currencies
+    |--------------------------------------------------------------------------
+    |
+    | Multi-currency: every listing, consultation, quote and payment
+    | stores its own currency. New records default to
+    | PAYMENT_DEFAULT_CURRENCY (NGN) when the provider does not choose
+    | one. The supported list is the intersection we accept at
+    | validation time for gateway-backed payments.
+    |
+    */
+
+    'default_currency' => env('PAYMENT_DEFAULT_CURRENCY', 'NGN'),
+
+    'currencies' => ['NGN', 'USD', 'GBP', 'EUR', 'ZAR', 'KES', 'GHS'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Commission rate
     |--------------------------------------------------------------------------
     |

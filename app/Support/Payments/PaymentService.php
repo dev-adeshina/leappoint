@@ -12,6 +12,7 @@ use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Notifications\PaymentStatusChanged;
 use App\Support\AuditLogger;
+use App\Support\Currencies;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -36,7 +37,7 @@ class PaymentService
      * Create a pending payment against a payable model (order/appointment/…)
      * using the currently configured gateway.
      */
-    public function createPayment(User $user, Model $payable, float|string $amount, string $currency = 'GBP'): Payment
+    public function createPayment(User $user, Model $payable, float|string $amount, ?string $currency = null): Payment
     {
         $gateway = $this->gateways->getDefaultDriver();
 
@@ -47,7 +48,7 @@ class PaymentService
             'payable_type' => $payable->getMorphClass(),
             'payable_id' => $payable->getKey(),
             'amount' => $amount,
-            'currency' => strtoupper($currency),
+            'currency' => Currencies::normalize($currency),
             'status' => Payment::STATUS_PENDING,
         ]);
 

@@ -46,11 +46,15 @@ export default function ProviderAppointments({
     consultationTypes,
     availability,
     providerAccounts,
+    currencies = ['NGN', 'USD', 'GBP', 'EUR', 'ZAR', 'KES', 'GHS'],
+    defaultCurrency = 'NGN',
 }: {
     appointments: Appointment[];
     consultationTypes: ConsultationType[];
     availability: AvailabilityRule[];
     providerAccounts: { id: string; name: string }[];
+    currencies?: string[];
+    defaultCurrency?: string;
 }) {
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [ruleToDelete, setRuleToDelete] = useState<AvailabilityRule | null>(
@@ -410,10 +414,10 @@ export default function ProviderAppointments({
                                                     </select>
                                                 </div>
                                             </div>
-                                            <div className="grid gap-4 sm:grid-cols-3">
+                                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="consult-price">
-                                                        Price (GBP)
+                                                        Price
                                                     </Label>
                                                     <Input
                                                         id="consult-price"
@@ -433,6 +437,44 @@ export default function ProviderAppointments({
                                                             className="text-sm text-red-600 dark:text-red-400"
                                                         >
                                                             {errors.price}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="consult-currency">
+                                                        Currency
+                                                    </Label>
+                                                    <select
+                                                        id="consult-currency"
+                                                        name="currency"
+                                                        defaultValue={
+                                                            defaultCurrency
+                                                        }
+                                                        className={
+                                                            selectClasses
+                                                        }
+                                                    >
+                                                        {currencies.map(
+                                                            (currency) => (
+                                                                <option
+                                                                    key={
+                                                                        currency
+                                                                    }
+                                                                    value={
+                                                                        currency
+                                                                    }
+                                                                >
+                                                                    {currency}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    {errors.currency ? (
+                                                        <p
+                                                            role="alert"
+                                                            className="text-sm font-medium text-red-600"
+                                                        >
+                                                            {errors.currency}
                                                         </p>
                                                     ) : null}
                                                 </div>

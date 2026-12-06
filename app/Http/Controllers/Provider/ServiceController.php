@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProviderAccount;
 use App\Models\ServiceCategory;
 use App\Models\ServiceListing;
+use App\Support\Currencies;
 use App\Support\MarketplacePresenter;
 use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
@@ -54,6 +55,8 @@ class ServiceController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name'])
                 ->all(),
+            'currencies' => Currencies::supported(),
+            'defaultCurrency' => Currencies::defaultCode(),
             'providerAccounts' => ProviderAccount::query()
                 ->with('profile')
                 ->whereIn('id', $accountIds)
@@ -97,6 +100,8 @@ class ServiceController extends Controller
 
     public function storeListing(Request $request): RedirectResponse
     {
+        $this->normaliseCurrency($request);
+
         $validated = $request->validate([
             'providerAccountId' => ['required', Rule::in(ProviderAccountResolver::approvedAccountIdsFor($request->user()))],
             'name' => ['required', 'string', 'max:255'],
@@ -107,6 +112,7 @@ class ServiceController extends Controller
                 ServiceListing::PRICING_BOTH,
             ])],
             'price' => ['nullable', 'numeric', 'min:0'],
+            'currency' => ['nullable', Currencies::rule()],
             'estimatedDuration' => ['nullable', 'string', 'max:255'],
             'shortDescription' => ['nullable', 'string', 'max:2000'],
             'destinations' => ['nullable', 'string', 'max:1000'],
@@ -127,7 +133,7 @@ class ServiceController extends Controller
             'languages' => $this->splitList($validated['languages'] ?? null),
             'pricing_method' => $validated['pricingMethod'],
             'price' => $validated['pricingMethod'] === ServiceListing::PRICING_QUOTE ? null : ($validated['price'] ?? null),
-            'currency' => 'GBP',
+            'currency' => Currencies::normalize($validated['currency'] ?? null),
             'estimated_duration' => $validated['estimatedDuration'] ?? null,
             'terms' => $validated['terms'] ?? null,
             'status' => ServiceListing::STATUS_PUBLISHED,
@@ -139,6 +145,7 @@ class ServiceController extends Controller
     public function updateListing(Request $request, ServiceListing $listing): RedirectResponse
     {
         $this->authorize('update', $listing);
+        $this->normaliseCurrency($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -149,6 +156,7 @@ class ServiceController extends Controller
                 ServiceListing::PRICING_BOTH,
             ])],
             'price' => ['nullable', 'numeric', 'min:0'],
+            'currency' => ['nullable', Currencies::rule()],
             'estimatedDuration' => ['nullable', 'string', 'max:255'],
             'shortDescription' => ['nullable', 'string', 'max:2000'],
             'destinations' => ['nullable', 'string', 'max:1000'],
@@ -165,11 +173,19 @@ class ServiceController extends Controller
             'languages' => $this->splitList($validated['languages'] ?? null),
             'pricing_method' => $validated['pricingMethod'],
             'price' => $validated['pricingMethod'] === ServiceListing::PRICING_QUOTE ? null : ($validated['price'] ?? null),
+            'currency' => Currencies::normalize($validated['currency'] ?? $listing->currency),
             'estimated_duration' => $validated['estimatedDuration'] ?? null,
             'terms' => $validated['terms'] ?? null,
         ]);
 
         return back();
+    }
+
+    private function normaliseCurrency(Request $request): void
+    {
+        if ($request->filled('currency')) {
+            $request->merge(['currency' => strtoupper((string) $request->input('currency'))]);
+        }
     }
 
     /**

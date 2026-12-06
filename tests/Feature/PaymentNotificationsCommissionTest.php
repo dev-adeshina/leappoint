@@ -62,7 +62,8 @@ test('admins can see commission records', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/commissions')
             ->has('commissions', 1)
-            ->where('totals.recorded', 85),
+            ->where('totals.0.currency', 'GBP')
+            ->where('totals.0.recorded', 85),
         );
 });
 

@@ -6,6 +6,7 @@ use App\Models\FlightBooking;
 use App\Models\ProviderAccount;
 use App\Models\ProviderClient;
 use App\Models\User;
+use App\Support\Currencies;
 use App\Support\Flights\Exceptions\FlightGatewayException;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -242,7 +243,7 @@ class FlightBookingService
                 'passengers' => $passengers,
                 'payments' => [[
                     'type' => (string) config('duffel.payment_type', 'balance'),
-                    'currency' => $offer['total_currency'] ?? 'GBP',
+                    'currency' => $offer['total_currency'] ?? Currencies::defaultCode(),
                     'amount' => (string) ($offer['total_amount'] ?? '0.00'),
                 ]],
             ]);

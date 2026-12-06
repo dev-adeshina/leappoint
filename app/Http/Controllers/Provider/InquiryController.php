@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Provider;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
+use App\Models\ProviderProfile;
 use App\Models\Quote;
 use App\Notifications\QuoteSent;
 use App\Support\AuditLogger;
+use App\Support\Currencies;
 use App\Support\MarketplacePresenter;
 use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
@@ -59,6 +61,8 @@ class InquiryController extends Controller
         $inquiry->load(['customer', 'providerAccount.profile', 'serviceListing', 'quotes']);
 
         return Inertia::render('provider/inquiry-detail', [
+            'currencies' => Currencies::supported(),
+            'defaultCurrency' => Currencies::defaultCode(),
             'inquiry' => MarketplacePresenter::inquiry($inquiry),
             'quote' => $inquiry->quotes->last() !== null
                 ? MarketplacePresenter::quote($inquiry->quotes->last())
@@ -73,9 +77,11 @@ class InquiryController extends Controller
     {
         $this->authorize('create', [Quote::class, $inquiry]);
 
+        $request->merge(['currency' => strtoupper((string) $request->input('currency'))]);
+
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'currency' => ['required', 'string', 'size:3'],
+            'currency' => ['required', 'string', Currencies::rule()],
             'terms' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
 
@@ -90,9 +96,13 @@ class InquiryController extends Controller
 
         $inquiry->update(['status' => Inquiry::STATUS_QUOTE_SENT]);
 
+        $providerName = ProviderProfile::query()
+            ->where('provider_account_id', $inquiry->provider_account_id)
+            ->value('name');
+
         Notification::send($inquiry->customer, new QuoteSent(
             'You received a quote',
-            $inquiry->providerAccount->profile->name.' quoted '.Str::limit($validated['terms'], 80),
+            (is_string($providerName) && $providerName !== '' ? $providerName : 'Your provider').' quoted '.Str::limit($validated['terms'], 80),
             '/customer/inquiries/'.$inquiry->id,
         ));
 

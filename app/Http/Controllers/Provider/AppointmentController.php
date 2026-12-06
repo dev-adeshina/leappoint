@@ -9,6 +9,7 @@ use App\Models\ConsultationType;
 use App\Models\ProviderAccount;
 use App\Notifications\AppointmentBooked;
 use App\Support\ConsultationSlotValidator;
+use App\Support\Currencies;
 use App\Support\MarketplacePresenter;
 use App\Support\PaginationPresenter;
 use Carbon\CarbonImmutable;
@@ -73,6 +74,8 @@ class AppointmentController extends Controller
                 ->map(fn (ConsultationAvailability $rule) => MarketplacePresenter::availability($rule))
                 ->all(),
             'providerAccounts' => $providerAccounts,
+            'currencies' => Currencies::supported(),
+            'defaultCurrency' => Currencies::defaultCode(),
         ]);
     }
 
@@ -337,6 +340,10 @@ class AppointmentController extends Controller
      */
     public function storeType(Request $request): RedirectResponse
     {
+        if ($request->filled('currency')) {
+            $request->merge(['currency' => strtoupper((string) $request->input('currency'))]);
+        }
+
         $validated = $request->validate([
             'providerAccountId' => ['required', Rule::in($this->accountIdsFor($request))],
             'title' => ['required', 'string', 'max:255'],
@@ -350,6 +357,7 @@ class AppointmentController extends Controller
             'timezone' => ['nullable', 'string', 'max:64'],
             'isFree' => ['nullable', 'boolean'],
             'price' => ['nullable', 'numeric', 'min:0'],
+            'currency' => ['nullable', Currencies::rule()],
         ]);
 
         $isFree = (bool) ($validated['isFree'] ?? false);
@@ -371,7 +379,7 @@ class AppointmentController extends Controller
             'is_free' => $isFree,
             'duration_minutes' => $validated['duration'],
             'price' => $isFree ? null : $validated['price'],
-            'currency' => 'GBP',
+            'currency' => Currencies::normalize($validated['currency'] ?? null),
             'format' => $validated['format'],
             'timezone' => $validated['timezone'] ?? 'Europe/London',
             'lead_time_minutes' => 60,

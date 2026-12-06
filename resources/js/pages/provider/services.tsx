@@ -30,6 +30,7 @@ interface ListingForm {
     categoryId: string;
     pricingMethod: ServiceListing['pricingMethod'];
     price: string;
+    currency: string;
     estimatedDuration: string;
     shortDescription: string;
     destinations: string;
@@ -50,9 +51,13 @@ export default function ProviderServices({
     listings,
     categories,
     providerAccounts,
+    currencies = ['NGN', 'USD', 'GBP', 'EUR', 'ZAR', 'KES', 'GHS'],
+    defaultCurrency = 'NGN',
 }: {
     provider: Provider;
     listings: ServiceListing[];
+    currencies?: string[];
+    defaultCurrency?: string;
     categories: { id: number; name: string }[];
     providerAccounts: { id: string; name: string }[];
 }) {
@@ -69,6 +74,7 @@ export default function ProviderServices({
         categoryId: categories[0] ? String(categories[0].id) : '',
         pricingMethod: 'fixed',
         price: '',
+        currency: defaultCurrency,
         estimatedDuration: '',
         shortDescription: '',
         destinations: '',
@@ -107,6 +113,7 @@ export default function ProviderServices({
                   : '',
             pricingMethod: listing.pricingMethod,
             price: listing.price !== null ? String(listing.price) : '',
+            currency: listing.currency,
             estimatedDuration: listing.estimatedDuration,
             shortDescription: listing.shortDescription,
             destinations: listing.destinations.join(', '),
@@ -454,7 +461,7 @@ export default function ProviderServices({
                                             </div>
                                         </div>
 
-                                        <div className="grid gap-4 sm:grid-cols-3">
+                                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                             <div className="grid gap-2">
                                                 <Label htmlFor="listing-pricing">
                                                     Pricing method
@@ -484,7 +491,7 @@ export default function ProviderServices({
                                             </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="listing-price">
-                                                    Price (GBP)
+                                                    Price ({form.currency})
                                                 </Label>
                                                 <Input
                                                     id="listing-price"
@@ -520,6 +527,46 @@ export default function ProviderServices({
                                                         className="text-sm text-red-600 dark:text-red-400"
                                                     >
                                                         {errors.price}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="listing-currency">
+                                                    Currency
+                                                </Label>
+                                                <select
+                                                    id="listing-currency"
+                                                    name="currency"
+                                                    value={form.currency}
+                                                    onChange={(event) =>
+                                                        updateField(
+                                                            'currency',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        form.pricingMethod ===
+                                                        'quote'
+                                                    }
+                                                    className={selectClasses}
+                                                >
+                                                    {currencies.map(
+                                                        (currency) => (
+                                                            <option
+                                                                key={currency}
+                                                                value={currency}
+                                                            >
+                                                                {currency}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                {errors.currency ? (
+                                                    <p
+                                                        role="alert"
+                                                        className="text-sm text-red-600 dark:text-red-400"
+                                                    >
+                                                        {errors.currency}
                                                     </p>
                                                 ) : null}
                                             </div>

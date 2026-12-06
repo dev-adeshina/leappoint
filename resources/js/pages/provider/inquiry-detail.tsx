@@ -23,9 +23,13 @@ const textareaClasses =
 export default function ProviderInquiryDetail({
     inquiry,
     quote,
+    currencies = ['NGN', 'USD', 'GBP', 'EUR', 'ZAR', 'KES', 'GHS'],
+    defaultCurrency = 'NGN',
 }: {
     inquiry: Inquiry;
     quote: Quote | null;
+    currencies?: string[];
+    defaultCurrency?: string;
 }) {
     return (
         <>
@@ -200,17 +204,26 @@ export default function ProviderInquiryDetail({
                                                             id="quote-currency"
                                                             name="currency"
                                                             className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                                                            defaultValue="GBP"
+                                                            defaultValue={
+                                                                defaultCurrency
+                                                            }
                                                         >
-                                                            <option value="GBP">
-                                                                GBP
-                                                            </option>
-                                                            <option value="USD">
-                                                                USD
-                                                            </option>
-                                                            <option value="EUR">
-                                                                EUR
-                                                            </option>
+                                                            {currencies.map(
+                                                                (currency) => (
+                                                                    <option
+                                                                        key={
+                                                                            currency
+                                                                        }
+                                                                        value={
+                                                                            currency
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            currency
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
                                                         </select>
                                                     </div>
                                                 </div>

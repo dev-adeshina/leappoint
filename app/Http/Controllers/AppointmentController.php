@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\ConsultationType;
 use App\Notifications\AppointmentBooked;
 use App\Support\ConsultationSlotValidator;
+use App\Support\Currencies;
 use App\Support\MarketplacePresenter;
 use App\Support\PaginationPresenter;
 use App\Support\Payments\PaymentService;
@@ -137,7 +138,7 @@ class AppointmentController extends Controller
                 $request->user(),
                 $appointment,
                 (float) $consultation->price,
-                $consultation->currency ?? 'GBP',
+                $consultation->currency ?? Currencies::defaultCode(),
             );
 
             try {

@@ -3,7 +3,7 @@
  *
  * Shapes mirror the SDD proposed schema (docs/SDD/travel-sdd.md §5) so
  * mock records can be swapped for server props without page rewrites.
- * Placeholder currency is GBP until the launch market is decided (PRD §12).
+ * Currencies are per-record (multi-currency; NGN default via payments config).
  */
 
 export type ProviderType = 'consultant' | 'travel_agent' | 'tourism_agency';

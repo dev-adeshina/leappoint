@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateServiceOrder;
 use App\Models\ServiceListing;
+use App\Support\Currencies;
 use App\Support\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class PurchaseController extends Controller
             provider: $service->providerAccount,
             listing: $service,
             amount: $service->price,
-            currency: $service->currency ?? 'GBP',
+            currency: $service->currency ?? Currencies::defaultCode(),
             note: 'Direct purchase from listing.',
         ));
 
@@ -44,7 +45,7 @@ class PurchaseController extends Controller
             $request->user(),
             $order,
             $service->price,
-            $service->currency ?? 'GBP',
+            $service->currency ?? Currencies::defaultCode(),
         );
 
         try {

@@ -31,14 +31,13 @@ export default function AdminCommissions({
 }: {
     commissions: CommissionRow[];
     filters: { status: string };
-    totals: { recorded: number; reversed: number };
+    totals: { currency: string; recorded: number; reversed: number }[];
 }) {
     const visit = (status: string) => {
-        router.get(
-            '/admin/commissions',
-            status ? { status } : {},
-            { preserveState: true, replace: true },
-        );
+        router.get('/admin/commissions', status ? { status } : {}, {
+            preserveState: true,
+            replace: true,
+        });
     };
 
     return (
@@ -50,28 +49,32 @@ export default function AdminCommissions({
                     description="Platform commission recorded from verified payments. A full refund reverses the associated commission."
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <Card className="py-0">
-                        <CardContent className="px-5 py-4">
-                            <p className="text-sm text-muted-foreground">
-                                Recorded commission
-                            </p>
-                            <p className="text-2xl font-semibold">
-                                {formatMoney(totals.recorded, 'GBP')}
-                            </p>
-                        </CardContent>
-                    </Card>
-                    <Card className="py-0">
-                        <CardContent className="px-5 py-4">
-                            <p className="text-sm text-muted-foreground">
-                                Reversed commission
-                            </p>
-                            <p className="text-2xl font-semibold">
-                                {formatMoney(totals.reversed, 'GBP')}
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
+                {totals.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {totals.map((total) => (
+                            <Card key={total.currency} className="py-0">
+                                <CardContent className="flex flex-col gap-1 px-5 py-4">
+                                    <p className="text-sm text-muted-foreground">
+                                        Recorded commission ({total.currency})
+                                    </p>
+                                    <p className="text-2xl font-semibold">
+                                        {formatMoney(
+                                            total.recorded,
+                                            total.currency,
+                                        )}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Reversed:{' '}
+                                        {formatMoney(
+                                            total.reversed,
+                                            total.currency,
+                                        )}
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                ) : null}
 
                 <div className="flex flex-wrap gap-2">
                     {statuses.map((status) => (

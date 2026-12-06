@@ -64,7 +64,7 @@ class MarketplacePresenter
             'languages' => $listing->languages ?? [],
             'pricingMethod' => $listing->pricing_method,
             'price' => $listing->price !== null ? (float) $listing->price : null,
-            'currency' => $listing->currency ?? 'GBP',
+            'currency' => $listing->currency ?? Currencies::defaultCode(),
             'estimatedDuration' => $listing->estimated_duration ?? '',
             'prerequisites' => $listing->prerequisites ?? [],
             'terms' => $listing->terms ?? '',
@@ -109,7 +109,7 @@ class MarketplacePresenter
             'isFree' => (bool) $consultation->is_free,
             'durationMinutes' => $consultation->duration_minutes,
             'price' => $consultation->price !== null ? (float) $consultation->price : null,
-            'currency' => $consultation->currency ?? 'GBP',
+            'currency' => $consultation->currency ?? Currencies::defaultCode(),
             'format' => $consultation->format,
             'timezone' => $consultation->timezone,
         ];
@@ -263,7 +263,7 @@ class MarketplacePresenter
             'serviceName' => $order->serviceListing->name,
             'status' => $order->status,
             'amount' => $order->amount !== null ? (float) $order->amount : null,
-            'currency' => $order->currency ?? 'GBP',
+            'currency' => $order->currency ?? Currencies::defaultCode(),
             'createdAt' => $order->created_at?->format('j M Y') ?? '',
             'milestones' => $milestones,
         ];
