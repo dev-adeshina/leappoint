@@ -176,14 +176,20 @@ not started, by design.
 4. ✅ **Build chat attachments** with defaults (private disk, ≤10MB,
    allow-listed types, context policies, audited admin downloads) → Phase 4.
 5. Provider verification checks (public profile wording) — still open, non-blocking.
-6. ✅ **Hotels: later** — deferred to Phase F4 after provider selection.
+6. ✅ **Hotels: later** — design ready in `HOTELS-DESIGN.md` (recommends
+   Duffel Stays, verified API flow); build awaits the owner's provider
+   confirmation + Stays access request.
 7. ✅ **Duffel Payments (not Paystack) for flights** — card payments via
    Duffel, `action-required` for 3DS → Phase 3. Still needs account
    enablement + live token (external wait, start day 1 of the plan).
 8. Team role permission matrix — still open, non-blocking.
 9. Meeting-link provider choice, free-consultation limits — still open;
    provider-supplied URLs remain the mechanism.
-10. Email delivery provider, VPS sizing/backup policy — deferred to Phase 6.
+10. Email: **Resend wired 2026-12-06** (key present in `.env`, test send
+   accepted via `delivered@resend.dev`; production needs a verified
+   sending domain in `MAIL_FROM_ADDRESS`). Error reporting: Sentry package
+   wired, inactive until owner sets `SENTRY_LARAVEL_DSN`. VPS/backups in
+   DEPLOYMENT.md runbook.
 
 ---
 
@@ -450,6 +456,24 @@ not started, by design.
   Paystack live smoke test, server/DNS/TLS setup, mail + error-reporting
   provider choices (#10).
 
+### 2026-12-06 (later) — Resend mail + Sentry wired; hotel design ready
+
+- Owner added `RESEND_API_KEY` to `.env` (no Sentry DSN was present).
+  Installed `resend/resend-laravel` + `sentry/sentry-laravel`; published
+  `config/resend.php` + `config/sentry.php`; local `.env` now
+  `MAIL_MAILER=resend`. Live smoke: test send to `delivered@resend.dev`
+  accepted. Tests: `ResendMailTest` (transport resolves; Sentry config
+  env-driven) — suite 241 passed. **Owner remaining:** verify a sending
+  domain in Resend and set `MAIL_FROM_ADDRESS` to it (placeholder
+  `hello@example.com` will be rejected); add `SENTRY_LARAVEL_DSN` to
+  activate error reporting (`php artisan sentry:test` to verify).
+- Hotel design: [`HOTELS-DESIGN.md`](./HOTELS-DESIGN.md) — Duffel Stays
+  recommended (verified flow: `POST /stays/search` by lat/lng+radius →
+  fetch-all-rates → quote → booking; same gateway/3DS patterns as
+  flights), `hotel_bookings` model sketch, curated-coordinates location
+  search for launch markets, build tasks 7.0–7.7. Awaits owner provider
+  confirmation + Stays access request in the Duffel dashboard.
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -470,6 +494,6 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    smoke test, server setup per runbook, mail/error-reporting choices.
    Then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `9ae263f` pushed 2026-12-06 (Phase 5 polish);
-Phase 6 prep built on top, uncommitted, 239 tests. Run the suite
-+ `npm run build` before new work.
+Committed baseline: `4414867` pushed 2026-12-06 (Phase 6 prep);
+Resend/Sentry wiring + hotel design built on top, uncommitted,
+241 tests. Run the suite + `npm run build` before new work.

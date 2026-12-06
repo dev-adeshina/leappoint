@@ -20,7 +20,7 @@ files, tracker updated in the same session, commit only on the owner's go.
 | 7 | **Duffel Payments for flights — not Paystack** | Flight orders pay via Duffel card payments (`type: card`), collected through Duffel's hosted/JS payment capture (no raw PAN on our servers), with `action-required` reused for 3-D Secure. Paystack stays for consultations/services/orders only. Needs Duffel Payments enabled on the account + a live token before live charging. |
 | 8 | Team role permission matrix | Still open; current owner/member model stays. Non-blocking. |
 | 9 | Meeting-link provider / free limits | Still open; provider-supplied http(s) meeting URLs (already built) stay the mechanism. Non-blocking. |
-| 10 | Email provider / VPS / backups | Deferred to Phase 6 (ops). Dev keeps log/array mail. |
+| 10 | Email provider / VPS / backups | **Mail: Resend (wired 2026-12-06)** — verify sending domain + set `MAIL_FROM_ADDRESS`. Error reporting: Sentry package wired, needs `SENTRY_LARAVEL_DSN` from owner. VPS/backups in Phase 6 runbook. |
 
 ## Phase order
 
@@ -166,7 +166,11 @@ mail/error-reporting provider choice).
 
 ## Phase 7 — Hotels (later) · depends: #6 provider selection
 
-- [ ] 7.1 Select the hotel provider (owner decision #6).
+Design complete 2026-12-06: see [`HOTELS-DESIGN.md`](./HOTELS-DESIGN.md)
+(recommends Duffel Stays; tasks 7.0–7.7 there supersede 7.2–7.4 below
+once the owner approves the provider).
+
+- [ ] 7.1 Select the hotel provider (owner decision #6) — Duffel Stays recommended in HOTELS-DESIGN.md.
 - [ ] 7.2 `hotel_bookings` model/migration mirroring `flight_bookings`
       (dual internal/external references, same status set).
 - [ ] 7.3 Hotel search adapter behind the same gateway pattern, wired into

@@ -1,7 +1,7 @@
 # Deployment runbook (Phase 6)
 
 Production go-live for Leappoint. Owner-gated items (live payment keys,
-Duffel card approval, mail provider choice — §14 #10) are marked
+Duffel card approval — §14 #10) are marked
 **[OWNER]**; everything else is dev/ops work.
 
 ## 1. Server prerequisites
@@ -41,7 +41,8 @@ Web root: `public/`. Database/session/cache/queue all default to the
 | `BROADCAST_CONNECTION` | `reverb` |
 | `REVERB_*` | App id/key/secret/host/port from `php artisan reverb:start` requirements; host = public domain |
 | `FILESYSTEM_DISK` | `local` (attachments live on the private disk — see §6 backups) |
-| `MAIL_*` | **[OWNER #10]** production mail provider (SMTP/API). Until chosen, mail stays `log` — notifications' email channel will not deliver. `MAIL_FROM_ADDRESS` must be a verified sender. |
+| `MAIL_MAILER` / `RESEND_API_KEY` | `resend` + Resend API key (wired 2026-12-06; test send verified). `MAIL_FROM_ADDRESS` **must be on a Resend-verified domain** — the placeholder `hello@example.com` will be rejected by Resend until a real domain is verified and set here. |
+| `SENTRY_LARAVEL_DSN` | **[OWNER]** Sentry DSN activates error reporting (package wired, inactive until set). |
 | `PAYMENT_GATEWAY` | `paystack` (consultations/services) — never for flights |
 | `PAYSTACK_PUBLIC_KEY` / `PAYSTACK_SECRET_KEY` | **[OWNER]** live keys |
 | `PAYMENT_DEFAULT_CURRENCY` | `NGN` |
@@ -131,8 +132,8 @@ supervisorctl restart leappoint-queue leappoint-reverb
 - Uptime check on `/up`
 - Duffel/Paystack dashboard webhook-delivery status after any deploy
   touching `/webhooks/*`
-- **[OWNER #10]** error-reporting provider (e.g. Sentry) — not yet wired;
-  add DSN + `SENTRY_LARAVEL_DSN` when chosen.
+- Sentry: set `SENTRY_LARAVEL_DSN` (package wired 2026-12-06, inactive
+  without it); verify with `php artisan sentry:test` after setting.
 
 ## 9. Known deferred items
 
