@@ -338,6 +338,24 @@ not started, by design.
 - Next: Phase 2 (payouts). Owner action still pending in parallel:
   Duffel Payments enablement request (Phase 3 prerequisite).
 
+### 2026-12-06 (later) — Implementation Phase 2 built (payouts)
+
+- `PayoutService`: per-provider/per-currency balances (succeeded payments
+  − recorded commission − paid payouts − pending reservations; refunded
+  payments/reversed commissions excluded), `createPayout` inside a
+  transaction with the provider row locked (over-payout rejected),
+  `markPaid` (reference + paid_at) / `markFailed` lifecycle.
+- Admin `/admin/payouts`: balances table, create-payout form, history with
+  mark-paid (bank reference) / mark-failed actions; `PayoutPolicy`
+  (admin-only) + audit logging; nav entry added. Provider `/provider/payouts`:
+  read-only balance cards + history (own accounts only); nav entry added.
+- Tests: `PayoutTest` (8 new; suite 212 passed) — earnings math, refund
+  exclusion, per-currency isolation, pending reservation/release,
+  settle-once, over-payout rejection, admin-only mutations, provider scoping.
+  PHPStan clean on new backend (presenter keeps only its 6 pre-existing errors).
+- Next: Phase 3 (Duffel Payments) — research task 3.0 first; owner action
+  (Duffel Payments enablement + live token path) still pending in parallel.
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -345,10 +363,8 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
 
 1. **Owner, day 1 (external):** submit Duffel Payments enablement request
    (Phase 3 critical path) while dev proceeds.
-2. **Phase 1 — multi-currency** (NGN default; config list; remove GBP
-   hardcodes; currency selects in provider forms; tests).
-3. **Phase 2 — payouts completion** (earnings-per-currency service, admin
-   payout UI over `payout_records`, provider balance/history read-only).
+2. ✅ **Phase 1 — multi-currency** (done 2026-12-06, committed `0e93de8`).
+3. ✅ **Phase 2 — payouts completion** (built 2026-12-06, uncommitted).
 4. **Phase 3 — Duffel Payments flights** (research spike -> card payment in
    adapter+Fake -> booking rework with `action-required` for 3DS).
 5. **Phase 4 — chat/milestone attachments** (private storage, policies,
@@ -360,6 +376,6 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
    then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `10d31e3` pushed 2026-12-06 (plan docs); Phase 1
-(multi-currency) built on top, uncommitted, 204 tests. Run the suite
+Committed baseline: `0e93de8` pushed 2026-12-06 (Phase 1 multi-currency);
+Phase 2 (payouts) built on top, uncommitted, 212 tests. Run the suite
 + `npm run build` before new work.

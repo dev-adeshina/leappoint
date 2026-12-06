@@ -59,19 +59,19 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 - **Acceptance:** no non-seeder/non-mock `'GBP'` default remains;
   `PAYMENT_DEFAULT_CURRENCY` drives every default; suite green.
 
-## Phase 2 — Provider payouts completion (M) · depends: Phase 1, #2/#3 ✅
+## Phase 2 — Provider payouts completion (M) · depends: Phase 1, #2/#3 ✅ — **done 2026-12-06**
 
-- [ ] 2.1 `PayoutService` earnings math: per provider + currency,
+- [x] 2.1 `PayoutService` earnings math: per provider + currency,
       Σ succeeded payments (orders + appointments) − Σ recorded commissions
       − Σ already-paid payouts. Reversed commissions (post-refund) excluded
       automatically via existing reversal. Over-payout rejected.
-- [ ] 2.2 Admin: `/admin/payouts` — per-provider/currency available balance,
+- [x] 2.2 Admin: `/admin/payouts` — per-provider/currency available balance,
       create payout (amount ≤ available), mark paid (gateway reference +
       `paid_at`) or failed; policy + audit log (matches existing admin
       patterns; reuses `payout_records` pending/paid/failed lifecycle).
-- [ ] 2.3 Provider: `/provider/payouts` read-only balances + history
+- [x] 2.3 Provider: `/provider/payouts` read-only balances + history
       (MVP). "Request payout" button → deferred until #2 follow-up agreed.
-- [ ] 2.4 Tests: earnings math incl. commission + refund reversal; per-currency
+- [x] 2.4 Tests: earnings math incl. commission + refund reversal; per-currency
       buckets don't cross-subsidise; double-payout of same balance rejected;
       admin-only mutations; provider sees only own balances.
 - **Acceptance:** admin can pay out a provider's NGN balance against recorded

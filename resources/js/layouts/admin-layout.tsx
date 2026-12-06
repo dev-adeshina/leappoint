@@ -6,6 +6,7 @@ import {
     LayoutGrid,
     LifeBuoy,
     ListChecks,
+    Banknote,
     Percent,
     ScrollText,
     Shapes,
@@ -88,6 +89,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     title: 'Commissions',
                     href: '/admin/commissions',
                     icon: Percent,
+                    group: 'Operations',
+                },
+                {
+                    title: 'Payouts',
+                    href: '/admin/payouts',
+                    icon: Banknote,
                     group: 'Operations',
                 },
                 {

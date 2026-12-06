@@ -12,6 +12,7 @@ import {
     Settings2,
     Star,
     Users,
+    Wallet,
 } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -106,6 +107,12 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
                     title: 'Reviews',
                     href: '/provider/reviews',
                     icon: Star,
+                    group: 'Manage',
+                },
+                {
+                    title: 'Payouts',
+                    href: '/provider/payouts',
+                    icon: Wallet,
                     group: 'Manage',
                 },
                 {

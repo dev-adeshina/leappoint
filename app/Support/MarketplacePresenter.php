@@ -13,6 +13,7 @@ use App\Models\Conversation;
 use App\Models\FlightBooking;
 use App\Models\Inquiry;
 use App\Models\Payment;
+use App\Models\PayoutRecord;
 use App\Models\ProviderAccount;
 use App\Models\ProviderApplication;
 use App\Models\ProviderClient;
@@ -552,6 +553,35 @@ class MarketplacePresenter
             'failureReason' => $booking->failure_reason,
             'createdAtLabel' => $booking->created_at?->format('j M Y, H:i') ?? '',
             'confirmedAtLabel' => $booking->confirmed_at?->format('j M Y, H:i'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function payout(PayoutRecord $payout): array
+    {
+        $providerName = null;
+
+        if ($payout->providerAccount !== null) {
+            $profile = $payout->providerAccount->profile;
+
+            if ($profile !== null) {
+                $providerName = $profile->name;
+            }
+        }
+
+        return [
+            'id' => (string) $payout->id,
+            'providerAccountId' => (string) $payout->provider_account_id,
+            'providerName' => $providerName ?? 'Provider #'.$payout->provider_account_id,
+            'amount' => (float) $payout->amount,
+            'currency' => $payout->currency,
+            'status' => $payout->status,
+            'gateway' => $payout->gateway,
+            'gatewayReference' => $payout->gateway_reference,
+            'paidAtLabel' => $payout->paid_at?->format('j M Y, H:i'),
+            'createdAtLabel' => $payout->created_at?->format('j M Y, H:i') ?? '',
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Admin\ProviderApplicationController as AdminProviderApplicationController;
 use App\Http\Controllers\Admin\ProviderController as AdminProviderController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Provider\InquiryController as ProviderInquiryController
 use App\Http\Controllers\Provider\MessageController as ProviderMessageController;
 use App\Http\Controllers\Provider\NotificationController as ProviderNotificationController;
 use App\Http\Controllers\Provider\OrderController as ProviderOrderController;
+use App\Http\Controllers\Provider\PayoutController as ProviderPayoutController;
 use App\Http\Controllers\Provider\ReviewController as ProviderReviewController;
 use App\Http\Controllers\Provider\ServiceController as ProviderServiceController;
 use App\Http\Controllers\Provider\TeamController;
@@ -191,6 +193,8 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
     Route::post('/provider/inquiries/{inquiry}/quote', [ProviderInquiryController::class, 'storeQuote'])->name('provider.inquiries.quote');
 
+    Route::get('/provider/payouts', [ProviderPayoutController::class, 'index'])->name('provider.payouts.index');
+
     Route::get('/provider/orders', [ProviderOrderController::class, 'index'])->name('provider.orders.index');
 
     Route::get('/provider/orders/{order}', [ProviderOrderController::class, 'show'])->name('provider.orders.show');
@@ -314,6 +318,12 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('/admin/commissions', [AdminCommissionController::class, 'index'])->name('admin.commissions.index');
 
     Route::post('/admin/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('admin.payments.refund');
+
+    Route::get('/admin/payouts', [AdminPayoutController::class, 'index'])->name('admin.payouts.index');
+
+    Route::post('/admin/payouts', [AdminPayoutController::class, 'store'])->name('admin.payouts.store');
+
+    Route::patch('/admin/payouts/{payout}/status', [AdminPayoutController::class, 'updateStatus'])->name('admin.payouts.update-status');
 
     Route::get('/admin/support', [AdminSupportController::class, 'index'])->name('admin.support.index');
 
