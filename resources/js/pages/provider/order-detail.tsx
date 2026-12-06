@@ -10,6 +10,7 @@ import {
     RotateCcw,
     SkipForward,
 } from 'lucide-react';
+import { AttachmentList } from '@/components/marketplace/attachment-list';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -169,6 +171,56 @@ export default function ProviderOrderDetail({
                                                         }
                                                     </p>
                                                 ) : null}
+                                                <div className="mt-3">
+                                                    <AttachmentList
+                                                        attachments={
+                                                            milestone.attachments ??
+                                                            []
+                                                        }
+                                                    />
+                                                </div>
+                                                <Form
+                                                    method="post"
+                                                    action={`/provider/orders/milestones/${milestone.id}/attachments`}
+                                                    disableWhileProcessing
+                                                    className="mt-3 flex flex-wrap items-center gap-2"
+                                                >
+                                                    {({
+                                                        processing,
+                                                        errors,
+                                                    }) => (
+                                                        <>
+                                                            <Input
+                                                                type="file"
+                                                                name="attachment"
+                                                                required
+                                                                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt"
+                                                                aria-label={`Attach a file to ${milestone.name}`}
+                                                                className="h-9 w-56 text-xs"
+                                                            />
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    processing
+                                                                }
+                                                            >
+                                                                Attach file
+                                                            </Button>
+                                                            {errors.attachment ? (
+                                                                <span
+                                                                    role="alert"
+                                                                    className="w-full text-xs font-medium text-red-600"
+                                                                >
+                                                                    {
+                                                                        errors.attachment
+                                                                    }
+                                                                </span>
+                                                            ) : null}
+                                                        </>
+                                                    )}
+                                                </Form>
                                                 <div className="mt-3 flex flex-wrap gap-1.5">
                                                     {availableActions(
                                                         milestone.state,
@@ -248,7 +300,7 @@ export default function ProviderOrderDetail({
                                                     <select
                                                         id="apply-template"
                                                         name="templateId"
-                                                        className="border-input focus-visible:ring-ring h-11 w-full rounded-lg border bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px]"
+                                                        className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                                                     >
                                                         {workflowTemplates.map(
                                                             (template) => (

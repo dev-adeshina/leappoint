@@ -33,5 +33,6 @@ export interface BroadcastedMessage {
     senderId: number;
     senderName: string;
     body: string;
+    attachments: import('@/types/marketplace').AttachmentSummary[];
     createdAtLabel: string;
 }

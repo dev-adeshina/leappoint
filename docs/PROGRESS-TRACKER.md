@@ -384,6 +384,26 @@ not started, by design.
   (test cards: 4242… challenge required, 4111110116638870 no challenge,
   name "Declined" declines — Duffel Airways offers only).
 
+### 2026-12-06 (later) — Implementation Phase 4 built (secure attachments)
+
+- `attachments` table/model/factory (morph to Message|CaseMilestone,
+  private `local` disk, ≤10MB, allow-listed mimes via
+  `AttachmentService::validationRules()`), `AttachmentPolicy`
+  (message participants / order customer / provider members / admin).
+- Chat: message send accepts optional file (file-only messages allowed;
+  body column stores ''), real-time broadcast + thread presenter include
+  attachment chips, composer Paperclip picker in both workspaces;
+  conversation preview falls back to attachment name.
+- Milestones: provider upload endpoint + per-milestone attach form;
+  customers see/download chips in the progress timeline.
+- Downloads: authorised streamed route (`/attachments/{id}/download`,
+  `?inline=1` image previews); admin message-attachment downloads are
+  audit-logged. Tests: `AttachmentTest` (7 new; suite 226 passed).
+  Types/build/pint/phpstan clean on touched code (presenter back to its
+  6 pre-existing errors). Retention default: files live with their
+  message/milestone; account-deletion cleanup not yet wired (Phase 4.5
+  note in plan — follow-up when account deletion is exercised).
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the
@@ -393,10 +413,9 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    (Phase 3 critical path) while dev proceeds.
 2. ✅ **Phase 1 — multi-currency** (done 2026-12-06, committed `0e93de8`).
 3. ✅ **Phase 2 — payouts completion** (built 2026-12-06, uncommitted).
-4. ✅ **Phase 3 — Duffel Payments flights** (built 2026-12-06, uncommitted;
-   live use still gated on Duffel approval + live token — Phase 6).
-5. **Phase 4 — chat/milestone attachments** (private storage, policies,
-   upload/download UI, audited admin access).
+4. ✅ **Phase 3 — Duffel Payments flights** (built 2026-12-06, committed
+   `3c28ecf`; live use still gated on Duffel approval + live token — Phase 6).
+5. ✅ **Phase 4 — chat/milestone attachments** (built 2026-12-06, uncommitted).
 6. **Phase 5 — polish bundle** (case exports, appointment reminders,
    dashboard aggregation, PHPStan 8, admin nav split, dead-mock cleanup,
    search sort/filters) — parallel-safe.
@@ -404,6 +423,6 @@ plan of record (owner decisions of 2026-12-06 recorded there and above):
    subscription creation, queue/scheduler/Reverb/backups/HTTPS/mail),
    then hotels (Phase 7) whenever §14 #6 lands.
 
-Committed baseline: `154c18d` pushed 2026-12-06 (Phase 2 payouts);
-Phase 3 (Duffel Payments) built on top, uncommitted, 219 tests. Run the suite
+Committed baseline: `3c28ecf` pushed 2026-12-06 (Phase 3 Duffel Payments);
+Phase 4 (attachments) built on top, uncommitted, 226 tests. Run the suite
 + `npm run build` before new work.

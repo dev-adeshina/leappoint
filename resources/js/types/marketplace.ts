@@ -81,6 +81,7 @@ export interface CaseMilestone {
     /** Internal milestones/notes must never render in customer views. */
     visibility: 'customer' | 'internal';
     customerActionRequired?: string;
+    attachments?: AttachmentSummary[];
     dueEstimate?: string;
     updatedAt: string;
     updatedBy: string;
@@ -227,11 +228,22 @@ export interface ConsultationSlot {
     isAvailable: boolean;
 }
 
+export interface AttachmentSummary {
+    id: string;
+    name: string;
+    mimeType: string;
+    sizeLabel: string;
+    isImage: boolean;
+    downloadUrl: string;
+    inlineUrl: string | null;
+}
+
 export interface Message {
     id: string;
     senderName: string;
     senderRole: 'customer' | 'provider' | 'system';
     body: string;
+    attachments?: AttachmentSummary[];
     sentAtLabel: string;
 }
 

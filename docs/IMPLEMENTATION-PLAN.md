@@ -99,22 +99,22 @@ met). Sizes are relative (S/M/L), not calendar estimates.
 - **Acceptance:** test-mode flight paid by Duffel test card end-to-end;
   no card data touches our server logs/storage.
 
-## Phase 4 — Secure attachments (chat + milestones) (M–L) · depends: #4 ✅ (defaults above)
+## Phase 4 — Secure attachments (chat + milestones) (M–L) · depends: #4 ✅ (defaults above) — **done 2026-12-06**
 
-- [ ] 4.1 `attachments` table/model/factory: morph link to Message or
+- [x] 4.1 `attachments` table/model/factory: morph link to Message or
       CaseMilestone, `uploaded_by_user_id`, disk/path, mime, size, original
       name. Private disk (`local`), stored under `attachments/…`.
-- [ ] 4.2 Upload endpoints: message attachments (conversation participants
+- [x] 4.2 Upload endpoints: message attachments (conversation participants
       only) + milestone attachments (provider members of the order's
       account). Validation: ≤10 MB, allow-listed mimes
       (pdf, png, jpg, webp, doc, docx, xls, xlsx, txt).
-- [ ] 4.3 Authorized download route per context (policy-checked, streamed);
+- [x] 4.3 Authorized download route per context (policy-checked, streamed);
       admin downloads audit-logged like conversation views.
-- [ ] 4.4 UI: attachment button in the chat composer + file chips with
+- [x] 4.4 UI: attachment button in the chat composer + file chips with
       download links in bubbles; milestone panel file list + upload.
       Reuse `FlightSliceSummary`-style shared components; mobile thread
       parity in customer/provider messages pages.
-- [ ] 4.5 Tests: participant/member upload+download; outsider 403; type/size
+- [x] 4.5 Tests: participant/member upload+download; outsider 403; type/size
       rejection; admin download writes audit event; deletion on account
       deletion (observer/job) per default retention.
 - **Acceptance:** a client can send a passport-scan PDF in chat and the

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Appointment;
+use App\Models\Attachment;
 use App\Models\AuditEvent;
 use App\Models\CaseMilestone;
 use App\Models\CaseNote;
@@ -233,6 +234,9 @@ class MarketplacePresenter
             'dueEstimate' => $milestone->due_estimate_label,
             'updatedAt' => $milestone->updated_at?->format('j M Y') ?? '—',
             'updatedBy' => $changerName ?? $updatedByFallback,
+            'attachments' => $milestone->attachments
+                ->map(fn (Attachment $attachment) => self::attachment($attachment))
+                ->all(),
         ];
     }
 
@@ -317,6 +321,9 @@ class MarketplacePresenter
             'senderName' => $message->sender->name,
             'senderRole' => $customerId !== null && $message->sender_user_id === $customerId ? 'customer' : 'provider',
             'body' => $message->body,
+            'attachments' => $message->attachments
+                ->map(fn (Attachment $attachment) => self::attachment($attachment))
+                ->all(),
             'sentAtLabel' => $message->created_at?->format('j M, H:i') ?? '',
         ])->all();
 
@@ -325,7 +332,16 @@ class MarketplacePresenter
         $updatedAtLabel = '';
 
         if ($lastMessage !== null) {
-            $preview = $lastMessage->body;
+            $firstAttachmentName = 'file';
+
+            foreach ($lastMessage->attachments as $lastAttachment) {
+                $firstAttachmentName = $lastAttachment->original_name;
+                break;
+            }
+
+            $preview = trim($lastMessage->body) !== ''
+                ? $lastMessage->body
+                : 'Attachment · '.$firstAttachmentName;
             $updatedAtLabel = $lastMessage->created_at?->format('j M, H:i') ?? '';
         }
 
@@ -498,6 +514,24 @@ class MarketplacePresenter
         return [
             'count' => $ratings->count(),
             'average' => $ratings->isEmpty() ? null : round((float) $ratings->avg(), 1),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function attachment(Attachment $attachment): array
+    {
+        return [
+            'id' => (string) $attachment->id,
+            'name' => $attachment->original_name,
+            'mimeType' => $attachment->mime_type,
+            'sizeLabel' => $attachment->sizeLabel(),
+            'isImage' => $attachment->isImage(),
+            'downloadUrl' => route('attachments.download', $attachment),
+            'inlineUrl' => $attachment->isImage()
+                ? route('attachments.download', $attachment).'?inline=1'
+                : null,
         ];
     }
 

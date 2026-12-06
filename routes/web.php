@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ConsultationBookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\FlightBookingController as CustomerFlightBookingController;
@@ -77,6 +78,10 @@ Route::post('/webhooks/payments/{gateway}', [PaymentWebhookController::class, 'h
 Route::get('/payments/callback', [PaymentCallbackController::class, 'handle'])->name('payments.callback');
 
 Route::post('/webhooks/duffel', [DuffelWebhookController::class, 'handle'])->name('duffel.webhook');
+
+Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+    ->middleware(['auth', 'verified'])
+    ->name('attachments.download');
 
 Route::get('/flights', [FlightSearchController::class, 'index'])->name('flights.index');
 
@@ -200,6 +205,8 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
     Route::get('/provider/orders/{order}', [ProviderOrderController::class, 'show'])->name('provider.orders.show');
 
     Route::patch('/provider/orders/milestones/{milestone}', [ProviderOrderController::class, 'updateMilestone'])->name('provider.milestones.update');
+
+    Route::post('/provider/orders/milestones/{milestone}/attachments', [ProviderOrderController::class, 'storeMilestoneAttachment'])->name('provider.milestones.attachments.store');
 
     Route::post('/provider/orders/{order}/customer-update', [ProviderOrderController::class, 'storeCustomerUpdate'])->name('provider.orders.customer-update');
 

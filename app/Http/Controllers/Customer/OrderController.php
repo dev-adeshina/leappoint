@@ -27,7 +27,7 @@ class OrderController extends Controller
                 'customer',
                 'providerAccount.profile',
                 'serviceListing',
-                'milestones.history.changer',
+                'milestones.history.changer', 'milestones.attachments',
                 'payments',
             ])
             ->where('customer_user_id', $request->user()->id)
@@ -74,7 +74,7 @@ class OrderController extends Controller
             'providerAccount.profile',
             'providerAccount.owner',
             'serviceListing',
-            'milestones.history.changer',
+            'milestones.history.changer', 'milestones.attachments',
             'notes.author',
             'payments',
             'reviews.user',

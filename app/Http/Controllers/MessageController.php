@@ -6,6 +6,7 @@ use App\Events\MessageSent;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Notifications\MessageReceived;
+use App\Support\Attachments\AttachmentService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,14 +27,31 @@ class MessageController extends Controller
         $this->authorize('participate', $conversation);
 
         $validated = $request->validate([
-            'body' => ['required', 'string', 'min:1', 'max:2000'],
+            'body' => ['nullable', 'string', 'max:2000'],
+            'attachment' => ['nullable', ...AttachmentService::validationRules()],
         ]);
 
-        $message = DB::transaction(function () use ($request, $conversation, $validated) {
+        $body = trim((string) ($validated['body'] ?? ''));
+
+        if ($body === '' && ! $request->hasFile('attachment')) {
+            return back()->withErrors([
+                'body' => 'Write a message or attach a file.',
+            ]);
+        }
+
+        $message = DB::transaction(function () use ($request, $conversation, $body) {
             $message = $conversation->messages()->create([
                 'sender_user_id' => $request->user()->id,
-                'body' => $validated['body'],
+                'body' => $body,
             ]);
+
+            if ($request->hasFile('attachment')) {
+                app(AttachmentService::class)->store(
+                    $request->file('attachment'),
+                    $message,
+                    $request->user(),
+                );
+            }
 
             $conversation->participants()
                 ->where('user_id', $request->user()->id)
@@ -42,9 +60,16 @@ class MessageController extends Controller
             return $message;
         });
 
+        $message->load('attachments');
+
         $recipients = User::query()
             ->whereIn('id', $conversation->participants()->where('user_id', '!=', $request->user()->id)->pluck('user_id'))
             ->get();
+
+        $attachmentName = $message->attachments()->value('original_name');
+        $preview = $body !== ''
+            ? Str::limit($body, 80)
+            : 'Attachment · '.(is_string($attachmentName) && $attachmentName !== '' ? $attachmentName : 'file');
 
         foreach ($recipients as $recipient) {
             $url = $recipient->isAdmin() || $recipient->hasApprovedProviderMembership()
@@ -53,7 +78,7 @@ class MessageController extends Controller
 
             Notification::send($recipient, new MessageReceived(
                 'New message',
-                $request->user()->name.': '.Str::limit($validated['body'], 80),
+                $request->user()->name.': '.$preview,
                 $url,
             ));
         }

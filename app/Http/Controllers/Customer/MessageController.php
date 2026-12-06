@@ -21,7 +21,7 @@ class MessageController extends Controller
 
         $conversationPage = Conversation::query()
             ->whereHas('participants', fn ($query) => $query->where('user_id', $user->id))
-            ->with(['participants.user', 'messages.sender'])
+            ->with(['participants.user', 'messages.sender', 'messages.attachments'])
             ->orderByDesc('updated_at')
             ->paginate(20);
 

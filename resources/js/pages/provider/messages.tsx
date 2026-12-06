@@ -5,6 +5,7 @@ import {
     FolderOpen,
     Inbox,
     Plane,
+    Paperclip,
     Send,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { echo } from '@/echo';
 import type { BroadcastedMessage } from '@/echo';
 import { cn } from '@/lib/utils';
+import { AttachmentList } from '@/components/marketplace/attachment-list';
 import type { Conversation } from '@/types/marketplace';
 
 const contextIcons: Record<Conversation['contextType'], typeof Inbox> = {
@@ -35,6 +37,7 @@ export default function ProviderMessages({
         conversationsProp[0]?.id ?? '',
     );
     const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
+    const [attachmentName, setAttachmentName] = useState<string | null>(null);
 
     const selected = conversations.find((item) => item.id === selectedId);
     const currentUserId = auth?.user?.id;
@@ -84,7 +87,11 @@ export default function ProviderMessages({
 
                     return {
                         ...conversation,
-                        preview: payload.body,
+                        preview:
+                            payload.body ||
+                            (payload.attachments?.[0]
+                                ? `Attachment · ${payload.attachments[0].name}`
+                                : ''),
                         updatedAtLabel: payload.createdAtLabel,
                         messages: [
                             ...(conversation.messages ?? []),
@@ -96,6 +103,7 @@ export default function ProviderMessages({
                                         ? ('provider' as const)
                                         : ('customer' as const),
                                 body: payload.body,
+                                attachments: payload.attachments ?? [],
                                 sentAtLabel: payload.createdAtLabel,
                             },
                         ],
@@ -244,16 +252,23 @@ export default function ProviderMessages({
                                                     : 'items-start',
                                             )}
                                         >
-                                            <div
-                                                className={cn(
-                                                    'rounded-2xl px-4 py-2.5 text-sm text-pretty',
-                                                    mine
-                                                        ? 'rounded-br-md bg-primary text-primary-foreground'
-                                                        : 'rounded-bl-md bg-muted',
-                                                )}
-                                            >
-                                                {message.body}
-                                            </div>
+                                            {message.body ? (
+                                                <div
+                                                    className={cn(
+                                                        'rounded-2xl px-4 py-2.5 text-sm text-pretty',
+                                                        mine
+                                                            ? 'rounded-br-md bg-primary text-primary-foreground'
+                                                            : 'rounded-bl-md bg-muted',
+                                                    )}
+                                                >
+                                                    {message.body}
+                                                </div>
+                                            ) : null}
+                                            <AttachmentList
+                                                attachments={
+                                                    message.attachments ?? []
+                                                }
+                                            />
                                             <span className="px-1 text-xs text-muted-foreground">
                                                 {mine
                                                     ? `You · ${message.sentAtLabel}`
@@ -274,11 +289,38 @@ export default function ProviderMessages({
                                 method="post"
                                 disableWhileProcessing
                                 resetOnSuccess
+                                onSuccess={() => setAttachmentName(null)}
                                 className="mt-auto border-t px-4 py-3"
                             >
                                 {({ processing, errors }) => (
                                     <div className="flex flex-col gap-2">
                                         <div className="flex items-end gap-2">
+                                            <div className="flex flex-col items-center gap-1">
+                                                <input
+                                                    id="provider-attachment"
+                                                    type="file"
+                                                    name="attachment"
+                                                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt"
+                                                    className="sr-only"
+                                                    onChange={(event) =>
+                                                        setAttachmentName(
+                                                            event.target
+                                                                .files?.[0]
+                                                                ?.name ?? null,
+                                                        )
+                                                    }
+                                                />
+                                                <label
+                                                    htmlFor="provider-attachment"
+                                                    aria-label="Attach a file"
+                                                    className="flex size-10 cursor-pointer items-center justify-center rounded-lg border border-input bg-white text-muted-foreground transition-colors hover:text-foreground"
+                                                >
+                                                    <Paperclip
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                </label>
+                                            </div>
                                             <label
                                                 htmlFor="provider-message-body"
                                                 className="sr-only"
@@ -288,7 +330,6 @@ export default function ProviderMessages({
                                             <textarea
                                                 id="provider-message-body"
                                                 name="body"
-                                                required
                                                 rows={2}
                                                 placeholder="Message the customer about this case…"
                                                 className="min-w-0 flex-1 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
@@ -311,6 +352,19 @@ export default function ProviderMessages({
                                                 className="text-sm text-red-600 dark:text-red-400"
                                             >
                                                 {errors.body}
+                                            </p>
+                                        ) : null}
+                                        {attachmentName ? (
+                                            <p className="text-xs text-muted-foreground">
+                                                Attached: {attachmentName}
+                                            </p>
+                                        ) : null}
+                                        {errors.attachment ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-red-600 dark:text-red-400"
+                                            >
+                                                {errors.attachment}
                                             </p>
                                         ) : null}
                                         <p className="text-xs text-muted-foreground">

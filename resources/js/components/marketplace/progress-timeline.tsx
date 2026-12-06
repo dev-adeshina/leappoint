@@ -9,6 +9,7 @@ import {
     SkipForward,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { AttachmentList } from '@/components/marketplace/attachment-list';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { cn } from '@/lib/utils';
 import type { CaseMilestone, MilestoneState } from '@/types/marketplace';
@@ -108,6 +109,11 @@ export function ProgressTimeline({
                                     ? ` · Updated ${milestone.updatedAt} by ${milestone.updatedBy}`
                                     : ''}
                             </p>
+                            <div className="mt-2">
+                                <AttachmentList
+                                    attachments={milestone.attachments ?? []}
+                                />
+                            </div>
                             {milestone.customerActionRequired ? (
                                 <p className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
                                     <AlertTriangle

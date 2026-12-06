@@ -9,6 +9,7 @@ use App\Models\ProviderAccount;
 use App\Models\ServiceOrder;
 use App\Models\WorkflowTemplate;
 use App\Notifications\CaseUpdateSent;
+use App\Support\Attachments\AttachmentService;
 use App\Support\MarketplacePresenter;
 use App\Support\PaginationPresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -36,6 +37,7 @@ class OrderController extends Controller
                 'providerAccount.profile',
                 'serviceListing',
                 'milestones.history.changer',
+                'milestones.attachments',
                 'payments',
             ])
             ->whereIn('provider_account_id', $this->accountIdsFor($request))
@@ -64,6 +66,7 @@ class OrderController extends Controller
             'providerAccount.owner',
             'serviceListing',
             'milestones.history.changer',
+            'milestones.attachments',
             'notes.author',
             'payments',
         ]);
@@ -129,6 +132,26 @@ class OrderController extends Controller
                 'changed_by' => $request->user()->id,
             ]);
         });
+
+        return back();
+    }
+
+    /**
+     * Attach a file to a case milestone (visible to the customer).
+     */
+    public function storeMilestoneAttachment(Request $request, CaseMilestone $milestone): RedirectResponse
+    {
+        $this->authorize('update', $milestone);
+
+        $validated = $request->validate([
+            'attachment' => ['required', ...AttachmentService::validationRules()],
+        ]);
+
+        app(AttachmentService::class)->store(
+            $request->file('attachment'),
+            $milestone,
+            $request->user(),
+        );
 
         return back();
     }
