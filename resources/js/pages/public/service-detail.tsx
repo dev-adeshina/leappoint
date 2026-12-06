@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarClock,
@@ -165,7 +165,40 @@ export default function ServiceDetail({
                                         guaranteed date
                                     </li>
                                 </ul>
-                                <Button asChild>
+                                {service.price !== null &&
+                                (service.pricingMethod === 'fixed' ||
+                                    service.pricingMethod === 'both') ? (
+                                    <Form
+                                        action={`/services/${service.id}/purchase`}
+                                        method="post"
+                                        disableWhileProcessing
+                                        className="flex flex-col gap-2"
+                                    >
+                                        {({ processing, errors }) => (
+                                            <>
+                                                <Button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                >
+                                                    Buy now ·{' '}
+                                                    {formatMoney(
+                                                        service.price as number,
+                                                        service.currency,
+                                                    )}
+                                                </Button>
+                                                {errors.purchase ? (
+                                                    <p
+                                                        role="alert"
+                                                        className="text-sm font-medium text-red-600"
+                                                    >
+                                                        {errors.purchase}
+                                                    </p>
+                                                ) : null}
+                                            </>
+                                        )}
+                                    </Form>
+                                ) : null}
+                                <Button variant="outline" asChild>
                                     <Link
                                         href={`/services/${service.id}/inquire`}
                                     >

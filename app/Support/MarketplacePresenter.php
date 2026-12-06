@@ -6,9 +6,11 @@ use App\Models\Appointment;
 use App\Models\AuditEvent;
 use App\Models\CaseMilestone;
 use App\Models\CaseNote;
+use App\Models\CommissionRecord;
 use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
 use App\Models\Conversation;
+use App\Models\FlightBooking;
 use App\Models\Inquiry;
 use App\Models\Payment;
 use App\Models\ProviderAccount;
@@ -17,6 +19,7 @@ use App\Models\ProviderClient;
 use App\Models\ProviderMember;
 use App\Models\ProviderProfile;
 use App\Models\Quote;
+use App\Models\Review;
 use App\Models\ServiceListing;
 use App\Models\ServiceOrder;
 use App\Models\SupportCase;
@@ -130,6 +133,7 @@ class MarketplacePresenter
             'format' => $appointment->consultationType->format,
             'timezone' => $appointment->timezone,
             'status' => $appointment->status,
+            'meetingDetails' => $appointment->meeting_details,
             'paymentId' => $latestPayment !== null ? (string) $latestPayment->id : null,
             'paymentStatus' => $latestPayment?->status,
         ];
@@ -165,6 +169,29 @@ class MarketplacePresenter
     /**
      * @return array<string, mixed>
      */
+    public static function commission(CommissionRecord $commission): array
+    {
+        $order = $commission->serviceOrder;
+
+        return [
+            'id' => (string) $commission->id,
+            'paymentReference' => $commission->payment->reference,
+            'payerName' => $commission->payment->user->name,
+            'providerName' => $commission->providerAccount?->profile?->name ?? 'Platform',
+            'orderLabel' => $order !== null
+                ? $order->order_number.' · '.($order->serviceListing?->name ?? 'Service order')
+                : 'Appointment / other',
+            'ratePercent' => round(((float) $commission->rate) * 100, 2),
+            'amount' => (float) $commission->amount,
+            'currency' => $commission->currency,
+            'status' => $commission->status,
+            'createdAtLabel' => $commission->created_at?->format('j M Y') ?? '',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function availability(ConsultationAvailability $availability): array
     {
         $dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -176,6 +203,8 @@ class MarketplacePresenter
             'dayLabel' => $availability->specific_date !== null
                 ? $availability->specific_date->format('D j M Y')
                 : ($dayNames[$availability->day_of_week] ?? 'Weekly'),
+            'dayOfWeek' => $availability->day_of_week,
+            'specificDate' => $availability->specific_date?->format('Y-m-d'),
             'startTime' => substr((string) $availability->start_time, 0, 5),
             'endTime' => substr((string) $availability->end_time, 0, 5),
             'timezone' => $availability->timezone,
@@ -413,6 +442,8 @@ class MarketplacePresenter
             $related instanceof ServiceOrder => $related->order_number,
             $related instanceof Inquiry => $related->reference,
             $related instanceof Appointment => $related->appointment_number,
+            $related instanceof Conversation => 'Conversation #'.$related->id,
+            $related instanceof Review => 'Review #'.$related->id,
             default => 'Support case',
         };
 
@@ -425,6 +456,102 @@ class MarketplacePresenter
             'createdAtLabel' => $case->created_at?->format('j M Y') ?? '',
             'description' => $case->description ?? '',
             'reference' => $case->reference,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function review(Review $review): array
+    {
+        $transaction = $review->reviewable;
+
+        return [
+            'id' => (string) $review->id,
+            'authorName' => $review->user->name,
+            'providerName' => $review->providerAccount->profile->name ?? '',
+            'providerId' => (string) $review->provider_account_id,
+            'rating' => $review->rating,
+            'content' => $review->content ?? '',
+            'status' => $review->status,
+            'providerResponse' => $review->provider_response,
+            'respondedAtLabel' => $review->responded_at?->format('j M Y') ?? null,
+            'createdAtLabel' => $review->created_at?->format('j M Y') ?? '',
+            'reviewableLabel' => match (true) {
+                $transaction instanceof ServiceOrder => $transaction->order_number.' · '.($transaction->serviceListing?->name ?? 'Service order'),
+                $transaction instanceof Appointment => $transaction->appointment_number.' · '.($transaction->consultationType?->title ?? 'Consultation'),
+                default => 'Completed transaction',
+            },
+            'isVerified' => $review->isVerified(),
+        ];
+    }
+
+    /**
+     * @param  iterable<int, Review>  $reviews
+     * @return array{count: int, average: float|null}
+     */
+    public static function reviewSummary(iterable $reviews): array
+    {
+        $ratings = collect($reviews)->pluck('rating')->filter();
+
+        return [
+            'count' => $ratings->count(),
+            'average' => $ratings->isEmpty() ? null : round((float) $ratings->avg(), 1),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function flightBooking(FlightBooking $booking): array
+    {
+        $providerName = null;
+
+        if ($booking->providerAccount !== null) {
+            $profile = $booking->providerAccount->profile;
+
+            if ($profile !== null) {
+                $providerName = $profile->name;
+            }
+        }
+
+        $passengerNames = [];
+
+        foreach ((array) ($booking->passenger_details ?? []) as $detail) {
+            if (is_array($detail)) {
+                $passengerNames[] = trim(
+                    (string) ($detail['given_name'] ?? '').' '.(string) ($detail['family_name'] ?? ''),
+                );
+            }
+        }
+
+        $snapshot = $booking->offer_snapshot ?? [];
+
+        return [
+            'id' => (string) $booking->id,
+            'reference' => $booking->reference,
+            'duffelOrderId' => $booking->duffel_order_id,
+            'duffelBookingReference' => $booking->duffel_booking_reference,
+            'status' => $booking->status,
+            'origin' => $booking->origin,
+            'destination' => $booking->destination,
+            'departureDate' => $booking->departure_date?->format('Y-m-d'),
+            'returnDate' => $booking->return_date?->format('Y-m-d'),
+            'passengersCount' => $booking->passengers_count,
+            'cabinClass' => $booking->cabin_class,
+            'totalAmount' => $booking->total_amount !== null ? (string) $booking->total_amount : null,
+            'totalCurrency' => $booking->total_currency,
+            'refundAmount' => $booking->refund_amount !== null ? (string) $booking->refund_amount : null,
+            'refundCurrency' => $booking->refund_currency,
+            'cancelledAtLabel' => $booking->cancelled_at?->format('j M Y, H:i'),
+            'providerName' => $providerName,
+            'customerName' => $booking->customer?->name,
+            'bookedByName' => $booking->bookedBy?->name,
+            'slices' => is_array($snapshot['slices'] ?? null) ? $snapshot['slices'] : [],
+            'passengerNames' => $passengerNames,
+            'failureReason' => $booking->failure_reason,
+            'createdAtLabel' => $booking->created_at?->format('j M Y, H:i') ?? '',
+            'confirmedAtLabel' => $booking->confirmed_at?->format('j M Y, H:i'),
         ];
     }
 

@@ -8,10 +8,12 @@ use App\Models\Quote;
 use App\Models\Refund;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Notifications\PaymentStatusChanged;
 use App\Support\Payments\PaymentException;
 use App\Support\Payments\PaymentService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use RuntimeException;
 
 test('gateway callback confirms a held paid appointment when auto confirmed', function () {
@@ -197,6 +199,7 @@ test('paystack verification rejects an amount that does not match the payment', 
 });
 
 test('refunds are only allowed once for a paid payment', function () {
+    Notification::fake();
     config(['payments.default' => 'fake']);
 
     $user = User::factory()->create();
@@ -209,13 +212,27 @@ test('refunds are only allowed once for a paid payment', function () {
 
     $service->verify($payment);
 
-    $payment->refunds()->create([
+    // A refund already in progress blocks a second attempt.
+    $inProgress = $payment->refunds()->create([
         'amount' => 300.00,
         'currency' => 'GBP',
         'status' => Refund::STATUS_PROCESSING,
     ]);
 
     expect(fn () => $service->refund($payment->fresh()))->toThrow(PaymentException::class);
+
+    $inProgress->delete();
+
+    // Once a full refund completes, the payment cannot be refunded again.
+    $service->refund($payment->fresh());
+
+    expect(fn () => $service->refund($payment->fresh()))->toThrow(PaymentException::class);
+
+    Notification::assertSentTo(
+        $user,
+        PaymentStatusChanged::class,
+        fn (PaymentStatusChanged $notification) => $notification->title === 'Refund issued',
+    );
 });
 
 test('checkout after a failed payment starts a fresh payment', function () {

@@ -22,6 +22,10 @@ class CommissionRecord extends Model
     /** @use HasFactory<CommissionRecordFactory> */
     use HasFactory;
 
+    public const STATUS_RECORDED = 'recorded';
+
+    public const STATUS_REVERSED = 'reversed';
+
     protected $guarded = [];
 
     protected function casts(): array

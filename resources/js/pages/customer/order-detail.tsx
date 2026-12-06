@@ -2,6 +2,8 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { ProgressTimeline } from '@/components/marketplace/progress-timeline';
+import { ReviewCard } from '@/components/marketplace/review-card';
+import { ReviewForm } from '@/components/marketplace/review-form';
 import {
     StatusBadge,
     getPaymentStatusLabel,
@@ -16,7 +18,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { formatMoney } from '@/types/marketplace';
-import type { ServiceOrder } from '@/types/marketplace';
+import type { Review, ServiceOrder } from '@/types/marketplace';
 
 interface OrderNote {
     id: string;
@@ -27,9 +29,13 @@ interface OrderNote {
 export default function CustomerOrderDetail({
     order,
     notes,
+    canReview = false,
+    review = null,
 }: {
     order: ServiceOrder;
     notes: OrderNote[];
+    canReview?: boolean;
+    review?: Review | null;
 }) {
     const paymentError = (
         usePage().props.errors as { payment?: string } | undefined
@@ -151,6 +157,34 @@ export default function CustomerOrderDetail({
                                 )}
                             </CardContent>
                         </Card>
+
+                        {canReview ? (
+                            <Card className="py-0">
+                                <CardContent className="px-5 py-5">
+                                    <ReviewForm
+                                        reviewableType="order"
+                                        reviewableId={order.id}
+                                    />
+                                </CardContent>
+                            </Card>
+                        ) : null}
+
+                        {review ? (
+                            <Card className="py-0">
+                                <CardHeader className="px-5 pt-5 pb-2">
+                                    <CardTitle className="text-base">
+                                        Your review
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Status: {review.status}. Reviews are
+                                        checked before they appear publicly.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="px-5 pb-5">
+                                    <ReviewCard review={review} />
+                                </CardContent>
+                            </Card>
+                        ) : null}
                     </div>
 
                     <aside className="flex flex-col gap-4 lg:sticky lg:top-24">

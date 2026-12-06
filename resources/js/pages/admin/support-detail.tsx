@@ -27,6 +27,7 @@ export default function AdminSupportDetail({
     supportCase,
     replies,
     relatedOrder,
+    relatedConversation,
 }: {
     supportCase: SupportCase & { reference?: string; description?: string };
     replies: SupportReply[];
@@ -35,6 +36,16 @@ export default function AdminSupportDetail({
         orderNumber: string;
         serviceName: string;
         status: string;
+    } | null;
+    relatedConversation: {
+        id: string;
+        participants: string[];
+        messages: {
+            id: string;
+            senderName: string;
+            body: string;
+            timeLabel: string;
+        }[];
     } | null;
 }) {
     const [confirmResolve, setConfirmResolve] = useState(false);
@@ -248,6 +259,43 @@ export default function AdminSupportDetail({
                                             Open case workspace
                                         </Link>
                                     </Button>
+                                </CardContent>
+                            </Card>
+                        ) : null}
+
+                        {relatedConversation ? (
+                            <Card className="py-0">
+                                <CardHeader className="px-5 pt-5 pb-2">
+                                    <CardTitle className="text-base">
+                                        Related conversation
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Participants:{' '}
+                                        {relatedConversation.participants.join(
+                                            ', ',
+                                        )}
+                                        . Access is recorded in the audit log.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex max-h-96 flex-col gap-2 overflow-y-auto px-5 pb-5 text-sm">
+                                    {relatedConversation.messages.map(
+                                        (message) => (
+                                            <div
+                                                key={message.id}
+                                                className="border-b pb-2 last:border-0"
+                                            >
+                                                <p className="font-medium">
+                                                    {message.senderName}{' '}
+                                                    <span className="text-xs font-normal text-muted-foreground">
+                                                        {message.timeLabel}
+                                                    </span>
+                                                </p>
+                                                <p className="text-pretty">
+                                                    {message.body}
+                                                </p>
+                                            </div>
+                                        ),
+                                    )}
                                 </CardContent>
                             </Card>
                         ) : null}

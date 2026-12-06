@@ -1,9 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { BedDouble, Plane } from 'lucide-react';
-import { useState } from 'react';
-import { BoardingPassCard } from '@/components/marketplace/boarding-pass-card';
 import { EmptyState } from '@/components/marketplace/empty-state';
+import { FlightSliceSummary } from '@/components/marketplace/flight-slice-summary';
 import { PageHeader } from '@/components/marketplace/page-header';
+import { Pagination } from '@/components/marketplace/pagination';
+import type { PaginationMeta } from '@/components/marketplace/pagination';
+import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -12,120 +14,144 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { mockClients, mockFlightOffers } from '@/data/mock';
+import { formatMoney } from '@/types/marketplace';
+import type { FlightBookingSummary } from '@/types/marketplace';
 
-export default function ProviderBookings() {
-    const [clientId, setClientId] = useState(mockClients[0]?.id ?? '');
-    const client = mockClients.find((item) => item.id === clientId);
-    const sampleOffer = mockFlightOffers[0];
-
+export default function ProviderBookings({
+    bookings,
+    pagination,
+}: {
+    bookings: FlightBookingSummary[];
+    pagination: PaginationMeta;
+}) {
     return (
         <>
             <Head title="Travel bookings" />
             <div className="flex flex-col gap-6">
                 <PageHeader
                     title="Travel bookings for clients"
-                    description="Search and book flights on behalf of a client using the same tools customers use. The booking is recorded under both your organisation and the client."
+                    description="Flights booked through your provider accounts, for clients or on their behalf. The booking also appears in the client's account."
+                    actions={
+                        <Button asChild>
+                            <Link href="/provider/flights">Search flights</Link>
+                        </Button>
+                    }
                 />
 
-                <Card className="py-0">
-                    <CardContent className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-end">
-                        <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <Label htmlFor="booking-client">
-                                Booking for client
-                            </Label>
-                            <select
-                                id="booking-client"
-                                value={clientId}
-                                onChange={(event) =>
-                                    setClientId(event.target.value)
-                                }
-                                className="h-11 w-full max-w-md rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                {bookings.length > 0 ? (
+                    <div className="flex flex-col gap-3">
+                        {bookings.map((booking) => (
+                            <Card
+                                key={booking.id}
+                                className="py-0 transition-shadow hover:shadow-md"
                             >
-                                {mockClients.map((item) => (
-                                    <option key={item.id} value={item.id}>
-                                        {item.name} — {item.email}
-                                    </option>
-                                ))}
-                            </select>
-                            {client ? (
-                                <p className="text-xs text-pretty text-muted-foreground">
-                                    The selected client stays visible at every
-                                    step so a booking is never made for the
-                                    wrong person.
-                                </p>
-                            ) : null}
-                        </div>
-                        <Button asChild className="shrink-0">
-                            <Link href="/flights">
-                                <Plane aria-hidden="true" />
-                                Search flights for{' '}
-                                {client ? client.name.split(' ')[0] : 'client'}
+                                <CardHeader className="gap-1 px-5 pt-5 pb-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                            <Plane
+                                                aria-hidden="true"
+                                                className="size-4 rotate-45"
+                                            />
+                                        </span>
+                                        <CardTitle className="text-base">
+                                            {booking.origin} →{' '}
+                                            {booking.destination}
+                                        </CardTitle>
+                                        <StatusBadge
+                                            status={booking.status}
+                                            label={
+                                                booking.status === 'pending'
+                                                    ? 'Pending'
+                                                    : undefined
+                                            }
+                                        />
+                                        <span className="text-xs text-muted-foreground">
+                                            {booking.reference}
+                                        </span>
+                                    </div>
+                                    <CardDescription>
+                                        {booking.passengerNames.join(', ') ||
+                                            `${booking.passengersCount} traveller(s)`}
+                                        {booking.customerName
+                                            ? ` · for ${booking.customerName}`
+                                            : ''}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex flex-col gap-3 px-5 pb-5">
+                                    <FlightSliceSummary
+                                        slices={booking.slices}
+                                    />
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                                        <p className="text-sm text-muted-foreground">
+                                            {booking.totalAmount !== null
+                                                ? formatMoney(
+                                                      Number(
+                                                          booking.totalAmount,
+                                                      ),
+                                                      booking.totalCurrency ??
+                                                          'GBP',
+                                                  )
+                                                : '—'}
+                                        </p>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={`/provider/bookings/${booking.id}`}
+                                            >
+                                                View booking
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                        <Pagination meta={pagination} label="bookings" />
+                    </div>
+                ) : (
+                    <EmptyState
+                        icon={Plane}
+                        title="No travel bookings yet"
+                        description="Search flights to book on behalf of a client — the booking will be recorded under your organisation and the client."
+                        action={
+                            <Button asChild>
+                                <Link href="/provider/flights">
+                                    Search flights
+                                </Link>
+                            </Button>
+                        }
+                    />
+                )}
+
+                <Card className="overflow-hidden py-0">
+                    <div aria-hidden="true" className="flex h-2">
+                        <span className="flex-1 bg-bauhaus-red" />
+                        <span className="flex-1 bg-bauhaus-yellow" />
+                        <span className="flex-1 bg-bauhaus-blue" />
+                    </div>
+                    <CardHeader className="px-5 pt-5 pb-2">
+                        <BedDouble
+                            aria-hidden="true"
+                            className="size-6 text-primary"
+                        />
+                        <CardTitle className="pt-1">
+                            Hotels — coming in a later phase
+                        </CardTitle>
+                        <CardDescription className="text-pretty">
+                            A hotel provider has not been selected yet, so there
+                            are no hotel bookings to list here.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="px-5 pb-5">
+                        <Button variant="outline" asChild>
+                            <Link href="/flights#hotels">
+                                See the hotels entry point
                             </Link>
                         </Button>
                     </CardContent>
                 </Card>
-
-                <section
-                    aria-labelledby="sample-assisted"
-                    className="flex flex-col gap-3"
-                >
-                    <div>
-                        <h2 id="sample-assisted" className="font-semibold">
-                            Sample assisted booking
-                        </h2>
-                        <p className="text-sm text-pretty text-muted-foreground">
-                            Prototype preview for{' '}
-                            {client?.name ?? 'the selected client'}. A real
-                            booking only shows as confirmed after the flight
-                            provider confirms it — never before.
-                        </p>
-                    </div>
-                    {sampleOffer ? (
-                        <BoardingPassCard offer={sampleOffer} />
-                    ) : null}
-                </section>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                    <EmptyState
-                        icon={Plane}
-                        title="No live assisted bookings yet"
-                        description="Flight booking arrives in Phase 3 (Duffel). Nothing here charges a card or holds a seat."
-                        action={
-                            <Button variant="outline" asChild>
-                                <Link href="/flights">Open flight search</Link>
-                            </Button>
-                        }
-                    />
-                    <Card className="overflow-hidden py-0">
-                        <div aria-hidden="true" className="flex h-2">
-                            <span className="flex-1 bg-bauhaus-red" />
-                            <span className="flex-1 bg-bauhaus-yellow" />
-                            <span className="flex-1 bg-bauhaus-blue" />
-                        </div>
-                        <CardHeader className="px-5 pt-5 pb-2">
-                            <BedDouble
-                                aria-hidden="true"
-                                className="size-6 text-primary"
-                            />
-                            <CardTitle className="pt-1">
-                                Hotels — later phase
-                            </CardTitle>
-                            <CardDescription className="text-pretty">
-                                Assisted hotel booking follows the same pattern
-                                once a hotel provider is selected.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="px-5 pb-5 text-sm text-muted-foreground">
-                            <p>
-                                {client?.bookingsCount ?? 0} existing booking(s)
-                                for {client?.name ?? 'this client'} in the
-                                prototype data.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
             </div>
         </>
     );

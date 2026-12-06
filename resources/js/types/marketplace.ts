@@ -137,8 +137,33 @@ export interface Appointment {
     format: MeetingFormat;
     timezone: string;
     status: AppointmentStatus;
+    meetingDetails?: string | null;
     paymentId?: string | null;
     paymentStatus?: string | null;
+    canReview?: boolean;
+    review?: Review | null;
+}
+
+export type ReviewStatus = 'pending' | 'published' | 'rejected';
+
+export interface Review {
+    id: string;
+    authorName: string;
+    providerName: string;
+    providerId: string;
+    rating: number;
+    content: string;
+    status: ReviewStatus;
+    providerResponse: string | null;
+    respondedAtLabel: string | null;
+    createdAtLabel: string;
+    reviewableLabel: string;
+    isVerified: boolean;
+}
+
+export interface ReviewSummary {
+    count: number;
+    average: number | null;
 }
 
 export type InquiryStatus =
@@ -319,6 +344,74 @@ export interface FlightOffer {
     currency: string;
     restrictions: string;
     bookingStatus: 'available' | 'pending' | 'confirmed' | 'failed';
+}
+
+// --- Duffel flight results (normalised server-side, see FlightGateway) ---
+
+export interface FlightSegment {
+    id: string | null;
+    origin_code: string | null;
+    origin_name: string | null;
+    destination_code: string | null;
+    destination_name: string | null;
+    departing_at: string | null;
+    arriving_at: string | null;
+    duration_label: string | null;
+    flight_number: string;
+    carrier_name: string | null;
+}
+
+export interface FlightSlice {
+    origin_code: string | null;
+    origin_name: string | null;
+    destination_code: string | null;
+    destination_name: string | null;
+    duration_label: string | null;
+    departing_at: string | null;
+    arriving_at: string | null;
+    stops: number;
+    segments: FlightSegment[];
+}
+
+export interface FlightOfferResult {
+    id: string;
+    owner_name: string | null;
+    total_amount: string | null;
+    total_currency: string | null;
+    expires_at: string | null;
+    passengers: {
+        id: string | null;
+        type: string | null;
+        cabin_class?: string | null;
+    }[];
+    slices: FlightSlice[];
+}
+
+export interface FlightBookingSummary {
+    id: string;
+    reference: string;
+    duffelOrderId: string | null;
+    duffelBookingReference: string | null;
+    status: string;
+    origin: string;
+    destination: string;
+    departureDate: string | null;
+    returnDate: string | null;
+    passengersCount: number;
+    cabinClass: string | null;
+    totalAmount: string | null;
+    totalCurrency: string | null;
+    refundAmount: string | null;
+    refundCurrency: string | null;
+    cancelledAtLabel: string | null;
+    providerName: string | null;
+    customerName: string | null;
+    bookedByName: string | null;
+    slices: FlightSlice[];
+    passengerNames: string[];
+    failureReason: string | null;
+    createdAtLabel: string;
+    confirmedAtLabel: string | null;
 }
 
 export const formatMoney = (amount: number, currency: string): string =>

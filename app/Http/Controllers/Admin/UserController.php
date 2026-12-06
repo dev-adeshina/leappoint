@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\PaginationPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,14 +19,16 @@ class UserController extends Controller
         $query = $request->query('q', '');
         $role = $request->query('role', '');
 
-        $users = User::query()
+        $userPage = User::query()
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
                 $inner->where('name', 'like', "%{$query}%")
                     ->orWhere('email', 'like', "%{$query}%");
             }))
             ->when($role !== '', fn ($builder) => $builder->where('role', $role))
             ->orderBy('name')
-            ->get();
+            ->paginate(20);
+
+        $users = $userPage->getCollection();
 
         return Inertia::render('admin/users', [
             'users' => $users->map(fn (User $user) => [
@@ -37,6 +40,7 @@ class UserController extends Controller
                 'status' => $user->status,
                 'joinedAtLabel' => $user->created_at?->format('M Y') ?? '',
             ])->all(),
+            'pagination' => PaginationPresenter::meta($userPage),
             'filters' => ['q' => $query, 'role' => $role],
         ]);
     }

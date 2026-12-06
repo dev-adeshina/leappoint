@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\ConsultationType;
+use App\Notifications\AppointmentBooked;
+use App\Support\ConsultationSlotValidator;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\Payments\PaymentService;
-use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,21 +21,32 @@ use RuntimeException;
 
 class AppointmentController extends Controller
 {
+    use AuthorizesRequests;
+
     /**
      * Signed-in customer's appointments (upcoming + past), from the database.
      */
     public function index(Request $request): Response
     {
-        $appointments = Appointment::query()
-            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
+        $appointmentPage = Appointment::query()
+            ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments', 'reviews.user', 'reviews.providerAccount.profile'])
             ->where('customer_user_id', $request->user()->id)
             ->orderBy('starts_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('customer/appointments', [
-            'appointments' => $appointments
-                ->map(fn (Appointment $appointment) => MarketplacePresenter::appointment($appointment))
+            'appointments' => $appointmentPage->getCollection()
+                ->map(function (Appointment $appointment) {
+                    $review = $appointment->reviews->first();
+
+                    return [
+                        ...MarketplacePresenter::appointment($appointment),
+                        'canReview' => $appointment->status === Appointment::STATUS_COMPLETED && $review === null,
+                        'review' => $review !== null ? MarketplacePresenter::review($review) : null,
+                    ];
+                })
                 ->all(),
+            'pagination' => PaginationPresenter::meta($appointmentPage),
         ]);
     }
 
@@ -46,7 +61,7 @@ class AppointmentController extends Controller
             'slot' => ['required', 'string'],
         ]);
 
-        $slotStart = $this->parseSlot($validated['slot'], $consultation);
+        $slotStart = ConsultationSlotValidator::parse($validated['slot'], $consultation);
 
         $appointment = DB::transaction(function () use ($request, $consultation, $slotStart): Appointment {
             $locked = ConsultationType::query()
@@ -109,6 +124,13 @@ class AppointmentController extends Controller
             return $appointment;
         });
 
+        Notification::send($consultation->providerAccount->owner, new AppointmentBooked(
+            'New consultation booking',
+            "{$request->user()->name} booked {$consultation->title} on {$slotStart->format('D j M Y H:i')} ({$consultation->timezone})."
+                .($appointment->status === Appointment::STATUS_AWAITING_PAYMENT ? ' Awaiting payment.' : ''),
+            '/provider/appointments',
+        ));
+
         if (! $consultation->is_free) {
             $payments = app(PaymentService::class);
             $payment = $payments->createPayment(
@@ -135,51 +157,81 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Parse and validate a generated slot id ("slot-Y-m-d H:i") against the
-     * consultation's weekly/specific-date availability windows.
+     * Customer cancellation of an upcoming appointment.
      */
-    private function parseSlot(string $slot, ConsultationType $consultation): CarbonImmutable
+    public function cancel(Request $request, Appointment $appointment): RedirectResponse
     {
-        $raw = str_starts_with($slot, 'slot-') ? substr($slot, 5) : $slot;
+        $this->authorize('cancel', $appointment);
 
-        try {
-            $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $raw, $consultation->timezone);
-        } catch (\Throwable) {
-            $start = null;
+        if (! in_array($appointment->status, [
+            Appointment::STATUS_AWAITING_PAYMENT,
+            Appointment::STATUS_REQUESTED,
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_RESCHEDULING_REQUESTED,
+        ], true)) {
+            return back()->withErrors(['appointment' => 'This appointment can no longer be cancelled.']);
         }
 
-        if ($start === null) {
-            throw ValidationException::withMessages([
-                'slot' => 'That time is no longer available. Please choose another slot.',
-            ]);
+        $appointment->update(['status' => Appointment::STATUS_CANCELLED]);
+
+        $appointment->statusHistory()->create([
+            'status' => Appointment::STATUS_CANCELLED,
+            'changed_by' => $request->user()->id,
+            'note' => 'Cancelled by customer.',
+        ]);
+
+        $this->notifyProvider($appointment, $request->user()->name.' cancelled '
+            .$appointment->consultationType->title.' on '
+            .$appointment->starts_at->format('D j M Y H:i')
+            .' ('.$appointment->timezone.').');
+
+        return back();
+    }
+
+    /**
+     * Customer request to reschedule; the provider proposes a new time.
+     */
+    public function requestReschedule(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('reschedule', $appointment);
+
+        if (! in_array($appointment->status, [
+            Appointment::STATUS_AWAITING_PAYMENT,
+            Appointment::STATUS_REQUESTED,
+            Appointment::STATUS_CONFIRMED,
+        ], true)) {
+            return back()->withErrors(['appointment' => 'This appointment cannot be rescheduled right now.']);
         }
 
-        $leadTimeOk = $start->gte(CarbonImmutable::now($consultation->timezone)->addMinutes($consultation->lead_time_minutes));
+        $appointment->update(['status' => Appointment::STATUS_RESCHEDULING_REQUESTED]);
 
-        $withinWindow = $consultation->availability()
-            ->where('is_active', true)
-            ->get()
-            ->contains(function ($rule) use ($start): bool {
-                $matchesDay = $rule->specific_date !== null
-                    ? $rule->specific_date->isSameDay($start)
-                    : $rule->day_of_week === (int) $start->format('w');
+        $appointment->statusHistory()->create([
+            'status' => Appointment::STATUS_RESCHEDULING_REQUESTED,
+            'changed_by' => $request->user()->id,
+            'note' => 'Reschedule requested by customer.',
+        ]);
 
-                if (! $matchesDay) {
-                    return false;
-                }
+        $this->notifyProvider($appointment, $request->user()->name.' asked to reschedule '
+            .$appointment->consultationType->title.' on '
+            .$appointment->starts_at->format('D j M Y H:i')
+            .' ('.$appointment->timezone.'). Please propose a new time from your appointments page.');
 
-                $windowStart = CarbonImmutable::parse($start->toDateString().' '.$rule->start_time, $start->getTimezone());
-                $windowEnd = CarbonImmutable::parse($start->toDateString().' '.$rule->end_time, $start->getTimezone());
+        return back();
+    }
 
-                return $start->gte($windowStart) && $start->lt($windowEnd);
-            });
+    /**
+     * Tell the provider side (account owner) about a customer action.
+     */
+    private function notifyProvider(Appointment $appointment, string $description): void
+    {
+        $owner = $appointment->providerAccount?->owner;
 
-        if (! $leadTimeOk || ! $withinWindow) {
-            throw ValidationException::withMessages([
-                'slot' => 'That time is no longer available. Please choose another slot.',
-            ]);
+        if ($owner !== null) {
+            Notification::send($owner, new AppointmentBooked(
+                'Appointment update',
+                $description,
+                '/provider/appointments',
+            ));
         }
-
-        return $start;
     }
 }

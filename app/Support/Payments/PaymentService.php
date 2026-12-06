@@ -5,13 +5,16 @@ namespace App\Support\Payments;
 use App\Contracts\PaymentGateway;
 use App\Models\Appointment;
 use App\Models\CaseMilestone;
+use App\Models\CommissionRecord;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Notifications\PaymentStatusChanged;
 use App\Support\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -80,7 +83,10 @@ class PaymentService
     {
         $result = $this->driver($payment->gateway)->verify($payment);
 
-        return DB::transaction(function () use ($payment, $result): Payment {
+        $confirmed = false;
+        $failed = false;
+
+        $verified = DB::transaction(function () use ($payment, $result, &$confirmed, &$failed): Payment {
             $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === Payment::STATUS_PAID || $locked->status === Payment::STATUS_REFUNDED) {
@@ -100,6 +106,7 @@ class PaymentService
 
                 $this->recordCommission($locked);
                 $this->applyPaidSideEffects($locked);
+                $confirmed = true;
 
                 AuditLogger::log($locked->user, 'Payment confirmed', $locked, [
                     'subject_label' => $locked->reference,
@@ -107,10 +114,29 @@ class PaymentService
                 ]);
             } elseif ($result['status'] === 'failed' && $locked->status === Payment::STATUS_PENDING) {
                 $locked->update(['status' => Payment::STATUS_FAILED]);
+                $failed = true;
             }
 
             return $locked->fresh();
         });
+
+        if ($confirmed) {
+            Notification::send($verified->user, new PaymentStatusChanged(
+                'Payment received',
+                "{$verified->reference} was confirmed by {$verified->gateway}.",
+                $verified->payableUrl(),
+            ));
+        }
+
+        if ($failed) {
+            Notification::send($verified->user, new PaymentStatusChanged(
+                'Payment failed',
+                "{$verified->reference} could not be completed. No money has been taken; you can try again.",
+                $verified->payableUrl(),
+            ));
+        }
+
+        return $verified;
     }
 
     /**
@@ -132,7 +158,9 @@ class PaymentService
 
         $result = $this->driver($payment->gateway)->refund($payment, $amount, $reason);
 
-        return DB::transaction(function () use ($payment, $amount, $reason, $result): Refund {
+        $fullyRefunded = false;
+
+        $refund = DB::transaction(function () use ($payment, $amount, $reason, $result, &$fullyRefunded): Refund {
             $refundAmount = $amount ?? (float) $payment->amount;
 
             $refund = Refund::query()->create([
@@ -148,11 +176,29 @@ class PaymentService
                 && (float) $refundAmount >= (float) $payment->amount
                 && $payment->status === Payment::STATUS_PAID) {
                 $payment->update(['status' => Payment::STATUS_REFUNDED]);
+
+                $commission = $payment->commissionRecord;
+
+                if ($commission !== null && $commission->status === CommissionRecord::STATUS_RECORDED) {
+                    $commission->update(['status' => CommissionRecord::STATUS_REVERSED]);
+                }
+
                 $this->applyRefundedSideEffects($payment->fresh());
+                $fullyRefunded = true;
             }
 
             return $refund;
         });
+
+        if ($fullyRefunded) {
+            Notification::send($payment->user, new PaymentStatusChanged(
+                'Refund issued',
+                "{$payment->reference} was refunded in full.",
+                $payment->payableUrl(),
+            ));
+        }
+
+        return $refund;
     }
 
     /**

@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Appointment;
 use App\Models\Payment;
-use App\Models\ServiceOrder;
 use App\Support\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,10 +55,6 @@ class PaymentCheckoutController extends Controller
 
     private function payableUrl(Payment $payment): string
     {
-        return match (true) {
-            $payment->payable instanceof ServiceOrder => '/customer/orders/'.$payment->payable->id,
-            $payment->payable instanceof Appointment => '/customer/appointments',
-            default => '/customer',
-        };
+        return $payment->payableUrl();
     }
 }

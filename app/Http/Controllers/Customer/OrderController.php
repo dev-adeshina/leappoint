@@ -7,6 +7,7 @@ use App\Models\CaseMilestone;
 use App\Models\Inquiry;
 use App\Models\ServiceOrder;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): Response
     {
-        $orders = ServiceOrder::query()
+        $orderPage = ServiceOrder::query()
             ->with([
                 'customer',
                 'providerAccount.profile',
@@ -31,13 +32,15 @@ class OrderController extends Controller
             ])
             ->where('customer_user_id', $request->user()->id)
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(20);
 
-        $inquiries = Inquiry::query()
+        $inquiryPage = Inquiry::query()
             ->with(['customer', 'providerAccount.profile', 'serviceListing', 'quotes'])
             ->where('customer_user_id', $request->user()->id)
             ->orderByDesc('created_at')
-            ->get()
+            ->paginate(20, ['*'], 'inquiries_page');
+
+        $inquiries = $inquiryPage->getCollection()
             ->map(function (Inquiry $inquiry) {
                 $quote = $inquiry->quotes->last();
 
@@ -50,10 +53,11 @@ class OrderController extends Controller
             ->all();
 
         return Inertia::render('customer/orders', [
-            'orders' => $orders
+            'orders' => $orderPage->getCollection()
                 ->map(fn (ServiceOrder $order) => MarketplacePresenter::order($order, includeMilestones: true, customerVisibleOnly: true))
                 ->all(),
             'inquiries' => $inquiries,
+            'pagination' => PaginationPresenter::meta($orderPage),
         ]);
     }
 
@@ -73,6 +77,8 @@ class OrderController extends Controller
             'milestones.history.changer',
             'notes.author',
             'payments',
+            'reviews.user',
+            'reviews.providerAccount.profile',
         ]);
 
         $visibleMilestones = $order->milestones
@@ -81,6 +87,8 @@ class OrderController extends Controller
 
         $order->setRelation('milestones', $visibleMilestones);
 
+        $review = $order->reviews->first();
+
         return Inertia::render('customer/order-detail', [
             'order' => MarketplacePresenter::order($order, includeMilestones: true, customerVisibleOnly: true),
             'notes' => $order->notes
@@ -88,6 +96,8 @@ class OrderController extends Controller
                 ->map(fn ($note) => MarketplacePresenter::note($note))
                 ->values()
                 ->all(),
+            'canReview' => $order->status === ServiceOrder::STATUS_COMPLETED && $review === null,
+            'review' => $review !== null ? MarketplacePresenter::review($review) : null,
         ]);
     }
 }

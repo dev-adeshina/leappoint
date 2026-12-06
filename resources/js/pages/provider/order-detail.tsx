@@ -59,10 +59,12 @@ export default function ProviderOrderDetail({
     order,
     customerUpdates,
     internalNotes,
+    workflowTemplates,
 }: {
     order: ServiceOrder;
     customerUpdates: FeedItem[];
     internalNotes: FeedItem[];
+    workflowTemplates: { id: string; name: string }[];
 }) {
     const applyMilestoneState = (id: string, state: MilestoneState) => {
         router.patch(
@@ -213,13 +215,72 @@ export default function ProviderOrderDetail({
                                 ) : (
                                     <p className="text-sm text-muted-foreground">
                                         No milestones yet. Apply a workflow
-                                        template when you start work on this
-                                        case (templates are managed in Admin,
-                                        Step 5).
+                                        template below to start this case.
                                     </p>
                                 )}
                             </CardContent>
                         </Card>
+
+                        {workflowTemplates.length > 0 ? (
+                            <Card className="py-0">
+                                <CardHeader className="px-5 pt-5 pb-2">
+                                    <CardTitle className="text-base">
+                                        Apply a workflow template
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Appends the template's steps to this
+                                        case. The template and other cases are
+                                        not changed.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="px-5 pb-6">
+                                    <Form
+                                        action={`/provider/orders/${order.id}/apply-template`}
+                                        method="post"
+                                        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                                    >
+                                        {({ processing }) => (
+                                            <>
+                                                <div className="grid flex-1 gap-2">
+                                                    <Label htmlFor="apply-template">
+                                                        Template
+                                                    </Label>
+                                                    <select
+                                                        id="apply-template"
+                                                        name="templateId"
+                                                        className="border-input focus-visible:ring-ring h-11 w-full rounded-lg border bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px]"
+                                                    >
+                                                        {workflowTemplates.map(
+                                                            (template) => (
+                                                                <option
+                                                                    key={
+                                                                        template.id
+                                                                    }
+                                                                    value={
+                                                                        template.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        template.name
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </div>
+                                                <Button
+                                                    type="submit"
+                                                    variant="outline"
+                                                    disabled={processing}
+                                                >
+                                                    Apply template
+                                                </Button>
+                                            </>
+                                        )}
+                                    </Form>
+                                </CardContent>
+                            </Card>
+                        ) : null}
 
                         <Card className="py-0">
                             <CardHeader className="px-5 pt-5 pb-2">

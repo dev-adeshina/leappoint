@@ -7,6 +7,7 @@ use App\Models\ProviderAccount;
 use App\Models\ServiceCategory;
 use App\Models\ServiceListing;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -36,17 +37,18 @@ class ServiceController extends Controller
 
         abort_if($account === null, 404);
 
-        $listings = ServiceListing::query()
+        $listingPage = ServiceListing::query()
             ->with(['category', 'providerAccount.profile'])
             ->whereIn('provider_account_id', $accountIds)
             ->orderBy('name')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/services', [
             'provider' => MarketplacePresenter::provider($account),
-            'listings' => $listings
+            'listings' => $listingPage->getCollection()
                 ->map(fn (ServiceListing $listing) => MarketplacePresenter::listing($listing))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($listingPage),
             'categories' => ServiceCategory::query()
                 ->where('status', 'active')
                 ->orderBy('name')

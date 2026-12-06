@@ -1,12 +1,16 @@
 import {
+    Bell,
     Building2,
     CalendarDays,
     FolderOpen,
     Inbox,
     LayoutGrid,
+    LifeBuoy,
+    ListChecks,
     Mail,
     Plane,
     Settings2,
+    Star,
     Users,
 } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
@@ -75,6 +79,12 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
                     badge: unreadMessages || undefined,
                 },
                 {
+                    title: 'Notifications',
+                    href: '/provider/notifications',
+                    icon: Bell,
+                    group: 'Workspace',
+                },
+                {
                     title: 'Clients',
                     href: '/provider/clients',
                     icon: Users,
@@ -87,6 +97,18 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
                     group: 'Manage',
                 },
                 {
+                    title: 'Workflow templates',
+                    href: '/provider/workflow-templates',
+                    icon: ListChecks,
+                    group: 'Manage',
+                },
+                {
+                    title: 'Reviews',
+                    href: '/provider/reviews',
+                    icon: Star,
+                    group: 'Manage',
+                },
+                {
                     title: 'Services & profile',
                     href: '/provider/services',
                     icon: Settings2,
@@ -96,6 +118,12 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
                     title: 'Team & access',
                     href: '/provider/team',
                     icon: Building2,
+                    group: 'Manage',
+                },
+                {
+                    title: 'Support',
+                    href: '/provider/support',
+                    icon: LifeBuoy,
                     group: 'Manage',
                 },
             ]}

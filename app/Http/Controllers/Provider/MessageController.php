@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Provider;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,16 +19,17 @@ class MessageController extends Controller
     {
         $user = $request->user();
 
-        $conversations = Conversation::query()
+        $conversationPage = Conversation::query()
             ->whereHas('participants', fn ($query) => $query->where('user_id', $user->id))
             ->with(['participants.user', 'messages.sender'])
             ->orderByDesc('updated_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/messages', [
-            'conversations' => $conversations
+            'conversations' => $conversationPage->getCollection()
                 ->map(fn (Conversation $conversation) => MarketplacePresenter::conversation($conversation, $user))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($conversationPage),
         ]);
     }
 }

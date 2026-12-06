@@ -31,4 +31,10 @@ class AppointmentPolicy
         return $user->id === $appointment->customer_user_id
             || $this->belongsToProvider($user, $appointment->providerAccount);
     }
+
+    public function reschedule(User $user, Appointment $appointment): bool
+    {
+        return $user->id === $appointment->customer_user_id
+            || $this->belongsToProvider($user, $appointment->providerAccount);
+    }
 }

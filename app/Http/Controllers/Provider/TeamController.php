@@ -7,6 +7,7 @@ use App\Models\ProviderAccount;
 use App\Models\ProviderMember;
 use App\Models\User;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -25,17 +26,18 @@ class TeamController extends Controller
     {
         $accountIds = ProviderAccountResolver::approvedAccountIdsFor($request->user());
 
-        $members = ProviderMember::query()
+        $memberPage = ProviderMember::query()
             ->with(['user', 'providerAccount.profile'])
             ->whereIn('provider_account_id', $accountIds)
             ->orderBy('role')
             ->orderBy('id')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/team', [
-            'members' => $members
+            'members' => $memberPage->getCollection()
                 ->map(fn (ProviderMember $member) => MarketplacePresenter::member($member))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($memberPage),
             'providerAccounts' => ProviderAccount::query()
                 ->with('profile')
                 ->whereIn('id', $accountIds)

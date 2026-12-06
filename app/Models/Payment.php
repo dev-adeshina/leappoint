@@ -74,4 +74,16 @@ class Payment extends Model
     {
         return $this->hasOne(CommissionRecord::class);
     }
+
+    /**
+     * Where the payer should land after checkout or verification.
+     */
+    public function payableUrl(): string
+    {
+        return match (true) {
+            $this->payable instanceof ServiceOrder => '/customer/orders/'.$this->payable->id,
+            $this->payable instanceof Appointment => '/customer/appointments',
+            default => '/customer',
+        };
+    }
 }

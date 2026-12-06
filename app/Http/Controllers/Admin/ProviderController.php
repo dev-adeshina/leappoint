@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProviderAccount;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,14 +19,16 @@ class ProviderController extends Controller
     {
         $query = $request->query('q', '');
 
-        $providers = ProviderAccount::query()
+        $providerPage = ProviderAccount::query()
             ->with(['profile', 'owner'])
             ->withCount(['listings' => fn ($builder) => $builder->where('status', 'published')])
             ->when($query !== '', fn ($builder) => $builder->whereHas('profile', fn ($profile) => $profile
                 ->where('name', 'like', "%{$query}%")
                 ->orWhere('location', 'like', "%{$query}%")))
             ->orderBy('id')
-            ->get();
+            ->paginate(20);
+
+        $providers = $providerPage->getCollection();
 
         return Inertia::render('admin/providers', [
             'providers' => $providers->map(fn (ProviderAccount $account) => [
@@ -33,6 +36,7 @@ class ProviderController extends Controller
                 'listingsCount' => $account->listings_count,
                 'accountStatus' => $account->status,
             ])->all(),
+            'pagination' => PaginationPresenter::meta($providerPage),
             'query' => $query,
         ]);
     }

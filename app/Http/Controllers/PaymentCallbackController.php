@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Appointment;
 use App\Models\Payment;
-use App\Models\ServiceOrder;
 use App\Support\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,13 +35,7 @@ class PaymentCallbackController extends Controller
             }
         }
 
-        $target = match (true) {
-            $payment?->payable instanceof ServiceOrder => '/customer/orders/'.$payment->payable->id,
-            $payment?->payable instanceof Appointment => '/customer/appointments',
-            default => '/customer',
-        };
-
-        $redirect = redirect($target);
+        $redirect = redirect($payment?->payableUrl() ?? '/customer');
 
         return $verificationFailed
             ? $redirect->withErrors(['payment' => 'We could not verify this payment yet. It will update automatically once the gateway confirms it.'])

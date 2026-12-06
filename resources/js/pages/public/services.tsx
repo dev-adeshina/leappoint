@@ -16,18 +16,32 @@ interface ServicesPageProps {
     services: ServiceListing[];
     categories: { id: number; name: string; count: number }[];
     destinations: string[];
+    providerTypes: string[];
+    languages: string[];
     filters: {
         q: string;
         category: string;
         destination: string;
         pricing: string;
+        providerType: string;
+        language: string;
+        availability: string;
     };
 }
+
+const providerTypeLabels: Record<string, string> = {
+    consultant: 'Consultant',
+    travel_agent: 'Travel agent',
+    tourism_agency: 'Tourism agency',
+    other: 'Other travel professional',
+};
 
 export default function Services({
     services,
     categories,
     destinations,
+    providerTypes,
+    languages,
     filters,
 }: ServicesPageProps) {
     const [query, setQuery] = useState(filters.q);
@@ -38,10 +52,21 @@ export default function Services({
             ? filters.pricing
             : 'all',
     );
+    const [providerType, setProviderType] = useState(filters.providerType);
+    const [language, setLanguage] = useState(filters.language);
+    const [availableOnly, setAvailableOnly] = useState(
+        filters.availability === 'available',
+    );
     const [showFilters, setShowFilters] = useState(false);
 
     const hasActiveFilters = Boolean(
-        query.trim() || category || destination || pricing !== 'all',
+        query.trim() ||
+        category ||
+        destination ||
+        pricing !== 'all' ||
+        providerType ||
+        language ||
+        availableOnly,
     );
 
     const visit = (next: {
@@ -49,6 +74,9 @@ export default function Services({
         category: string;
         destination: string;
         pricing: PricingFilter;
+        providerType: string;
+        language: string;
+        availability: boolean;
     }) => {
         const params: Record<string, string> = {};
 
@@ -68,22 +96,108 @@ export default function Services({
             params.pricing = next.pricing;
         }
 
+        if (next.providerType) {
+            params.providerType = next.providerType;
+        }
+
+        if (next.language) {
+            params.language = next.language;
+        }
+
+        if (next.availability) {
+            params.availability = 'available';
+        }
+
         router.get('/services', params, { preserveState: true, replace: true });
     };
 
+    const currentVisit = () =>
+        visit({
+            q: query,
+            category,
+            destination,
+            pricing,
+            providerType,
+            language,
+            availability: availableOnly,
+        });
+
     const applyCategory = (value: string) => {
         setCategory(value);
-        visit({ q: query, category: value, destination, pricing });
+        visit({
+            q: query,
+            category: value,
+            destination,
+            pricing,
+            providerType,
+            language,
+            availability: availableOnly,
+        });
     };
 
     const applyPricing = (value: PricingFilter) => {
         setPricing(value);
-        visit({ q: query, category, destination, pricing: value });
+        visit({
+            q: query,
+            category,
+            destination,
+            pricing: value,
+            providerType,
+            language,
+            availability: availableOnly,
+        });
     };
 
     const applyDestination = (value: string) => {
         setDestination(value);
-        visit({ q: query, category, destination: value, pricing });
+        visit({
+            q: query,
+            category,
+            destination: value,
+            pricing,
+            providerType,
+            language,
+            availability: availableOnly,
+        });
+    };
+
+    const applyProviderType = (value: string) => {
+        setProviderType(value);
+        visit({
+            q: query,
+            category,
+            destination,
+            pricing,
+            providerType: value,
+            language,
+            availability: availableOnly,
+        });
+    };
+
+    const applyLanguage = (value: string) => {
+        setLanguage(value);
+        visit({
+            q: query,
+            category,
+            destination,
+            pricing,
+            providerType,
+            language: value,
+            availability: availableOnly,
+        });
+    };
+
+    const applyAvailability = (value: boolean) => {
+        setAvailableOnly(value);
+        visit({
+            q: query,
+            category,
+            destination,
+            pricing,
+            providerType,
+            language,
+            availability: value,
+        });
     };
 
     const clearFilters = () => {
@@ -91,6 +205,9 @@ export default function Services({
         setCategory('');
         setDestination('');
         setPricing('all');
+        setProviderType('');
+        setLanguage('');
+        setAvailableOnly(false);
         router.get('/services', {}, { preserveState: true, replace: true });
     };
 
@@ -114,9 +231,7 @@ export default function Services({
                 <SearchFilterBar
                     query={query}
                     onQueryChange={setQuery}
-                    onSubmit={() =>
-                        visit({ q: query, category, destination, pricing })
-                    }
+                    onSubmit={() => currentVisit()}
                     placeholder="Search services, providers or destinations…"
                 />
 
@@ -240,6 +355,82 @@ export default function Services({
                                     ))}
                                 </div>
                             </fieldset>
+
+                            <fieldset>
+                                <legend className="px-2 text-sm font-medium">
+                                    Provider type
+                                </legend>
+                                <div className="mt-1.5 flex flex-col gap-0.5">
+                                    <button
+                                        type="button"
+                                        aria-pressed={!providerType}
+                                        onClick={() => applyProviderType('')}
+                                        className={filterOptionClasses(
+                                            !providerType,
+                                        )}
+                                    >
+                                        All providers
+                                    </button>
+                                    {providerTypes.map((type) => (
+                                        <button
+                                            key={type}
+                                            type="button"
+                                            aria-pressed={
+                                                providerType === type
+                                            }
+                                            onClick={() =>
+                                                applyProviderType(
+                                                    providerType === type
+                                                        ? ''
+                                                        : type,
+                                                )
+                                            }
+                                            className={filterOptionClasses(
+                                                providerType === type,
+                                            )}
+                                        >
+                                            {providerTypeLabels[type] ?? type}
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+
+                            <div className="px-2">
+                                <label
+                                    htmlFor="service-language-filter"
+                                    className="text-sm font-medium"
+                                >
+                                    Language
+                                </label>
+                                <select
+                                    id="service-language-filter"
+                                    value={language}
+                                    onChange={(event) =>
+                                        applyLanguage(event.target.value)
+                                    }
+                                    className="mt-1.5 h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                >
+                                    <option value="">All languages</option>
+                                    {languages.map((name) => (
+                                        <option key={name} value={name}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="px-2">
+                                <button
+                                    type="button"
+                                    aria-pressed={availableOnly}
+                                    onClick={() =>
+                                        applyAvailability(!availableOnly)
+                                    }
+                                    className={filterOptionClasses(availableOnly)}
+                                >
+                                    Has bookable consultations
+                                </button>
+                            </div>
 
                             <div className="px-2">
                                 <label

@@ -1,6 +1,7 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { CalendarDays, Plus } from 'lucide-react';
+import { CalendarDays, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/marketplace/confirm-dialog';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,8 @@ interface AvailabilityRule {
     consultationTypeId: string;
     consultationTitle: string;
     dayLabel: string;
+    dayOfWeek: number | null;
+    specificDate: string | null;
     startTime: string;
     endTime: string;
     timezone: string;
@@ -50,6 +53,10 @@ export default function ProviderAppointments({
     providerAccounts: { id: string; name: string }[];
 }) {
     const [showCreateForm, setShowCreateForm] = useState(false);
+    const [ruleToDelete, setRuleToDelete] = useState<AvailabilityRule | null>(
+        null,
+    );
+    const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
 
     const setAppointmentStatus = (id: string, status: AppointmentStatus) => {
         router.patch(
@@ -150,6 +157,105 @@ export default function ProviderAppointments({
                                                 </Button>
                                             </div>
                                         )}
+                                        {appointment.format === 'online' &&
+                                        ['requested', 'confirmed'].includes(
+                                            appointment.status,
+                                        ) ? (
+                                            <Form
+                                                action={`/provider/appointments/${appointment.id}`}
+                                                method="patch"
+                                                className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"
+                                            >
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="grid flex-1 gap-1">
+                                                            <Label
+                                                                htmlFor={`meeting-${appointment.id}`}
+                                                            >
+                                                                Meeting link
+                                                            </Label>
+                                                            <Input
+                                                                id={`meeting-${appointment.id}`}
+                                                                name="meetingDetails"
+                                                                defaultValue={
+                                                                    appointment.meetingDetails ??
+                                                                    ''
+                                                                }
+                                                                placeholder="https://meet.example.com/…"
+                                                            />
+                                                            {errors.meetingDetails ? (
+                                                                <p
+                                                                    role="alert"
+                                                                    className="text-sm font-medium text-red-600"
+                                                                >
+                                                                    {
+                                                                        errors.meetingDetails
+                                                                    }
+                                                                </p>
+                                                            ) : null}
+                                                        </div>
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Save link
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        ) : null}
+                                        {[
+                                            'requested',
+                                            'confirmed',
+                                            'rescheduling_requested',
+                                        ].includes(appointment.status) ? (
+                                            <Form
+                                                action={`/provider/appointments/${appointment.id}/reschedule`}
+                                                method="patch"
+                                                className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"
+                                            >
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="grid flex-1 gap-1">
+                                                            <Label
+                                                                htmlFor={`reschedule-${appointment.id}`}
+                                                            >
+                                                                Reschedule to
+                                                            </Label>
+                                                            <Input
+                                                                id={`reschedule-${appointment.id}`}
+                                                                type="datetime-local"
+                                                                name="startsAt"
+                                                            />
+                                                            {errors.startsAt ? (
+                                                                <p
+                                                                    role="alert"
+                                                                    className="text-sm font-medium text-red-600"
+                                                                >
+                                                                    {
+                                                                        errors.startsAt
+                                                                    }
+                                                                </p>
+                                                            ) : null}
+                                                        </div>
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Reschedule
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        ) : null}
                                     </CardContent>
                                 </Card>
                             ))
@@ -449,48 +555,432 @@ export default function ProviderAppointments({
                         Availability
                     </h2>
                     <Card className="py-0">
-                        <CardContent className="flex flex-col gap-2 px-5 py-4">
+                        <CardContent className="flex flex-col gap-4 px-5 py-4">
+                            {consultationTypes.length > 0 ? (
+                                <Form
+                                    action="/provider/appointments/availability"
+                                    method="post"
+                                    disableWhileProcessing
+                                    className="flex flex-col gap-3 border-b pb-4"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                                                <div className="grid gap-1">
+                                                    <Label htmlFor="availability-consultation">
+                                                        Consultation
+                                                    </Label>
+                                                    <select
+                                                        id="availability-consultation"
+                                                        name="consultationTypeId"
+                                                        required
+                                                        className={
+                                                            selectClasses
+                                                        }
+                                                    >
+                                                        {consultationTypes.map(
+                                                            (consultation) => (
+                                                                <option
+                                                                    key={
+                                                                        consultation.id
+                                                                    }
+                                                                    value={
+                                                                        consultation.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        consultation.title
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </div>
+                                                <div className="grid gap-1">
+                                                    <Label htmlFor="availability-day">
+                                                        Weekday
+                                                    </Label>
+                                                    <select
+                                                        id="availability-day"
+                                                        name="dayOfWeek"
+                                                        defaultValue=""
+                                                        className={
+                                                            selectClasses
+                                                        }
+                                                    >
+                                                        <option value="">
+                                                            No weekly repeat
+                                                        </option>
+                                                        {[
+                                                            'Sunday',
+                                                            'Monday',
+                                                            'Tuesday',
+                                                            'Wednesday',
+                                                            'Thursday',
+                                                            'Friday',
+                                                            'Saturday',
+                                                        ].map((day, index) => (
+                                                            <option
+                                                                key={day}
+                                                                value={index}
+                                                            >
+                                                                {day}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div className="grid gap-1">
+                                                    <Label htmlFor="availability-date">
+                                                        …or a date
+                                                    </Label>
+                                                    <Input
+                                                        id="availability-date"
+                                                        type="date"
+                                                        name="specificDate"
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                                <div className="grid gap-1">
+                                                    <Label htmlFor="availability-start">
+                                                        Start
+                                                    </Label>
+                                                    <Input
+                                                        id="availability-start"
+                                                        type="time"
+                                                        name="startTime"
+                                                        required
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                                <div className="grid gap-1">
+                                                    <Label htmlFor="availability-end">
+                                                        End
+                                                    </Label>
+                                                    <Input
+                                                        id="availability-end"
+                                                        type="time"
+                                                        name="endTime"
+                                                        required
+                                                        className={inputClasses}
+                                                    />
+                                                </div>
+                                            </div>
+                                            {errors.dayOfWeek ||
+                                            errors.startTime ||
+                                            errors.endTime ||
+                                            errors.consultationTypeId ? (
+                                                <p
+                                                    role="alert"
+                                                    className="text-sm font-medium text-red-600"
+                                                >
+                                                    {errors.dayOfWeek ??
+                                                        errors.startTime ??
+                                                        errors.endTime ??
+                                                        errors.consultationTypeId}
+                                                </p>
+                                            ) : null}
+                                            <Button
+                                                type="submit"
+                                                size="sm"
+                                                variant="outline"
+                                                className="w-fit"
+                                                disabled={processing}
+                                            >
+                                                <Plus aria-hidden="true" />
+                                                Add availability window
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : null}
+
                             {availability.length > 0 ? (
                                 availability.map((rule) => (
                                     <div
                                         key={rule.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm last:border-0"
+                                        className="border-b last:border-0"
                                     >
-                                        <span>
-                                            {rule.dayLabel}, {rule.startTime}–
-                                            {rule.endTime} ({rule.timezone}) —{' '}
-                                            <span className="text-muted-foreground">
-                                                {rule.consultationTitle}
+                                        <div className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                                            <span>
+                                                {rule.dayLabel},{' '}
+                                                {rule.startTime}–{rule.endTime}{' '}
+                                                ({rule.timezone}) —{' '}
+                                                <span className="text-muted-foreground">
+                                                    {rule.consultationTitle}
+                                                </span>
                                             </span>
-                                        </span>
-                                        <StatusBadge
-                                            status={
-                                                rule.isActive
-                                                    ? 'approved'
-                                                    : 'cancelled'
-                                            }
-                                            label={
-                                                rule.isActive
-                                                    ? 'Active'
-                                                    : 'Inactive'
-                                            }
-                                        />
+                                            <span className="flex items-center gap-2">
+                                                <StatusBadge
+                                                    status={
+                                                        rule.isActive
+                                                            ? 'approved'
+                                                            : 'cancelled'
+                                                    }
+                                                    label={
+                                                        rule.isActive
+                                                            ? 'Active'
+                                                            : 'Inactive'
+                                                    }
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() =>
+                                                        router.patch(
+                                                            `/provider/appointments/availability/${rule.id}`,
+                                                            {
+                                                                isActive:
+                                                                    !rule.isActive,
+                                                            },
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    {rule.isActive
+                                                        ? 'Deactivate'
+                                                        : 'Activate'}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-expanded={
+                                                        editingRuleId ===
+                                                        rule.id
+                                                    }
+                                                    onClick={() =>
+                                                        setEditingRuleId(
+                                                            editingRuleId ===
+                                                                rule.id
+                                                                ? null
+                                                                : rule.id,
+                                                        )
+                                                    }
+                                                >
+                                                    {editingRuleId === rule.id
+                                                        ? 'Close'
+                                                        : 'Edit'}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    className="text-destructive"
+                                                    onClick={() =>
+                                                        setRuleToDelete(rule)
+                                                    }
+                                                >
+                                                    <Trash2 aria-hidden="true" />
+                                                    Remove
+                                                </Button>
+                                            </span>
+                                        </div>
+                                        {editingRuleId === rule.id ? (
+                                            <Form
+                                                action={`/provider/appointments/availability/${rule.id}`}
+                                                method="patch"
+                                                disableWhileProcessing
+                                                onSuccess={() =>
+                                                    setEditingRuleId(null)
+                                                }
+                                                className="flex flex-col gap-3 pb-3"
+                                            >
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                                            <div className="grid gap-1">
+                                                                <Label
+                                                                    htmlFor={`edit-availability-day-${rule.id}`}
+                                                                >
+                                                                    Weekday
+                                                                </Label>
+                                                                <select
+                                                                    id={`edit-availability-day-${rule.id}`}
+                                                                    name="dayOfWeek"
+                                                                    defaultValue={
+                                                                        rule.dayOfWeek ??
+                                                                        ''
+                                                                    }
+                                                                    className={
+                                                                        selectClasses
+                                                                    }
+                                                                >
+                                                                    <option value="">
+                                                                        No
+                                                                        weekly
+                                                                        repeat
+                                                                    </option>
+                                                                    {[
+                                                                        'Sunday',
+                                                                        'Monday',
+                                                                        'Tuesday',
+                                                                        'Wednesday',
+                                                                        'Thursday',
+                                                                        'Friday',
+                                                                        'Saturday',
+                                                                    ].map(
+                                                                        (
+                                                                            day,
+                                                                            index,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    day
+                                                                                }
+                                                                                value={
+                                                                                    index
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    day
+                                                                                }
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                                </select>
+                                                            </div>
+                                                            <div className="grid gap-1">
+                                                                <Label
+                                                                    htmlFor={`edit-availability-date-${rule.id}`}
+                                                                >
+                                                                    …or a date
+                                                                </Label>
+                                                                <Input
+                                                                    id={`edit-availability-date-${rule.id}`}
+                                                                    type="date"
+                                                                    name="specificDate"
+                                                                    defaultValue={
+                                                                        rule.specificDate ??
+                                                                        ''
+                                                                    }
+                                                                    className={
+                                                                        inputClasses
+                                                                    }
+                                                                />
+                                                            </div>
+                                                            <div className="grid gap-1">
+                                                                <Label
+                                                                    htmlFor={`edit-availability-start-${rule.id}`}
+                                                                >
+                                                                    Start
+                                                                </Label>
+                                                                <Input
+                                                                    id={`edit-availability-start-${rule.id}`}
+                                                                    type="time"
+                                                                    name="startTime"
+                                                                    defaultValue={
+                                                                        rule.startTime
+                                                                    }
+                                                                    required
+                                                                    className={
+                                                                        inputClasses
+                                                                    }
+                                                                />
+                                                            </div>
+                                                            <div className="grid gap-1">
+                                                                <Label
+                                                                    htmlFor={`edit-availability-end-${rule.id}`}
+                                                                >
+                                                                    End
+                                                                </Label>
+                                                                <Input
+                                                                    id={`edit-availability-end-${rule.id}`}
+                                                                    type="time"
+                                                                    name="endTime"
+                                                                    defaultValue={
+                                                                        rule.endTime
+                                                                    }
+                                                                    required
+                                                                    className={
+                                                                        inputClasses
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        {errors.dayOfWeek ||
+                                                        errors.startTime ||
+                                                        errors.endTime ? (
+                                                            <p
+                                                                role="alert"
+                                                                className="text-sm font-medium text-red-600"
+                                                            >
+                                                                {errors.dayOfWeek ??
+                                                                    errors.startTime ??
+                                                                    errors.endTime}
+                                                            </p>
+                                                        ) : null}
+                                                        <div className="flex flex-wrap gap-2">
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                disabled={
+                                                                    processing
+                                                                }
+                                                            >
+                                                                Save window
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                onClick={() =>
+                                                                    setEditingRuleId(
+                                                                        null,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Cancel
+                                                            </Button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        ) : null}
                                     </div>
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-                                    No availability rules yet. Weekly rules
-                                    appear here once configured; the server
-                                    prevents double-booking.
+                                    No availability rules yet. Weekly or
+                                    date-specific rules appear here once
+                                    configured; the server prevents
+                                    double-booking.
                                 </p>
                             )}
-                            <p className="pt-2 text-xs text-pretty text-muted-foreground">
+                            <p className="text-xs text-pretty text-muted-foreground">
                                 Lead time and buffers are configured per
                                 consultation type; the server — not this screen
                                 — prevents double-booking.
                             </p>
                         </CardContent>
                     </Card>
+
+                    <ConfirmDialog
+                        open={ruleToDelete !== null}
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setRuleToDelete(null);
+                            }
+                        }}
+                        title="Remove this availability window?"
+                        description={
+                            ruleToDelete
+                                ? `${ruleToDelete.dayLabel}, ${ruleToDelete.startTime}–${ruleToDelete.endTime} for ${ruleToDelete.consultationTitle}.`
+                                : ''
+                        }
+                        confirmLabel="Remove"
+                        destructive
+                        onConfirm={() => {
+                            if (ruleToDelete) {
+                                router.delete(
+                                    `/provider/appointments/availability/${ruleToDelete.id}`,
+                                    { preserveScroll: true },
+                                );
+                            }
+                        }}
+                    />
                 </section>
             </div>
         </>

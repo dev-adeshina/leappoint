@@ -9,6 +9,7 @@ use App\Models\ProviderMember;
 use App\Models\ProviderProfile;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class ProviderApplicationController extends Controller
         $status = $request->query('status', '');
         $query = $request->query('q', '');
 
-        $applications = ProviderApplication::query()
+        $applicationPage = ProviderApplication::query()
             ->when($status !== '', fn ($builder) => $builder->where('status', $status))
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
                 $inner->where('business_name', 'like', "%{$query}%")
@@ -34,12 +35,13 @@ class ProviderApplicationController extends Controller
                     ->orWhere('email', 'like', "%{$query}%");
             }))
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('admin/provider-applications', [
-            'applications' => $applications
+            'applications' => $applicationPage->getCollection()
                 ->map(fn (ProviderApplication $application) => MarketplacePresenter::application($application))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($applicationPage),
             'filters' => ['status' => $status, 'q' => $query],
         ]);
     }

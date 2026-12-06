@@ -3,6 +3,7 @@ import { Compass, Menu } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
+import { Pagination } from '@/components/marketplace/pagination';
 import { PrototypeBanner } from '@/components/marketplace/prototype-banner';
 import { Button } from '@/components/ui/button';
 import {
@@ -52,6 +53,9 @@ export function BrandLogo({ dark = false }: { dark?: boolean }) {
 export default function PublicLayout({ children }: { children: ReactNode }) {
     const { url } = usePage();
     const path = url.split('?')[0];
+    const pagination = usePage().props.pagination as
+        | import('@/components/marketplace/pagination').PaginationMeta
+        | undefined;
     const [menuOpen, setMenuOpen] = useState(false);
 
     const linkClasses = (href: string) =>
@@ -163,6 +167,11 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
 
             <main id="main-content" className="flex-1">
                 {children}
+                {pagination ? (
+                    <div className="mx-auto w-full max-w-[1280px] px-4 pb-10 sm:px-6">
+                        <Pagination meta={pagination} />
+                    </div>
+                ) : null}
             </main>
 
             <footer className="relative overflow-hidden bg-[#1C1B17] text-stone-200">

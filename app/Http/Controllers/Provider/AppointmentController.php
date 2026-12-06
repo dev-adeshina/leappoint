@@ -7,11 +7,17 @@ use App\Models\Appointment;
 use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
 use App\Models\ProviderAccount;
+use App\Notifications\AppointmentBooked;
+use App\Support\ConsultationSlotValidator;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,11 +33,11 @@ class AppointmentController extends Controller
     {
         $accountIds = $this->accountIdsFor($request);
 
-        $appointments = Appointment::query()
+        $appointmentPage = Appointment::query()
             ->with(['consultationType', 'providerAccount.profile', 'customer', 'payments'])
             ->whereIn('provider_account_id', $accountIds)
             ->orderBy('starts_at')
-            ->get();
+            ->paginate(20);
 
         $consultationTypes = ConsultationType::query()
             ->with('providerAccount.profile')
@@ -56,9 +62,10 @@ class AppointmentController extends Controller
             ->all();
 
         return Inertia::render('provider/appointments', [
-            'appointments' => $appointments
+            'appointments' => $appointmentPage->getCollection()
                 ->map(fn (Appointment $appointment) => MarketplacePresenter::appointment($appointment))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($appointmentPage),
             'consultationTypes' => $consultationTypes
                 ->map(fn (ConsultationType $type) => MarketplacePresenter::consultation($type))
                 ->all(),
@@ -70,28 +77,257 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Update an appointment outcome (completed / cancelled / no-show / confirmed).
+     * Update an appointment outcome (completed / cancelled / no-show / confirmed)
+     * or store the meeting details for an online consultation.
      */
     public function update(Request $request, Appointment $appointment): RedirectResponse
     {
+        $this->authorize('update', $appointment);
+
         $validated = $request->validate([
-            'status' => ['required', Rule::in([
+            'status' => ['sometimes', Rule::in([
                 Appointment::STATUS_COMPLETED,
                 Appointment::STATUS_CANCELLED,
                 Appointment::STATUS_NO_SHOW,
                 Appointment::STATUS_CONFIRMED,
             ])],
+            // Rendered as a "Join meeting" link for the customer, so only
+            // http(s) URLs are acceptable (no javascript:, data:, …).
+            'meetingDetails' => ['sometimes', 'nullable', 'string', 'max:2048', 'regex:/\Ahttps?:\/\/[^\s]+\z/i'],
         ]);
 
-        $this->authorize('update', $appointment);
+        if (array_key_exists('meetingDetails', $validated)
+            && $validated['meetingDetails'] !== $appointment->meeting_details) {
+            $appointment->update(['meeting_details' => $validated['meetingDetails']]);
 
-        $appointment->update(['status' => $validated['status']]);
+            if (! empty($validated['meetingDetails'])) {
+                $this->notifyCustomer($appointment, 'A meeting link is ready for '
+                    .$appointment->consultationType->title.' on '
+                    .$appointment->starts_at->format('D j M Y H:i')
+                    .' ('.$appointment->timezone.').');
+            }
+        }
+
+        if (isset($validated['status']) && $validated['status'] !== $appointment->status) {
+            $appointment->update(['status' => $validated['status']]);
+
+            $appointment->statusHistory()->create([
+                'status' => $validated['status'],
+                'changed_by' => $request->user()->id,
+                'note' => 'Updated by provider.',
+            ]);
+
+            $this->notifyCustomer($appointment, 'Your appointment for '
+                .$appointment->consultationType->title.' on '
+                .$appointment->starts_at->format('D j M Y H:i')
+                .' ('.$appointment->timezone.') was marked '
+                .str_replace('_', ' ', $validated['status']).' by the provider.');
+        }
+
+        return back();
+    }
+
+    /**
+     * Move an appointment to a new time, re-validating availability and
+     * overlaps on the server.
+     */
+    public function reschedule(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('reschedule', $appointment);
+
+        $validated = $request->validate([
+            'startsAt' => ['required', 'date'],
+        ]);
+
+        $consultation = $appointment->consultationType;
+        $start = CarbonImmutable::parse($validated['startsAt'], $consultation->timezone);
+        $end = $start->addMinutes($consultation->duration_minutes);
+
+        try {
+            ConsultationSlotValidator::ensureAvailable($start, $consultation, 'startsAt');
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
+
+        $overlaps = Appointment::query()
+            ->whereKeyNot($appointment->id)
+            ->where('consultation_type_id', $consultation->id)
+            ->where('status', '!=', Appointment::STATUS_CANCELLED)
+            ->where('starts_at', '<', $end)
+            ->where('ends_at', '>', $start)
+            ->exists();
+
+        if ($overlaps) {
+            return back()->withErrors(['startsAt' => 'Another appointment already overlaps that time.']);
+        }
+
+        // Resolving a customer's reschedule request confirms the new time;
+        // a direct provider reschedule keeps the existing status.
+        $newStatus = $appointment->status === Appointment::STATUS_RESCHEDULING_REQUESTED
+            ? Appointment::STATUS_CONFIRMED
+            : $appointment->status;
+
+        $appointment->update([
+            'starts_at' => $start,
+            'ends_at' => $end,
+            'status' => $newStatus,
+        ]);
 
         $appointment->statusHistory()->create([
-            'status' => $validated['status'],
+            'status' => $newStatus,
             'changed_by' => $request->user()->id,
-            'note' => 'Updated by provider.',
+            'note' => 'Rescheduled by provider to '.$start->format('D j M Y H:i').' ('.$consultation->timezone.').',
         ]);
+
+        $this->notifyCustomer($appointment, 'Your appointment for '.$consultation->title
+            .' was rescheduled to '.$start->format('D j M Y H:i')
+            .' ('.$consultation->timezone.').');
+
+        return back();
+    }
+
+    /**
+     * Tell the customer about a provider-side appointment change.
+     */
+    private function notifyCustomer(Appointment $appointment, string $description): void
+    {
+        if ($appointment->customer !== null) {
+            Notification::send($appointment->customer, new AppointmentBooked(
+                'Appointment update',
+                $description,
+                '/customer/appointments',
+            ));
+        }
+    }
+
+    /**
+     * Add an availability window for one of the user's consultation types.
+     */
+    public function storeAvailability(Request $request): RedirectResponse
+    {
+        $consultationTypeIds = ConsultationType::query()
+            ->whereIn('provider_account_id', $this->accountIdsFor($request))
+            ->pluck('id')
+            ->all();
+
+        $validated = $request->validate([
+            'consultationTypeId' => ['required', Rule::in($consultationTypeIds)],
+            'dayOfWeek' => ['nullable', 'integer', 'between:0,6'],
+            'specificDate' => ['nullable', 'date'],
+            'startTime' => ['required', 'date_format:H:i'],
+            'endTime' => ['required', 'date_format:H:i', 'after:startTime'],
+            'isActive' => ['nullable', 'boolean'],
+        ]);
+
+        $consultation = ConsultationType::query()->findOrFail((int) $validated['consultationTypeId']);
+
+        $this->authorize('update', $consultation);
+
+        $hasDay = isset($validated['dayOfWeek']);
+        $hasDate = ! empty($validated['specificDate']);
+
+        if ($hasDay === $hasDate) {
+            return back()->withErrors(['dayOfWeek' => 'Choose either a weekday or a specific date.'])->withInput();
+        }
+
+        $overlaps = ConsultationAvailability::query()
+            ->where('consultation_type_id', $consultation->id)
+            ->where(fn ($builder) => $hasDay
+                ? $builder->where('day_of_week', (int) $validated['dayOfWeek'])
+                : $builder->whereDate('specific_date', $validated['specificDate']))
+            ->where('start_time', '<', $validated['endTime'])
+            ->where('end_time', '>', $validated['startTime'])
+            ->exists();
+
+        if ($overlaps) {
+            return back()->withErrors(['startTime' => 'That window overlaps an existing availability rule.'])->withInput();
+        }
+
+        ConsultationAvailability::query()->create([
+            'consultation_type_id' => $consultation->id,
+            'day_of_week' => $hasDay ? (int) $validated['dayOfWeek'] : null,
+            'specific_date' => $hasDate ? $validated['specificDate'] : null,
+            'start_time' => $validated['startTime'],
+            'end_time' => $validated['endTime'],
+            'timezone' => $consultation->timezone,
+            'is_active' => (bool) ($validated['isActive'] ?? true),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Edit an availability window: its weekday/specific date, times, or
+     * active state.
+     */
+    public function updateAvailability(Request $request, ConsultationAvailability $availability): RedirectResponse
+    {
+        $this->authorize('update', $availability->consultationType);
+
+        $validated = $request->validate([
+            'dayOfWeek' => ['sometimes', 'nullable', 'integer', 'between:0,6'],
+            'specificDate' => ['sometimes', 'nullable', 'date'],
+            'startTime' => ['sometimes', 'date_format:H:i'],
+            'endTime' => ['sometimes', 'date_format:H:i'],
+            'isActive' => ['sometimes', 'boolean'],
+        ]);
+
+        $start = $validated['startTime'] ?? substr((string) $availability->start_time, 0, 5);
+        $end = $validated['endTime'] ?? substr((string) $availability->end_time, 0, 5);
+
+        if ($end <= $start) {
+            return back()->withErrors(['endTime' => 'The end time must be after the start time.']);
+        }
+
+        // Weekday and specific date are alternatives: when either is being
+        // changed, exactly one of the resulting values may be set.
+        $changesSchedule = array_key_exists('dayOfWeek', $validated)
+            || array_key_exists('specificDate', $validated);
+
+        $newDayOfWeek = array_key_exists('dayOfWeek', $validated)
+            ? $validated['dayOfWeek']
+            : $availability->day_of_week;
+        $newSpecificDate = array_key_exists('specificDate', $validated)
+            ? $validated['specificDate']
+            : $availability->specific_date?->format('Y-m-d');
+
+        if ($changesSchedule && (($newDayOfWeek === null) === (empty($newSpecificDate)))) {
+            return back()->withErrors(['dayOfWeek' => 'Choose either a weekday or a specific date.'])->withInput();
+        }
+
+        $overlaps = ConsultationAvailability::query()
+            ->where('consultation_type_id', $availability->consultation_type_id)
+            ->whereKeyNot($availability->id)
+            ->where(fn ($builder) => $newDayOfWeek !== null
+                ? $builder->where('day_of_week', (int) $newDayOfWeek)
+                : $builder->whereDate('specific_date', $newSpecificDate))
+            ->where('start_time', '<', $end)
+            ->where('end_time', '>', $start)
+            ->exists();
+
+        if ($overlaps) {
+            return back()->withErrors(['startTime' => 'That window overlaps an existing availability rule.'])->withInput();
+        }
+
+        $availability->update([
+            'day_of_week' => $changesSchedule ? $newDayOfWeek : $availability->day_of_week,
+            'specific_date' => $changesSchedule ? $newSpecificDate : $availability->specific_date,
+            'start_time' => $start,
+            'end_time' => $end,
+            'is_active' => (bool) ($validated['isActive'] ?? $availability->is_active),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Remove an availability window.
+     */
+    public function destroyAvailability(ConsultationAvailability $availability): RedirectResponse
+    {
+        $this->authorize('update', $availability->consultationType);
+
+        $availability->delete();
 
         return back();
     }

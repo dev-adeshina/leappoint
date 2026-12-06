@@ -47,6 +47,9 @@ const statusMap: Record<string, StatusMeta> = {
     pending: { label: 'Pending review', tone: 'warning' },
     approved: { label: 'Approved', tone: 'success' },
     rejected: { label: 'Rejected', tone: 'danger' },
+    published: { label: 'Published', tone: 'success' },
+    recorded: { label: 'Recorded', tone: 'success' },
+    reversed: { label: 'Reversed', tone: 'danger' },
     info_requested: { label: 'More information requested', tone: 'info' },
     open: { label: 'Open', tone: 'warning' },
     resolved: { label: 'Resolved', tone: 'success' },
@@ -58,6 +61,7 @@ const statusMap: Record<string, StatusMeta> = {
     active: { label: 'Active', tone: 'success' },
     // Bookings (prototype)
     pending_confirmation: { label: 'Pending confirmation', tone: 'warning' },
+    'action-required': { label: 'Action required', tone: 'warning' },
     available: { label: 'Available', tone: 'info' },
     failed: { label: 'Failed', tone: 'danger' },
 };

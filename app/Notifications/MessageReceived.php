@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,6 +11,7 @@ use Illuminate\Notifications\Notification;
 class MessageReceived extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RespectsNotificationPreferences;
 
     public function __construct(
         public string $title,
@@ -22,7 +24,7 @@ class MessageReceived extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return $this->preferredChannels($notifiable);
     }
 
     public function toMail(object $notifiable): MailMessage

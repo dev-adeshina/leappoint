@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProviderAccount;
+use App\Models\Review;
 use App\Models\ServiceCategory;
 use App\Models\ServiceListing;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -42,8 +44,11 @@ class PublicController extends Controller
         $category = $request->query('category', '');
         $destination = $request->query('destination', '');
         $pricing = $request->query('pricing', 'all');
+        $providerType = $request->query('providerType', '');
+        $language = $request->query('language', '');
+        $availability = $request->query('availability', '');
 
-        $listings = ServiceListing::query()
+        $listingPage = ServiceListing::query()
             ->published()
             ->with(['category', 'providerAccount.profile'])
             ->when($query !== '', function ($builder) use ($query) {
@@ -63,15 +68,49 @@ class PublicController extends Controller
             })
             ->when($pricing === 'fixed', fn ($builder) => $builder->whereNotNull('price'))
             ->when($pricing === 'quote', fn ($builder) => $builder->where('pricing_method', '!=', ServiceListing::PRICING_FIXED))
+            ->when($providerType !== '', fn ($builder) => $builder->whereHas(
+                'providerAccount',
+                fn ($account) => $account->where('provider_type', $providerType),
+            ))
+            ->when($language !== '', fn ($builder) => $builder->whereJsonContains('languages', $language))
+            ->when($availability === 'available', fn ($builder) => $builder->whereHas(
+                'providerAccount.consultationTypes',
+                fn ($consultation) => $consultation
+                    ->where('status', 'active')
+                    ->whereHas('availability', fn ($rule) => $rule->where('is_active', true)),
+            ))
             ->orderBy('name')
-            ->get();
+            ->paginate(12);
+
+        $listings = $listingPage->getCollection();
 
         return Inertia::render('public/services', [
             'services' => $listings->map(fn (ServiceListing $listing) => MarketplacePresenter::listing($listing))->all(),
+            'pagination' => PaginationPresenter::meta($listingPage),
             'categories' => $this->categoriesWithCounts(),
-            'destinations' => $listings
-                ->flatMap(fn (ServiceListing $listing) => collect($listing->destinations ?? []))
+            'destinations' => ServiceListing::query()
+                ->published()
+                ->pluck('destinations')
+                ->flatten()
+                ->filter()
                 ->unique()
+                ->sort()
+                ->values()
+                ->all(),
+            'providerTypes' => ProviderAccount::query()
+                ->whereHas('listings', fn ($builder) => $builder->published())
+                ->distinct()
+                ->orderBy('provider_type')
+                ->pluck('provider_type')
+                ->values()
+                ->all(),
+            'languages' => ServiceListing::query()
+                ->published()
+                ->pluck('languages')
+                ->flatten()
+                ->filter()
+                ->unique()
+                ->sort()
                 ->values()
                 ->all(),
             'filters' => [
@@ -79,6 +118,9 @@ class PublicController extends Controller
                 'category' => $category,
                 'destination' => $destination,
                 'pricing' => $pricing,
+                'providerType' => $providerType,
+                'language' => $language,
+                'availability' => $availability,
             ],
         ]);
     }
@@ -114,20 +156,23 @@ class PublicController extends Controller
     {
         $query = $request->query('q', '');
 
-        $providers = $this->approvedProvidersQuery()
+        $providerPage = $this->approvedProvidersQuery()
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->whereHas('profile', fn ($profile) => $profile
                     ->where('name', 'like', "%{$query}%")
                     ->orWhere('description', 'like', "%{$query}%")
                     ->orWhere('location', 'like', "%{$query}%"));
             })
-            ->get();
+            ->paginate(12);
+
+        $providers = $providerPage->getCollection();
 
         return Inertia::render('public/providers', [
             'providers' => $providers->map(fn (ProviderAccount $account) => [
                 ...MarketplacePresenter::provider($account),
                 'listingsCount' => $account->listings_count,
             ])->all(),
+            'pagination' => PaginationPresenter::meta($providerPage),
             'query' => $query,
         ]);
     }
@@ -148,6 +193,14 @@ class PublicController extends Controller
             ->orderBy('name')
             ->get();
 
+        $reviews = Review::query()
+            ->published()
+            ->with(['user', 'reviewable'])
+            ->where('provider_account_id', $provider->id)
+            ->latest()
+            ->take(20)
+            ->get();
+
         return Inertia::render('public/provider-profile', [
             'provider' => MarketplacePresenter::provider($provider),
             'services' => $services->map(fn (ServiceListing $listing) => MarketplacePresenter::listing($listing))->all(),
@@ -156,6 +209,11 @@ class PublicController extends Controller
                 ->map(fn ($consultation) => MarketplacePresenter::consultation($consultation))
                 ->values()
                 ->all(),
+            'reviews' => $reviews
+                ->map(fn (Review $review) => MarketplacePresenter::review($review))
+                ->values()
+                ->all(),
+            'reviewSummary' => MarketplacePresenter::reviewSummary($reviews),
         ]);
     }
 

@@ -7,8 +7,10 @@ use App\Models\CaseMilestone;
 use App\Models\CaseNote;
 use App\Models\ProviderAccount;
 use App\Models\ServiceOrder;
+use App\Models\WorkflowTemplate;
 use App\Notifications\CaseUpdateSent;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +30,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): Response
     {
-        $orders = ServiceOrder::query()
+        $orderPage = ServiceOrder::query()
             ->with([
                 'customer',
                 'providerAccount.profile',
@@ -38,12 +40,13 @@ class OrderController extends Controller
             ])
             ->whereIn('provider_account_id', $this->accountIdsFor($request))
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/orders', [
-            'orders' => $orders
+            'orders' => $orderPage->getCollection()
                 ->map(fn (ServiceOrder $order) => MarketplacePresenter::order($order, includeMilestones: true))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($orderPage),
         ]);
     }
 
@@ -76,6 +79,17 @@ class OrderController extends Controller
                 ->where('visibility', CaseNote::VISIBILITY_INTERNAL)
                 ->map(fn (CaseNote $note) => MarketplacePresenter::note($note))
                 ->values()
+                ->all(),
+            'workflowTemplates' => WorkflowTemplate::query()
+                ->withCount('milestones')
+                ->where('provider_account_id', $order->provider_account_id)
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (WorkflowTemplate $template) => [
+                    'id' => (string) $template->id,
+                    'name' => $template->name.' ('.$template->milestones_count.' steps)',
+                ])
                 ->all(),
         ]);
     }

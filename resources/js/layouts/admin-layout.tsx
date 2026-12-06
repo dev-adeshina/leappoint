@@ -6,8 +6,10 @@ import {
     LayoutGrid,
     LifeBuoy,
     ListChecks,
+    Percent,
     ScrollText,
     Shapes,
+    Star,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -83,9 +85,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     group: 'Operations',
                 },
                 {
+                    title: 'Commissions',
+                    href: '/admin/commissions',
+                    icon: Percent,
+                    group: 'Operations',
+                },
+                {
                     title: 'Support cases',
                     href: '/admin/support',
                     icon: LifeBuoy,
+                    group: 'Operations',
+                },
+                {
+                    title: 'Reviews',
+                    href: '/admin/reviews',
+                    icon: Star,
                     group: 'Operations',
                 },
                 {

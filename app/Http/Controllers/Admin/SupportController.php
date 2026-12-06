@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Conversation;
 use App\Models\ServiceOrder;
 use App\Models\SupportCase;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ class SupportController extends Controller
         $query = $request->query('q', '');
         $status = $request->query('status', '');
 
-        $cases = SupportCase::query()
+        $casePage = SupportCase::query()
             ->with(['opener', 'related'])
             ->when($status !== '', fn ($builder) => $builder->where('status', $status))
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
@@ -32,23 +34,35 @@ class SupportController extends Controller
                     ->orWhereHas('opener', fn ($opener) => $opener->where('name', 'like', "%{$query}%"));
             }))
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('admin/support', [
-            'cases' => $cases
+            'cases' => $casePage->getCollection()
                 ->map(fn (SupportCase $case) => MarketplacePresenter::supportCase($case))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($casePage),
             'filters' => ['q' => $query, 'status' => $status],
         ]);
     }
 
-    public function show(SupportCase $case): Response
+    public function show(Request $request, SupportCase $case): Response
     {
         $this->authorize('view', $case);
 
         $case->load(['opener', 'related', 'replies.author']);
 
         $relatedOrder = $case->related instanceof ServiceOrder ? $case->related : null;
+        $relatedConversation = $case->related instanceof Conversation ? $case->related : null;
+
+        if ($relatedConversation !== null) {
+            $relatedConversation->load(['participants.user', 'messages.sender']);
+
+            // Reading a customer conversation is a sensitive action: record it.
+            AuditLogger::log($request->user(), 'Viewed conversation for support', $case, [
+                'subject_label' => $case->subject,
+                'conversation_id' => $relatedConversation->id,
+            ]);
+        }
 
         return Inertia::render('admin/support-detail', [
             'supportCase' => MarketplacePresenter::supportCase($case),
@@ -63,6 +77,22 @@ class SupportController extends Controller
                 'orderNumber' => $relatedOrder->order_number,
                 'serviceName' => $relatedOrder->serviceListing->name,
                 'status' => $relatedOrder->status,
+            ] : null,
+            'relatedConversation' => $relatedConversation !== null ? [
+                'id' => (string) $relatedConversation->id,
+                'participants' => $relatedConversation->participants
+                    ->map(fn ($participant) => $participant->user->name)
+                    ->values()
+                    ->all(),
+                'messages' => $relatedConversation->messages
+                    ->map(fn ($message) => [
+                        'id' => (string) $message->id,
+                        'senderName' => $message->sender->name,
+                        'body' => $message->body,
+                        'timeLabel' => $message->created_at?->format('j M Y, H:i') ?? '',
+                    ])
+                    ->values()
+                    ->all(),
             ] : null,
         ]);
     }

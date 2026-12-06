@@ -90,6 +90,12 @@ class Appointment extends Model
         return $this->morphMany(Payment::class, 'payable');
     }
 
+    /** @return MorphMany<Review, $this> */
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(Review::class, 'reviewable');
+    }
+
     /** @return HasMany<AppointmentStatusHistory, $this> */
     public function statusHistory(): HasMany
     {

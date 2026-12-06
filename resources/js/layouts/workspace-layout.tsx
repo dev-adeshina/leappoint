@@ -3,6 +3,7 @@ import { Bell, Compass, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Fragment } from 'react';
+import { Pagination } from '@/components/marketplace/pagination';
 import { PrototypeBanner } from '@/components/marketplace/prototype-banner';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -71,6 +72,9 @@ export function WorkspaceLayout({
 }) {
     const { url } = usePage();
     const path = url.split('?')[0];
+    const pagination = usePage().props.pagination as
+        | import('@/components/marketplace/pagination').PaginationMeta
+        | undefined;
     const activeItem =
         navItems.find((item) => isActive(path, item.href)) ?? navItems[0];
     const utilityBadge = navItems.find((item) => item.badge)?.badge;
@@ -307,6 +311,9 @@ export function WorkspaceLayout({
                         className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8"
                     >
                         {children}
+                        {pagination ? (
+                            <Pagination meta={pagination} />
+                        ) : null}
                     </main>
                 </div>
             </div>

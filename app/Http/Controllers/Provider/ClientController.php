@@ -8,6 +8,7 @@ use App\Models\ProviderClient;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ class ClientController extends Controller
     {
         $query = $request->query('q', '');
 
-        $clients = ProviderClient::query()
+        $clientPage = ProviderClient::query()
             ->whereIn('provider_account_id', ProviderAccountResolver::approvedAccountIdsFor($request->user()))
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
                 $inner->where('name', 'like', "%{$query}%")
@@ -32,12 +33,13 @@ class ClientController extends Controller
                     ->orWhere('location', 'like', "%{$query}%");
             }))
             ->orderBy('name')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/clients', [
-            'clients' => $clients
+            'clients' => $clientPage->getCollection()
                 ->map(fn (ProviderClient $client) => MarketplacePresenter::client($client))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($clientPage),
             'query' => $query,
         ]);
     }

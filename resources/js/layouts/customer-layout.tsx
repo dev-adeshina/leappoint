@@ -3,6 +3,7 @@ import {
     CalendarDays,
     FolderOpen,
     LayoutGrid,
+    LifeBuoy,
     Mail,
     Plane,
     Settings,
@@ -82,6 +83,12 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
                     icon: Bell,
                     group: 'Account',
                     badge: serverUnreadNotifications || undefined,
+                },
+                {
+                    title: 'Support',
+                    href: '/customer/support',
+                    icon: LifeBuoy,
+                    group: 'Account',
                 },
                 {
                     title: 'Profile & preferences',

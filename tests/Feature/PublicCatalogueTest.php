@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ConsultationAvailability;
 use App\Models\ConsultationType;
 use App\Models\Inquiry;
 use App\Models\ProviderAccount;
@@ -129,5 +130,81 @@ test('consultation booking page generates slots from availability', function () 
             ->component('customer/book-consultation')
             ->where('consultation.title', 'Student visa strategy consultation')
             ->has('slots'),
+        );
+});
+
+test('services list endpoints paginate results', function () {
+    ServiceListing::factory()->count(13)->create();
+
+    $this->get('/services')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/services')
+            ->has('services', 12)
+            ->where('pagination.total', 13)
+            ->where('pagination.lastPage', 2),
+        );
+
+    $this->get('/services?page=2')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/services')
+            ->has('services', 1)
+            ->where('pagination.currentPage', 2),
+        );
+});
+
+test('services can be filtered by provider type and language', function () {
+    $consultant = ProviderAccount::factory()->create(['provider_type' => 'consultant']);
+    $agent = ProviderAccount::factory()->create(['provider_type' => 'travel_agent']);
+
+    ServiceListing::factory()->create([
+        'provider_account_id' => $consultant->id,
+        'languages' => ['English', 'French'],
+    ]);
+    ServiceListing::factory()->create([
+        'provider_account_id' => $agent->id,
+        'languages' => ['English', 'Polish'],
+    ]);
+
+    $this->get('/services?providerType=travel_agent')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/services')
+            ->has('services', 1)
+            ->where('services.0.providerId', (string) $agent->id),
+        );
+
+    $this->get('/services?language=French')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/services')
+            ->has('services', 1)
+            ->where('services.0.providerId', (string) $consultant->id),
+        );
+});
+
+test('services can be filtered to providers with bookable consultations', function () {
+    $bookable = ProviderAccount::factory()->create();
+    $unbookable = ProviderAccount::factory()->create();
+
+    ServiceListing::factory()->create(['provider_account_id' => $bookable->id]);
+    ServiceListing::factory()->create(['provider_account_id' => $unbookable->id]);
+
+    $consultation = ConsultationType::factory()->create([
+        'provider_account_id' => $bookable->id,
+        'status' => 'active',
+    ]);
+    ConsultationAvailability::factory()->create([
+        'consultation_type_id' => $consultation->id,
+        'is_active' => true,
+    ]);
+
+    $this->get('/services?availability=available')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/services')
+            ->has('services', 1)
+            ->where('services.0.providerId', (string) $bookable->id),
         );
 });

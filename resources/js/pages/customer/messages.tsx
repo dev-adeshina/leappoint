@@ -1,4 +1,4 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -40,7 +40,6 @@ export default function CustomerMessages({
             ? (initialConversation as string)
             : (conversationsProp[0]?.id ?? ''),
     );
-    const [reported, setReported] = useState(false);
     const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
 
     const selected = conversations.find((item) => item.id === selectedId);
@@ -53,7 +52,6 @@ export default function CustomerMessages({
     const selectConversation = (id: string) => {
         setSelectedId(id);
         setMobileThreadOpen(true);
-        setReported(false);
         setConversations((current) =>
             current.map((item) =>
                 item.id === id ? { ...item, unreadCount: 0 } : item,
@@ -229,6 +227,12 @@ export default function CustomerMessages({
                                 <p className="text-sm text-muted-foreground">
                                     {selected.contextLabel}
                                 </p>
+                                <Link
+                                    href={`/customer/support?relatedConversation=${selected.id}`}
+                                    className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                                >
+                                    Report this conversation
+                                </Link>
                             </div>
 
                             <div className="flex flex-col gap-3 px-5 py-4">
@@ -321,22 +325,17 @@ export default function CustomerMessages({
                                                 Signed in as{' '}
                                                 {auth?.user?.name ?? 'customer'}
                                             </span>
-                                            {reported ? (
-                                                <span className="text-sm text-emerald-700 dark:text-emerald-300">
-                                                    Reported to support
-                                                </span>
-                                            ) : (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setReported(true)
-                                                    }
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={`/customer/support?relatedConversation=${selected.id}`}
                                                 >
                                                     Report conversation
-                                                </Button>
-                                            )}
+                                                </Link>
+                                            </Button>
                                         </div>
                                     </div>
                                 )}

@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\ServiceOrder;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\Payments\PaymentException;
 use App\Support\Payments\PaymentService;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -21,7 +22,7 @@ class PaymentController extends Controller
 {
     public function index(): Response
     {
-        $payments = Payment::query()
+        $paymentPage = Payment::query()
             ->with([
                 'user',
                 'payable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
@@ -30,13 +31,13 @@ class PaymentController extends Controller
                 ]),
             ])
             ->latest('id')
-            ->take(100)
-            ->get();
+            ->paginate(50);
 
         return Inertia::render('admin/payments', [
-            'payments' => $payments
+            'payments' => $paymentPage->getCollection()
                 ->map(fn (Payment $payment) => MarketplacePresenter::payment($payment))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($paymentPage),
         ]);
     }
 

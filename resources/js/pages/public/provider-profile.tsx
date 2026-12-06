@@ -3,6 +3,7 @@ import { ArrowLeft, Clock3, Globe2, Languages, MapPin } from 'lucide-react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
+import { ReviewCard, ReviewStars } from '@/components/marketplace/review-card';
 import { ServiceCard } from '@/components/marketplace/service-card';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,8 @@ import { formatMoney } from '@/types/marketplace';
 import type {
     ConsultationType,
     Provider,
+    Review,
+    ReviewSummary,
     ServiceListing,
 } from '@/types/marketplace';
 
@@ -25,10 +28,14 @@ export default function ProviderProfile({
     provider,
     services,
     consultations,
+    reviews = [],
+    reviewSummary = { count: 0, average: null },
 }: {
     provider: Provider;
     services: ServiceListing[];
     consultations: ConsultationType[];
+    reviews?: Review[];
+    reviewSummary?: ReviewSummary;
 }) {
     return (
         <>
@@ -71,6 +78,22 @@ export default function ProviderProfile({
                             <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
                                 {provider.name}
                             </h1>
+                            {reviewSummary.average !== null ? (
+                                <div className="flex flex-wrap items-center gap-2 text-sm text-blue-100">
+                                    <ReviewStars
+                                        rating={Math.round(
+                                            reviewSummary.average,
+                                        )}
+                                    />
+                                    <span>
+                                        {reviewSummary.average.toFixed(1)} ·{' '}
+                                        {reviewSummary.count}{' '}
+                                        {reviewSummary.count === 1
+                                            ? 'review'
+                                            : 'reviews'}
+                                    </span>
+                                </div>
+                            ) : null}
                             <p className="max-w-3xl text-pretty text-blue-100">
                                 {provider.description}
                             </p>
@@ -128,11 +151,37 @@ export default function ProviderProfile({
                 </section>
 
                 <section
+                    aria-labelledby="provider-reviews"
+                    className="flex flex-col gap-4"
+                >
+                    <PageHeader
+                        title="Reviews"
+                        description="Only customers with a completed transaction can leave a review. Verified means the platform confirmed the underlying order or appointment."
+                    />
+                    {reviews.length > 0 ? (
+                        <Card className="py-0">
+                            <CardContent className="px-5 py-2">
+                                {reviews.map((review) => (
+                                    <ReviewCard
+                                        key={review.id}
+                                        review={review}
+                                    />
+                                ))}
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <EmptyState
+                            title="No reviews yet"
+                            description="This provider has not received any published reviews."
+                        />
+                    )}
+                </section>
+
+                <section
                     id="consultations"
                     aria-labelledby="provider-consultations"
                     className="flex scroll-mt-24 flex-col gap-4"
-                >
-                    <PageHeader
+                >                    <PageHeader
                         title="Consultations"
                         description="Book a free or paid consultation. Paid consultations are only confirmed after successful payment."
                     />

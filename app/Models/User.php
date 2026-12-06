@@ -28,7 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role', 'status'])]
+#[Fillable(['name', 'email', 'password', 'role', 'status', 'notification_preferences'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -95,6 +95,17 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Whether the user wants notifications on a channel ("email" or "in_app").
+     * Missing preferences default to on.
+     */
+    public function wantsNotification(string $channel): bool
+    {
+        $preferences = $this->notification_preferences ?? [];
+
+        return (bool) ($preferences[$channel] ?? true);
+    }
+
+    /**
      * Whether this user is an approved member (owner or team) of any provider.
      */
     public function hasApprovedProviderMembership(): bool
@@ -140,6 +151,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }

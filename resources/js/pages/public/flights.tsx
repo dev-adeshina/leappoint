@@ -1,11 +1,8 @@
-import { Link } from '@inertiajs/react';
-import { BedDouble, Plane, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { BedDouble, Plane } from 'lucide-react';
+import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
-import { BoardingPassCard } from '@/components/marketplace/boarding-pass-card';
 import { EmptyState } from '@/components/marketplace/empty-state';
-import { FlightRouteVisual } from '@/components/marketplace/flight-route-visual';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
@@ -20,54 +17,98 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
-import { mockFlightOffers } from '@/data/mock';
 import { formatMoney } from '@/types/marketplace';
-import type { FlightOffer } from '@/types/marketplace';
+import type { FlightOfferResult, FlightSlice } from '@/types/marketplace';
 
-const MAX_PRICE = 1000;
+interface FlightFilters {
+    origin: string;
+    destination: string;
+    departureDate: string;
+    returnDate: string;
+    passengers: number;
+    cabinClass: string;
+}
+
 const fieldClasses =
-    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30';
+    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30 uppercase placeholder:normal-case';
+const selectClasses =
+    'h-11 w-full rounded-xl border-0 border-input bg-muted px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30';
 
-export default function Flights() {
-    const [searched, setSearched] = useState(false);
-    const [searching, setSearching] = useState(false);
-    const [showFilters, setShowFilters] = useState(false);
-    const [tripType, setTripType] = useState<'round' | 'oneway'>('round');
-    const [nonStopOnly, setNonStopOnly] = useState(false);
-    const [maxPrice, setMaxPrice] = useState(MAX_PRICE);
-    const [selectedOffer, setSelectedOffer] = useState<FlightOffer | null>(
-        null,
+const cabinLabels: Record<string, string> = {
+    economy: 'Economy',
+    premium_economy: 'Premium economy',
+    business: 'Business',
+    first: 'First',
+};
+
+function formatTime(iso: string | null): string {
+    if (!iso) {
+        return '—';
+    }
+
+    const date = new Date(iso);
+
+    return Number.isNaN(date.getTime())
+        ? '—'
+        : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDay(iso: string | null): string {
+    if (!iso) {
+        return '';
+    }
+
+    const date = new Date(iso);
+
+    return Number.isNaN(date.getTime())
+        ? ''
+        : date.toLocaleDateString([], {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+          });
+}
+
+function stopsLabel(slice: FlightSlice): string {
+    if (slice.stops === 0) {
+        return 'Non-stop';
+    }
+
+    const via = slice.segments[0]?.destination_code;
+
+    return slice.stops === 1
+        ? `1 stop${via ? ` via ${via}` : ''}`
+        : `${slice.stops} stops`;
+}
+
+export default function Flights({
+    offers,
+    offerRequestId,
+    searched,
+    error,
+    preview,
+    filters,
+    bookingBasePath = '/customer/flights/book',
+}: {
+    offers: FlightOfferResult[] | null;
+    offerRequestId: string | null;
+    searched: boolean;
+    error: string | null;
+    preview: boolean;
+    filters: FlightFilters;
+    bookingBasePath?: string;
+}) {
+    const [tripType, setTripType] = useState<'round' | 'oneway'>(
+        filters.returnDate ? 'round' : 'oneway',
     );
-
-    const results = useMemo(
-        () =>
-            mockFlightOffers.filter(
-                (offer) =>
-                    offer.totalPrice <= maxPrice &&
-                    (!nonStopOnly || offer.stopsLabel === 'Non-stop'),
-            ),
-        [maxPrice, nonStopOnly],
-    );
-
-    const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        setSelectedOffer(null);
-        setSearching(true);
-        // Simulated provider latency so the loading skeleton is real (spec §12.1).
-        window.setTimeout(() => {
-            setSearched(true);
-            setSearching(false);
-        }, 650);
-    };
-
-    const resetFilters = () => {
-        setNonStopOnly(false);
-        setMaxPrice(MAX_PRICE);
-    };
+    const bookingError = (
+        usePage().props.errors as { booking?: string } | undefined
+    )?.booking;
+    const auth = (usePage().props.auth as { user?: unknown } | undefined)?.user;
 
     return (
         <div className="relative">
+            <Head title="Flights" />
             <AirplaneWatermark className="pointer-events-none absolute top-24 -right-16 size-96 rotate-45 text-foreground opacity-[0.05]" />
             <div className="relative mx-auto flex max-w-[1280px] flex-col gap-10 px-4 py-8 sm:px-6 lg:py-12">
                 <section
@@ -76,346 +117,423 @@ export default function Flights() {
                 >
                     <PageHeader
                         title="Flights"
-                        description="Search flights and book directly, or ask a provider to arrange a booking for you. Sample offers below are prototype data — not live inventory."
+                        description="Search flights and book directly, or ask a provider to arrange a booking for you."
                     />
 
-                    <form
-                        onSubmit={handleSearch}
+                    <Form
+                        method="get"
+                        action="/flights"
                         className="rounded-2xl border bg-card p-4 shadow-lg sm:p-5"
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div
-                                role="group"
-                                aria-label="Trip type"
-                                className="inline-flex rounded-full bg-muted p-1"
-                            >
-                                {(
-                                    [
-                                        ['round', 'Round trip'],
-                                        ['oneway', 'One way'],
-                                    ] as const
-                                ).map(([value, label]) => (
-                                    <button
-                                        key={value}
-                                        type="button"
-                                        aria-pressed={tripType === value}
-                                        onClick={() => setTripType(value)}
-                                        className={cn(
-                                            'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-                                            tripType === value
-                                                ? 'bg-[#1C1B17] text-white shadow-sm'
-                                                : 'text-muted-foreground hover:text-foreground',
-                                        )}
+                        {({ processing, errors }) => (
+                            <>
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div
+                                        role="group"
+                                        aria-label="Trip type"
+                                        className="inline-flex rounded-full bg-muted p-1"
                                     >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                            <span className="text-xs text-muted-foreground">
-                                Multi-city is not supported by the prototype
-                            </span>
-                        </div>
-
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-                            <div className="flex flex-col gap-1.5">
-                                <Label
-                                    htmlFor="flight-from"
-                                    className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                >
-                                    From
-                                </Label>
-                                <Input
-                                    id="flight-from"
-                                    placeholder="London (LHR)"
-                                    className={fieldClasses}
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                                <Label
-                                    htmlFor="flight-to"
-                                    className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                >
-                                    To
-                                </Label>
-                                <Input
-                                    id="flight-to"
-                                    placeholder="New York (JFK)"
-                                    className={fieldClasses}
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                                <Label
-                                    htmlFor="flight-departure"
-                                    className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                >
-                                    Departure
-                                </Label>
-                                <Input
-                                    id="flight-departure"
-                                    type="date"
-                                    className={fieldClasses}
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                                <Label
-                                    htmlFor="flight-travellers"
-                                    className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                >
-                                    Travellers
-                                </Label>
-                                <select
-                                    id="flight-travellers"
-                                    defaultValue="1"
-                                    className="h-11 w-full rounded-xl border-0 border-input bg-muted px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30"
-                                >
-                                    <option value="1">1 traveller</option>
-                                    <option value="2">2 travellers</option>
-                                    <option value="3">3 travellers</option>
-                                    <option value="4">4 travellers</option>
-                                </select>
-                            </div>
-                            <Button
-                                type="submit"
-                                className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]"
-                            >
-                                <Plane aria-hidden="true" />
-                                Search flights
-                            </Button>
-                        </div>
-                    </form>
-
-                    {searching ? (
-                        <div className="flex flex-col gap-3" aria-live="polite">
-                            <p className="sr-only">Searching sample flights…</p>
-                            <Skeleton className="h-36 w-full rounded-2xl" />
-                            <Skeleton className="h-36 w-full rounded-2xl" />
-                        </div>
-                    ) : searched ? (
-                        <>
-                            <div className="lg:hidden">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    aria-expanded={showFilters}
-                                    onClick={() =>
-                                        setShowFilters((value) => !value)
-                                    }
-                                >
-                                    <SlidersHorizontal aria-hidden="true" />
-                                    {showFilters
-                                        ? 'Hide filters'
-                                        : 'Show filters'}
-                                </Button>
-                            </div>
-                            <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-                                <Card
-                                    className={cn(
-                                        'py-0 lg:sticky lg:top-24',
-                                        !showFilters && 'hidden lg:block',
-                                    )}
-                                >
-                                    <CardHeader className="flex-row items-center justify-between px-5 pt-5 pb-2">
-                                        <CardTitle className="text-base">
-                                            Filters
-                                        </CardTitle>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={resetFilters}
-                                            className="h-auto px-1.5 py-0.5 text-xs"
-                                        >
-                                            <RotateCcw
-                                                aria-hidden="true"
-                                                className="size-3.5"
-                                            />
-                                            Reset
-                                        </Button>
-                                    </CardHeader>
-                                    <CardContent className="flex flex-col gap-5 px-5 pb-5">
-                                        <label className="flex items-center gap-2.5 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                checked={nonStopOnly}
-                                                onChange={(event) =>
-                                                    setNonStopOnly(
-                                                        event.target.checked,
-                                                    )
+                                        {(
+                                            [
+                                                ['round', 'Round trip'],
+                                                ['oneway', 'One way'],
+                                            ] as const
+                                        ).map(([value, label]) => (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                aria-pressed={
+                                                    tripType === value
                                                 }
-                                                className="size-4 rounded accent-primary"
-                                            />
-                                            Non-stop only
-                                        </label>
-                                        <div>
-                                            <label
-                                                htmlFor="flight-max-price"
-                                                className="flex items-center justify-between text-sm font-medium"
+                                                onClick={() =>
+                                                    setTripType(value)
+                                                }
+                                                className={
+                                                    tripType === value
+                                                        ? 'rounded-full bg-[#1C1B17] px-3.5 py-1.5 text-sm font-medium text-white shadow-sm transition-colors'
+                                                        : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+                                                }
                                             >
-                                                Max price
-                                                <span className="font-semibold text-primary">
-                                                    {formatMoney(
-                                                        maxPrice,
-                                                        'GBP',
-                                                    )}
-                                                </span>
-                                            </label>
-                                            <input
-                                                id="flight-max-price"
-                                                type="range"
-                                                min={300}
-                                                max={MAX_PRICE}
-                                                step={50}
-                                                value={maxPrice}
-                                                onChange={(event) =>
-                                                    setMaxPrice(
-                                                        Number(
-                                                            event.target.value,
-                                                        ),
-                                                    )
+                                                {label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                        Powered by Duffel
+                                    </span>
+                                </div>
+
+                                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-from"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            From (IATA)
+                                        </Label>
+                                        <Input
+                                            id="flight-from"
+                                            name="origin"
+                                            required
+                                            maxLength={3}
+                                            placeholder="LHR"
+                                            defaultValue={filters.origin}
+                                            className={fieldClasses}
+                                            aria-invalid={Boolean(
+                                                errors.origin,
+                                            )}
+                                        />
+                                        {errors.origin ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm font-medium text-red-600"
+                                            >
+                                                {errors.origin}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-to"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            To (IATA)
+                                        </Label>
+                                        <Input
+                                            id="flight-to"
+                                            name="destination"
+                                            required
+                                            maxLength={3}
+                                            placeholder="JFK"
+                                            defaultValue={filters.destination}
+                                            className={fieldClasses}
+                                            aria-invalid={Boolean(
+                                                errors.destination,
+                                            )}
+                                        />
+                                        {errors.destination ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm font-medium text-red-600"
+                                            >
+                                                {errors.destination}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-departure"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            Departure
+                                        </Label>
+                                        <Input
+                                            id="flight-departure"
+                                            name="departureDate"
+                                            type="date"
+                                            required
+                                            defaultValue={filters.departureDate}
+                                            className={fieldClasses}
+                                            aria-invalid={Boolean(
+                                                errors.departureDate,
+                                            )}
+                                        />
+                                        {errors.departureDate ? (
+                                            <p
+                                                role="alert"
+                                                className="text-sm font-medium text-red-600"
+                                            >
+                                                {errors.departureDate}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    {tripType === 'round' ? (
+                                        <div className="flex flex-col gap-1.5">
+                                            <Label
+                                                htmlFor="flight-return"
+                                                className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                            >
+                                                Return
+                                            </Label>
+                                            <Input
+                                                id="flight-return"
+                                                name="returnDate"
+                                                type="date"
+                                                defaultValue={
+                                                    filters.returnDate
                                                 }
-                                                className="mt-2 w-full accent-primary"
+                                                className={fieldClasses}
+                                                aria-invalid={Boolean(
+                                                    errors.returnDate,
+                                                )}
                                             />
-                                            <div className="flex justify-between text-xs text-muted-foreground">
-                                                <span>
-                                                    {formatMoney(300, 'GBP')}
-                                                </span>
-                                                <span>
-                                                    {formatMoney(
-                                                        MAX_PRICE,
-                                                        'GBP',
+                                            {errors.returnDate ? (
+                                                <p
+                                                    role="alert"
+                                                    className="text-sm font-medium text-red-600"
+                                                >
+                                                    {errors.returnDate}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-travellers"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            Travellers
+                                        </Label>
+                                        <select
+                                            id="flight-travellers"
+                                            name="passengers"
+                                            defaultValue={filters.passengers}
+                                            className={selectClasses}
+                                        >
+                                            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+                                                (count) => (
+                                                    <option
+                                                        key={count}
+                                                        value={count}
+                                                    >
+                                                        {count}{' '}
+                                                        {count === 1
+                                                            ? 'traveller'
+                                                            : 'travellers'}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-cabin"
+                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            Cabin
+                                        </Label>
+                                        <select
+                                            id="flight-cabin"
+                                            name="cabinClass"
+                                            defaultValue={filters.cabinClass}
+                                            className={selectClasses}
+                                        >
+                                            {Object.entries(cabinLabels).map(
+                                                ([value, label]) => (
+                                                    <option
+                                                        key={value}
+                                                        value={value}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </div>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]"
+                                    >
+                                        <Plane aria-hidden="true" />
+                                        {processing
+                                            ? 'Searching…'
+                                            : 'Search flights'}
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+
+                    {error || bookingError ? (
+                        <p
+                            role="alert"
+                            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+                        >
+                            {error ?? bookingError}
+                        </p>
+                    ) : null}
+
+                    {searched && offers === null ? (
+                        <div className="flex flex-col gap-3" aria-live="polite">
+                            <p className="sr-only">Searching flights…</p>
+                            <Skeleton className="h-36 w-full rounded-2xl" />
+                            <Skeleton className="h-36 w-full rounded-2xl" />
+                        </div>
+                    ) : searched && offers !== null ? (
+                        <div
+                            className="flex min-w-0 flex-col gap-3"
+                            aria-live="polite"
+                        >
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm text-muted-foreground">
+                                    {offers.length}{' '}
+                                    {offers.length === 1 ? 'flight' : 'flights'}{' '}
+                                    · {filters.origin} → {filters.destination}
+                                    {filters.returnDate
+                                        ? ` · return ${filters.returnDate}`
+                                        : ''}
+                                </p>
+                                {preview ? (
+                                    <StatusBadge
+                                        status="pending"
+                                        label="Preview fares"
+                                    />
+                                ) : null}
+                            </div>
+
+                            {offers.length > 0 ? (
+                                offers.map((offer) => (
+                                    <Card
+                                        key={offer.id}
+                                        className="py-0 transition-shadow hover:shadow-md"
+                                    >
+                                        <div className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center">
+                                            <div className="min-w-0 flex-1">
+                                                <div className="mb-3 flex flex-wrap items-center gap-2">
+                                                    <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                                        <Plane
+                                                            aria-hidden="true"
+                                                            className="size-4 rotate-45"
+                                                        />
+                                                    </span>
+                                                    <p className="text-sm font-semibold">
+                                                        {offer.owner_name ??
+                                                            'Airline'}
+                                                    </p>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {cabinLabels[
+                                                            filters.cabinClass
+                                                        ] ?? filters.cabinClass}
+                                                    </span>
+                                                </div>
+                                                <div className="flex flex-col gap-3">
+                                                    {offer.slices.map(
+                                                        (slice, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
+                                                            >
+                                                                <p className="text-lg font-bold tracking-tight">
+                                                                    {slice.origin_code ??
+                                                                        '—'}{' '}
+                                                                    {formatTime(
+                                                                        slice.departing_at,
+                                                                    )}
+                                                                </p>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    {slice.duration_label
+                                                                        ? `${slice.duration_label} · `
+                                                                        : ''}
+                                                                    {stopsLabel(
+                                                                        slice,
+                                                                    )}
+                                                                    {slice.segments
+                                                                        .map(
+                                                                            (
+                                                                                segment,
+                                                                            ) =>
+                                                                                segment.flight_number,
+                                                                        )
+                                                                        .filter(
+                                                                            Boolean,
+                                                                        )
+                                                                        .join(
+                                                                            ' · ',
+                                                                        )
+                                                                        ? ` · ${slice.segments
+                                                                              .map(
+                                                                                  (
+                                                                                      segment,
+                                                                                  ) =>
+                                                                                      segment.flight_number,
+                                                                              )
+                                                                              .filter(
+                                                                                  Boolean,
+                                                                              )
+                                                                              .join(
+                                                                                  ' · ',
+                                                                              )}`
+                                                                        : ''}
+                                                                </p>
+                                                                <p className="text-lg font-bold tracking-tight">
+                                                                    {formatTime(
+                                                                        slice.arriving_at,
+                                                                    )}{' '}
+                                                                    {slice.destination_code ??
+                                                                        '—'}
+                                                                </p>
+                                                                <p className="w-full text-xs text-muted-foreground">
+                                                                    {
+                                                                        slice.origin_name
+                                                                    }{' '}
+                                                                    →{' '}
+                                                                    {
+                                                                        slice.destination_name
+                                                                    }
+                                                                    {slice.departing_at
+                                                                        ? ` · ${formatDay(slice.departing_at)}`
+                                                                        : ''}
+                                                                </p>
+                                                            </div>
+                                                        ),
                                                     )}
-                                                </span>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-3 border-t pt-3 lg:w-44 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                                                <div className="lg:text-right">
+                                                    <p className="text-xl font-bold">
+                                                        {offer.total_amount !==
+                                                        null
+                                                            ? formatMoney(
+                                                                  Number(
+                                                                      offer.total_amount,
+                                                                  ),
+                                                                  offer.total_currency ??
+                                                                      'GBP',
+                                                              )
+                                                            : '—'}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        total · fare confirmed
+                                                        at booking
+                                                    </p>
+                                                </div>
+                                                <Button asChild>
+                                                    <Link
+                                                        href={
+                                                            auth
+                                                                ? `${bookingBasePath}/${offer.id}${offerRequestId ? `?offerRequestId=${encodeURIComponent(offerRequestId)}` : ''}`
+                                                                : '/customer/login'
+                                                        }
+                                                    >
+                                                        {auth
+                                                            ? 'Book this flight'
+                                                            : 'Log in to book'}
+                                                    </Link>
+                                                </Button>
                                             </div>
                                         </div>
-                                        <p className="text-xs text-pretty text-muted-foreground">
-                                            Only filters supported by the sample
-                                            data are shown. Live filters will
-                                            match what the booking provider
-                                            returns.
-                                        </p>
-                                    </CardContent>
-                                </Card>
-
-                                <div
-                                    className="flex min-w-0 flex-col gap-3"
-                                    aria-live="polite"
-                                >
-                                    <p className="text-sm text-muted-foreground">
-                                        {results.length} sample{' '}
-                                        {results.length === 1
-                                            ? 'flight'
-                                            : 'flights'}{' '}
-                                        ·{' '}
-                                        {tripType === 'round'
-                                            ? 'Round trip'
-                                            : 'One way'}
-                                    </p>
-
-                                    {results.length > 0 ? (
-                                        results.map((offer) => (
-                                            <Card
-                                                key={offer.id}
-                                                className={cn(
-                                                    'py-0 transition-shadow hover:shadow-md',
-                                                    selectedOffer?.id ===
-                                                        offer.id &&
-                                                        'border-primary ring-[3px] ring-primary/30',
-                                                )}
-                                            >
-                                                <div className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center">
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="mb-3 flex flex-wrap items-center gap-2">
-                                                            <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                                                <Plane
-                                                                    aria-hidden="true"
-                                                                    className="size-4 rotate-45"
-                                                                />
-                                                            </span>
-                                                            <p className="text-sm font-semibold">
-                                                                {offer.airline}
-                                                            </p>
-                                                            <StatusBadge
-                                                                status={
-                                                                    offer.bookingStatus
-                                                                }
-                                                                label="Available (sample)"
-                                                            />
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {
-                                                                    offer.stopsLabel
-                                                                }
-                                                            </span>
-                                                        </div>
-                                                        <FlightRouteVisual
-                                                            offer={offer}
-                                                        />
-                                                        <p className="mt-2 text-xs text-muted-foreground">
-                                                            {offer.restrictions}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex items-center justify-between gap-3 border-t pt-3 lg:w-44 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
-                                                        <div className="lg:text-right">
-                                                            <p className="text-xl font-bold">
-                                                                {formatMoney(
-                                                                    offer.totalPrice,
-                                                                    offer.currency,
-                                                                )}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground">
-                                                                total · sample
-                                                                fare
-                                                            </p>
-                                                        </div>
-                                                        <Button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setSelectedOffer(
-                                                                    offer,
-                                                                )
-                                                            }
-                                                            aria-pressed={
-                                                                selectedOffer?.id ===
-                                                                offer.id
-                                                            }
-                                                        >
-                                                            {selectedOffer?.id ===
-                                                            offer.id
-                                                                ? 'Preview shown'
-                                                                : 'Review booking'}
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            </Card>
-                                        ))
-                                    ) : (
-                                        <EmptyState
-                                            icon={Plane}
-                                            title="No sample flights match these filters"
-                                            description="Raise the max price or turn off “non-stop only” to see the other sample offers."
-                                            action={
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={resetFilters}
-                                                >
-                                                    Reset filters
-                                                </Button>
-                                            }
-                                        />
-                                    )}
-
-                                    {selectedOffer ? (
-                                        <BoardingPassCard
-                                            offer={selectedOffer}
-                                        />
-                                    ) : null}
-                                </div>
-                            </div>
-                        </>
+                                    </Card>
+                                ))
+                            ) : (
+                                <EmptyState
+                                    icon={Plane}
+                                    title="No flights found for this search"
+                                    description="Try different dates or nearby airport codes (for example a city code such as NYC or LON)."
+                                />
+                            )}
+                            <p className="text-xs text-pretty text-muted-foreground">
+                                Fares change quickly and offers expire — the
+                                fare is re-checked when you book, before any
+                                payment is taken.
+                            </p>
+                        </div>
                     ) : (
                         <EmptyState
                             icon={Plane}
-                            title="Search to see sample offers"
-                            description="Enter a route and dates above. Results in this prototype are clearly labelled sample data, shown after a search like the live product."
+                            title="Search to see flights"
+                            description="Enter airport codes and dates above — for example LHR to JFK. Airport codes are three letters."
                         />
                     )}
                 </section>
@@ -469,7 +587,8 @@ export default function Flights() {
                             Prefer help arranging travel? A provider can search
                             and book on your behalf using the same tools, and
                             the booking will appear in both your account and
-                            theirs.
+                            theirs. Provider-assisted booking opens in the next
+                            step.
                         </p>
                     </CardContent>
                 </Card>

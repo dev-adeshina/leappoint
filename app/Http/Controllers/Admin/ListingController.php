@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ServiceListing;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,19 +19,20 @@ class ListingController extends Controller
     {
         $query = $request->query('q', '');
 
-        $listings = ServiceListing::query()
+        $listingPage = ServiceListing::query()
             ->with(['category', 'providerAccount.profile'])
             ->when($query !== '', fn ($builder) => $builder->where(function ($inner) use ($query) {
                 $inner->where('name', 'like', "%{$query}%")
                     ->orWhereHas('providerAccount.profile', fn ($profile) => $profile->where('name', 'like', "%{$query}%"));
             }))
             ->orderBy('name')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('admin/listings', [
-            'listings' => $listings
+            'listings' => $listingPage->getCollection()
                 ->map(fn (ServiceListing $listing) => MarketplacePresenter::listing($listing))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($listingPage),
             'query' => $query,
         ]);
     }

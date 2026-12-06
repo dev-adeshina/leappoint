@@ -1,4 +1,4 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -221,6 +221,12 @@ export default function ProviderMessages({
                                 <p className="text-sm text-muted-foreground">
                                     {selected.contextLabel}
                                 </p>
+                                <Link
+                                    href={`/provider/support?relatedConversation=${selected.id}`}
+                                    className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                                >
+                                    Report this conversation
+                                </Link>
                             </div>
 
                             <div className="flex flex-col gap-3 px-5 py-4">

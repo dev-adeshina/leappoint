@@ -8,6 +8,7 @@ use App\Models\Quote;
 use App\Notifications\QuoteSent;
 use App\Support\AuditLogger;
 use App\Support\MarketplacePresenter;
+use App\Support\PaginationPresenter;
 use App\Support\ProviderAccountResolver;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class InquiryController extends Controller
         $query = $request->query('q', '');
         $status = $request->query('status', '');
 
-        $inquiries = Inquiry::query()
+        $inquiryPage = Inquiry::query()
             ->with(['customer', 'providerAccount.profile', 'serviceListing'])
             ->whereIn('provider_account_id', ProviderAccountResolver::approvedAccountIdsFor($request->user()))
             ->when($status === 'new', fn ($builder) => $builder->whereIn('status', [
@@ -40,12 +41,13 @@ class InquiryController extends Controller
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$query}%"));
             }))
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(20);
 
         return Inertia::render('provider/inquiries', [
-            'inquiries' => $inquiries
+            'inquiries' => $inquiryPage->getCollection()
                 ->map(fn (Inquiry $inquiry) => MarketplacePresenter::inquiry($inquiry))
                 ->all(),
+            'pagination' => PaginationPresenter::meta($inquiryPage),
             'filters' => ['q' => $query, 'status' => $status],
         ]);
     }
