@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
 import { Pagination } from '@/components/marketplace/pagination';
-import { PrototypeBanner } from '@/components/marketplace/prototype-banner';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -75,7 +74,6 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             >
                 Skip to content
             </a>
-            <PrototypeBanner />
 
             <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
                 <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-4 px-4 sm:px-6">
@@ -222,12 +220,6 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             outcomes.
                         </p>
                     </div>
-                </div>
-                <div className="border-t border-slate-800">
-                    <p className="mx-auto max-w-[1280px] px-4 py-4 text-xs text-muted-foreground sm:px-6">
-                        Prototype interface with dummy data — not a live
-                        service.
-                    </p>
                 </div>
             </footer>
         </div>

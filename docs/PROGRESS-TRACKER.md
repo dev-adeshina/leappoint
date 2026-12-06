@@ -507,7 +507,10 @@ not started, by design.
   component and fixed stale "prototype" copy on the consultation booking
   page. Travel results are no longer labelled by driver/token mode —
   note the Fake/test-token results are therefore indistinguishable in
-  the UI until live credentials are in use.
+  the UI until live credentials are in use. Follow-up same day: the top
+  "Prototype preview — dummy data only" banner component (public/
+  workspace/auth layouts) and the public footer prototype line were
+  also removed entirely.
 
 ## Next steps for the following agent (in order)
 

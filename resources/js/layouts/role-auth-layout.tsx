@@ -15,7 +15,6 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
 import { FibonacciSpiral } from '@/components/marketplace/fibonacci-spiral';
-import { PrototypeBanner } from '@/components/marketplace/prototype-banner';
 import { cn } from '@/lib/utils';
 
 type AuthVariant = 'customer' | 'provider' | 'admin';
@@ -134,7 +133,6 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-screen flex-col">
-            <PrototypeBanner />
             <div className="grid flex-1 lg:grid-cols-[1.618fr_1fr]">
                 <aside className="relative hidden flex-col overflow-hidden bg-[#1C1B17] p-[34px] text-white lg:flex xl:p-[55px]">
                     <span

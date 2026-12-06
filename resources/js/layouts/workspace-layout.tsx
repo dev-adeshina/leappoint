@@ -4,7 +4,6 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { Pagination } from '@/components/marketplace/pagination';
-import { PrototypeBanner } from '@/components/marketplace/prototype-banner';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
@@ -93,7 +92,6 @@ export function WorkspaceLayout({
             >
                 Skip to content
             </a>
-            <PrototypeBanner />
             <div className="flex flex-1 items-start">
                 <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e bg-card lg:flex">
                     <div className="border-b px-4 py-4">
@@ -311,9 +309,7 @@ export function WorkspaceLayout({
                         className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8"
                     >
                         {children}
-                        {pagination ? (
-                            <Pagination meta={pagination} />
-                        ) : null}
+                        {pagination ? <Pagination meta={pagination} /> : null}
                     </main>
                 </div>
             </div>
