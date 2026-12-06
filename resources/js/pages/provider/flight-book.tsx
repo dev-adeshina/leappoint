@@ -3,7 +3,6 @@ import { Plane } from 'lucide-react';
 import { FlightPassengerForm } from '@/components/marketplace/flight-passenger-form';
 import { FlightSliceSummary } from '@/components/marketplace/flight-slice-summary';
 import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -34,14 +33,12 @@ function splitName(name: string): { givenName: string; familyName: string } {
 export default function ProviderFlightBook({
     offer,
     offerRequestId,
-    preview,
     componentClientKey,
     clients,
     selectedClientId,
 }: {
     offer: FlightOfferResult;
     offerRequestId: string | null;
-    preview: boolean;
     componentClientKey: string | null;
     clients: ProviderClientOption[];
     selectedClientId: string | null;
@@ -82,12 +79,6 @@ export default function ProviderFlightBook({
                             <CardTitle className="text-base">
                                 {offer.owner_name ?? 'Airline'}
                             </CardTitle>
-                            {preview ? (
-                                <StatusBadge
-                                    status="pending"
-                                    label="Preview fare"
-                                />
-                            ) : null}
                         </div>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4 px-5 pb-5">

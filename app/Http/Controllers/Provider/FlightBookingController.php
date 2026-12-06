@@ -116,7 +116,6 @@ class FlightBookingController extends Controller
         return Inertia::render('provider/flight-book', [
             'offer' => $freshOffer,
             'offerRequestId' => $request->query('offerRequestId'),
-            'preview' => $flights->isPreview(),
             'componentClientKey' => $componentClientKey,
             'clients' => $clients,
             'selectedClientId' => $request->query('clientId'),

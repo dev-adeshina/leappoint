@@ -2,7 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import { BedDouble } from 'lucide-react';
 import { StayGuestForm } from '@/components/marketplace/stay-guest-form';
 import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMoney } from '@/types/marketplace';
@@ -11,7 +10,6 @@ import type { StayQuote } from '@/types/marketplace';
 export default function CustomerStayBook({
     quote,
     componentClientKey,
-    preview,
     guestsCount,
     roomsCount,
     searchResultId,
@@ -19,7 +17,6 @@ export default function CustomerStayBook({
 }: {
     quote: StayQuote;
     componentClientKey: string | null;
-    preview: boolean;
     guestsCount: number;
     roomsCount: number;
     searchResultId: string | null;
@@ -55,12 +52,6 @@ export default function CustomerStayBook({
                             <CardTitle className="text-base">
                                 {quote.accommodation?.name ?? 'Hotel'}
                             </CardTitle>
-                            {preview ? (
-                                <StatusBadge
-                                    status="pending"
-                                    label="Preview fare"
-                                />
-                            ) : null}
                         </div>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2 px-5 pb-5">

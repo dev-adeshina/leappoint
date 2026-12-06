@@ -499,6 +499,16 @@ not started, by design.
   search→rates→quote→booking (card + balance shapes), cancellation
   endpoint behaviour, webhook event names for stays.
 
+### 2026-12-06 (later) — Prototype/preview labelling removed (owner request)
+
+- Removed all travel "Preview fares/fare" badges and the `preview` prop
+  plumbing (search, rates, flight/stay book pages) plus both managers'
+  `isPreview()` helpers. Deleted the unused `PrototypePlaceholder`
+  component and fixed stale "prototype" copy on the consultation booking
+  page. Travel results are no longer labelled by driver/token mode —
+  note the Fake/test-token results are therefore indistinguishable in
+  the UI until live credentials are in use.
+
 ## Next steps for the following agent (in order)
 
 Follow [`IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md) — it is now the

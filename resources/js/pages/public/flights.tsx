@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -89,7 +88,6 @@ export default function Flights({
     offerRequestId,
     searched,
     error,
-    preview,
     filters,
     bookingBasePath = '/customer/flights/book',
 }: {
@@ -97,7 +95,6 @@ export default function Flights({
     offerRequestId: string | null;
     searched: boolean;
     error: string | null;
-    preview: boolean;
     filters: FlightFilters;
     bookingBasePath?: string;
 }) {
@@ -425,12 +422,6 @@ export default function Flights({
                                         ? ` · return ${filters.returnDate}`
                                         : ''}
                                 </p>
-                                {preview ? (
-                                    <StatusBadge
-                                        status="pending"
-                                        label="Preview fares"
-                                    />
-                                ) : null}
                             </div>
 
                             {offers.length > 0 ? (

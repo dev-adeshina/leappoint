@@ -2,7 +2,6 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { BedDouble, Search } from 'lucide-react';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
-import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -37,7 +36,6 @@ export default function Stays({
     error,
     filters,
     destinations,
-    preview,
     formAction = '/stays',
     ratesBasePath = '/stays',
 }: {
@@ -46,7 +44,6 @@ export default function Stays({
     error: string | null;
     filters: StayFilters;
     destinations: StayDestination[];
-    preview: boolean;
     bookingBasePath?: string;
     formAction?: string;
     ratesBasePath?: string;
@@ -246,12 +243,6 @@ export default function Stays({
                                     {filters.checkInDate} →{' '}
                                     {filters.checkOutDate}
                                 </p>
-                                {preview ? (
-                                    <StatusBadge
-                                        status="pending"
-                                        label="Preview fares"
-                                    />
-                                ) : null}
                             </div>
 
                             {results.length > 0 ? (

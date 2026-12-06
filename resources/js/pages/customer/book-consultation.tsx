@@ -30,7 +30,7 @@ function successCopy(
     if (status === 'awaiting_payment') {
         return {
             title: 'Time held — awaiting payment',
-            detail: 'Paid consultations are only confirmed after successful payment. Payments are connected in Phase 2, so this hold is a prototype.',
+            detail: 'Paid consultations are only confirmed after successful payment.',
         };
     }
 

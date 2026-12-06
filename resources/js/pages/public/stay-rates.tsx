@@ -19,14 +19,12 @@ export default function StayRates({
     searchResultId,
     rooms,
     error,
-    preview,
     bookingBasePath,
     context,
 }: {
     searchResultId: string;
     rooms: StayRoom[];
     error: string | null;
-    preview: boolean;
     bookingBasePath: string;
     context: {
         guestsCount: number;
@@ -62,12 +60,6 @@ export default function StayRates({
                     >
                         {error}
                     </p>
-                ) : null}
-
-                {preview ? (
-                    <div>
-                        <StatusBadge status="pending" label="Preview fares" />
-                    </div>
                 ) : null}
 
                 {rooms.length > 0 ? (

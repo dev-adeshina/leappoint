@@ -33,17 +33,4 @@ class FlightGatewayManager extends Manager
     {
         return new FakeFlightGateway((array) config('duffel.gateways.fake', []));
     }
-
-    /**
-     * Whether results should be labelled as preview inventory: always
-     * true for the fake driver, and true for Duffel test-mode tokens.
-     */
-    public function isPreview(): bool
-    {
-        if (! $this->driver() instanceof DuffelGateway) {
-            return true;
-        }
-
-        return str_contains((string) config('duffel.api_key', ''), 'test');
-    }
 }

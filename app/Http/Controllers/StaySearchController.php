@@ -90,7 +90,6 @@ class StaySearchController extends Controller
             'error' => $error,
             'filters' => $filters,
             'destinations' => $destinations,
-            'preview' => $stays->isPreview(),
             'bookingBasePath' => $bookingBasePath,
             'formAction' => $formAction,
             'ratesBasePath' => $ratesBasePath,
@@ -112,7 +111,6 @@ class StaySearchController extends Controller
             'searchResultId' => $searchResultId,
             'rooms' => $rooms,
             'error' => $error,
-            'preview' => $stays->isPreview(),
             'bookingBasePath' => $bookingBasePath,
             'context' => [
                 'guestsCount' => (int) $request->query('guests', 2),

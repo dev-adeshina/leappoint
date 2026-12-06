@@ -109,9 +109,6 @@ class FlightSearchController extends Controller
             'searched' => $searched,
             'error' => $error,
             'filters' => $filters,
-            // Honest labelling: fake-driver results and Duffel test-mode
-            // results are preview inventory, not bookable live fares.
-            'preview' => $flights->isPreview(),
             'bookingBasePath' => $bookingBasePath,
         ]);
     }

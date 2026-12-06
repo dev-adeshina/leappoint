@@ -37,7 +37,7 @@ function bookingPayload(array $overrides = []): array
     ], $overrides);
 }
 
-test('public stay search returns fake results in card mode with preview labelling', function () {
+test('public stay search returns results in card mode', function () {
     $this->get('/stays?'.http_build_query([
         'destination' => 'London, United Kingdom',
         'checkInDate' => now()->addDays(30)->toDateString(),
@@ -48,7 +48,6 @@ test('public stay search returns fake results in card mode with preview labellin
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('public/stays')
-            ->where('preview', true)
             ->has('results', 2)
             ->where('results.0.accommodation.name', 'The Marble Arch Hotel'),
         );

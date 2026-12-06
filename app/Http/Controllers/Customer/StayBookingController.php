@@ -39,7 +39,6 @@ class StayBookingController extends Controller
         return Inertia::render('customer/stay-book', [
             'quote' => $quote,
             'componentClientKey' => $componentClientKey,
-            'preview' => $stays->isPreview(),
             'guestsCount' => (int) $request->query('guests', 1),
             'roomsCount' => (int) $request->query('rooms', 1),
             'searchResultId' => $request->query('searchResultId'),

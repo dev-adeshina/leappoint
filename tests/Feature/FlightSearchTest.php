@@ -13,7 +13,6 @@ test('flights page renders an empty search form without searching', function () 
             ->component('public/flights')
             ->where('searched', false)
             ->where('offers', null)
-            ->where('preview', true),
         );
 });
 
