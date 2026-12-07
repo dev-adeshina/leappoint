@@ -36,13 +36,18 @@
 
         @fonts
 
+        {{-- Industrial Bauhaus landing type: Inter / Roboto / Source Code Pro --}}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&amp;family=Roboto:wght@300;400;500&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-body antialiased">
         <x-inertia::app />
     </body>
 </html>

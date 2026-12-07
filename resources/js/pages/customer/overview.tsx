@@ -169,7 +169,7 @@ export default function CustomerOverview({
                         value={stats.unreadMessages}
                         icon={Mail}
                         href="/customer/messages"
-                        iconClasses="bg-[#1C1B17]"
+                        iconClasses="bg-[#111317]"
                     />
                 </div>
 

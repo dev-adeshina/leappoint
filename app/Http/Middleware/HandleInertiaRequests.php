@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\WorkspaceUrl;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,14 +36,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
             ],
+            // Where this signed-in user's workspace lives, so public pages
+            // can offer "My workspace" instead of Sign in / Get started.
+            'workspaceUrl' => $user ? WorkspaceUrl::for($user) : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'unreadNotifications' => $request->user()?->unreadNotifications()->count() ?? 0,
+            'unreadNotifications' => $user?->unreadNotifications()->count() ?? 0,
         ];
     }
 }

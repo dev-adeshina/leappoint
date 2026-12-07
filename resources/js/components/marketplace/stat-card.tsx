@@ -30,7 +30,7 @@ export function StatCard({
             <CardContent className="flex items-start gap-3 px-5 py-4">
                 <span
                     className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-lg text-white shadow-[3px_3px_0_0_var(--ink)]',
+                        'flex size-10 shrink-0 items-center justify-center rounded-sharp text-white shadow-[3px_3px_0_0_var(--ink)]',
                         iconClasses,
                     )}
                 >

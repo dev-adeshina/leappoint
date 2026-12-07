@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Briefcase,
     CalendarCheck2,
-    Compass,
+    PlaneTakeoff,
     FolderOpen,
     ListChecks,
     MessagesSquare,
@@ -99,10 +99,13 @@ const variantConfig: Record<AuthVariant, VariantConfig> = {
     },
 };
 
+/**
+ * The Admin portal is deliberately not listed here: admins reach it
+ * directly at /admin/login, it is never advertised to signed-out visitors.
+ */
 const switcherItems: { variant: AuthVariant; label: string }[] = [
     { variant: 'customer', label: 'Customer' },
     { variant: 'provider', label: 'Provider' },
-    { variant: 'admin', label: 'Admin' },
 ];
 
 function variantFromPath(path: string): AuthVariant {
@@ -134,7 +137,7 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
     return (
         <div className="flex min-h-screen flex-col">
             <div className="grid flex-1 lg:grid-cols-[1.618fr_1fr]">
-                <aside className="relative hidden flex-col overflow-hidden bg-[#1C1B17] p-[34px] text-white lg:flex xl:p-[55px]">
+                <aside className="relative hidden flex-col overflow-hidden bg-[#111317] p-[34px] text-white lg:flex xl:p-[55px]">
                     <span
                         aria-hidden="true"
                         className="absolute inset-x-0 top-0 flex h-2"
@@ -151,14 +154,17 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
                         aria-label="Leappoint home"
                         className="relative flex w-fit items-center gap-2.5"
                     >
-                        <span className="flex size-10 items-center justify-center rounded-lg bg-bauhaus-blue text-white shadow-[3px_3px_0_0_rgba(255,255,255,0.35)]">
-                            <Compass aria-hidden="true" className="size-5" />
+                        <span className="flex size-10 items-center justify-center rounded-sharp bg-bauhaus-blue text-white shadow-[3px_3px_0_0_rgba(255,255,255,0.35)]">
+                            <PlaneTakeoff
+                                aria-hidden="true"
+                                className="size-5"
+                            />
                         </span>
                         <span className="leading-tight">
                             <span className="block font-semibold">
                                 Leappoint
                             </span>
-                            <span className="block text-xs text-stone-300">
+                            <span className="block text-xs text-steel-muted">
                                 Travel Services Marketplace
                             </span>
                         </span>
@@ -178,20 +184,20 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
                         <h2 className="mt-4 text-4xl leading-[1.08] font-semibold tracking-tight text-balance">
                             {config.headline}
                         </h2>
-                        <p className="mt-3 text-stone-300">{config.intro}</p>
+                        <p className="mt-3 text-steel-muted">{config.intro}</p>
                         <ul className="mt-8 flex flex-col gap-3">
                             {config.bullets.map((bullet) => (
                                 <li
                                     key={bullet.text}
-                                    className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3"
+                                    className="flex items-center gap-3 rounded-sharp border border-white/15 bg-white/5 px-4 py-3"
                                 >
                                     <span
                                         className={cn(
-                                            'flex size-9 shrink-0 items-center justify-center rounded-lg text-white',
+                                            'flex size-9 shrink-0 items-center justify-center rounded-sharp text-white',
                                             bullet.tileClass,
                                             bullet.tileClass ===
                                                 'bg-bauhaus-yellow' &&
-                                                'text-[#1C1B17]',
+                                                'text-[#111317]',
                                         )}
                                     >
                                         <bullet.icon
@@ -207,28 +213,28 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
                         </ul>
                     </div>
 
-                    <p className="relative flex items-center gap-2 text-xs text-stone-400">
+                    <p className="relative flex items-center gap-2 text-xs text-steel-muted">
                         <UserRound aria-hidden="true" className="size-3.5" />
                         Providers offer assistance — authorities make visa
                         decisions. No outcome is ever guaranteed.
                     </p>
                 </aside>
 
-                <main className="light-panel flex items-center justify-center bg-[#FBFAF6] p-5 sm:p-8">
+                <main className="light-panel flex items-center justify-center bg-white p-6 sm:p-10">
                     <div className="w-full max-w-md">
                         <Link
                             href="/"
                             aria-label="Leappoint home"
                             className="mb-6 flex items-center gap-2.5 lg:hidden"
                         >
-                            <span className="flex size-10 items-center justify-center rounded-lg bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)]">
-                                <Compass
+                            <span className="flex size-10 items-center justify-center rounded-sharp bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)]">
+                                <PlaneTakeoff
                                     aria-hidden="true"
                                     className="size-5"
                                 />
                             </span>
                             <span className="leading-tight">
-                                <span className="block font-semibold text-[#1C1B17]">
+                                <span className="block font-semibold text-[#111317]">
                                     Leappoint
                                 </span>
                                 <span className="block text-xs text-muted-foreground">
@@ -253,7 +259,7 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
                                     className={cn(
                                         'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors',
                                         item.variant === variant
-                                            ? 'bg-[#1C1B17] text-white shadow-sm'
+                                            ? 'bg-[#111317] text-white shadow-sm'
                                             : 'text-muted-foreground hover:text-foreground',
                                     )}
                                 >

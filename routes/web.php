@@ -50,8 +50,11 @@ use App\Http\Controllers\Provider\WorkflowTemplateController as ProviderWorkflow
 use App\Http\Controllers\ProviderApplicationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\StaySearchController;
 use App\Http\Controllers\SupportController;
+use App\Support\WorkspaceUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rules\Password;
@@ -88,6 +91,7 @@ Route::get('/attachments/{attachment}/download', [AttachmentController::class, '
     ->name('attachments.download');
 
 Route::get('/flights', [FlightSearchController::class, 'index'])->name('flights.index');
+Route::get('/flights/airports', [FlightSearchController::class, 'airports'])->name('flights.airports')->middleware('throttle:60,1');
 
 Route::get('/stays', [StaySearchController::class, 'index'])->name('stays.index');
 
@@ -121,13 +125,20 @@ Route::get('/provider/register', fn () => Inertia::render('provider/auth/registe
 
 Route::get('/admin/login', fn (Request $request) => Inertia::render('admin/auth/login', [
     'status' => $request->session()->get('status'),
-]))->name('admin.login');
+]))->middleware('admin.ip')->name('admin.login');
 
 // Admin accounts are provisioned by the platform owner — this page is an access request, not self-registration.
-Route::inertia('/admin/register', 'admin/auth/register')->name('admin.register');
+Route::inertia('/admin/register', 'admin/auth/register')->middleware('admin.ip')->name('admin.register');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    // Post-login entry point: Fortify's configured home (email-verification
+    // and password-reset redirects, authenticated visits to /login) and any
+    // stale intended URL land here — dispatch each user to their workspace
+    // (admin -> /admin, approved provider -> /provider, customer -> /customer)
+    // instead of rendering a generic dashboard page.
+    Route::get('dashboard', function (Request $request) {
+        return redirect()->to(WorkspaceUrl::for($request->user()));
+    })->name('dashboard');
 });
 
 // --- Customer workspace (signed-in users; data still prototype mocks until Block 4) ---
@@ -203,6 +214,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/customer/payments/{payment}/checkout', [PaymentCheckoutController::class, 'checkout'])->name('customer.payments.checkout');
 
     Route::post('/customer/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('customer.notifications.read-all');
+
+    Route::get('/customer/security', [SecurityController::class, 'edit'])->defaults('workspace', 'customer')->name('customer.security');
+
+    Route::get('/customer/profile', [ProfileController::class, 'edit'])->defaults('workspace', 'customer')->name('customer.profile');
 
 });
 
@@ -318,6 +333,10 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
     Route::post('/provider/notifications/read-all', [ProviderNotificationController::class, 'markAllRead'])->name('provider.notifications.read-all');
 
+    Route::get('/provider/security', [SecurityController::class, 'edit'])->defaults('workspace', 'provider')->name('provider.security');
+
+    Route::get('/provider/profile', [ProfileController::class, 'edit'])->defaults('workspace', 'provider')->name('provider.profile');
+
     Route::get('/provider/reviews', [ProviderReviewController::class, 'index'])->name('provider.reviews.index');
 
     Route::post('/provider/reviews/{review}/respond', [ProviderReviewController::class, 'respond'])->name('provider.reviews.respond');
@@ -332,7 +351,7 @@ Route::middleware(['auth', 'verified', 'provider'])->group(function () {
 
 // --- Admin workspace (platform administrators only) ---
 
-Route::middleware(['auth', 'verified', 'admin'])->group(function () {
+Route::middleware(['admin.ip', 'auth', 'verified', 'admin'])->group(function () {
 
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.overview');
 
@@ -395,6 +414,10 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::patch('/admin/workflow-templates/{template}', [CategoryController::class, 'updateTemplate'])->name('admin.workflow-templates.update');
 
     Route::get('/admin/audit', [AuditController::class, 'index'])->name('admin.audit.index');
+
+    Route::get('/admin/security', [SecurityController::class, 'edit'])->defaults('workspace', 'admin')->name('admin.security');
+
+    Route::get('/admin/profile', [ProfileController::class, 'edit'])->defaults('workspace', 'admin')->name('admin.profile');
 
 });
 

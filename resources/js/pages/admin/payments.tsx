@@ -47,7 +47,7 @@ export default function AdminPayments({
                     description="Payment records for eligible services and paid consultations, processed through the configured gateway."
                 />
 
-                <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#FBFAF6] px-4 py-3 text-sm text-pretty text-muted-foreground">
+                <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#F4F2ED] px-4 py-3 text-sm text-pretty text-muted-foreground">
                     <Info
                         aria-hidden="true"
                         className="mt-0.5 size-4 shrink-0"

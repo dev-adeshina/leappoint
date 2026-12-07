@@ -41,7 +41,7 @@ Web root: `public/`. Database/session/cache/queue all default to the
 | `BROADCAST_CONNECTION` | `reverb` |
 | `REVERB_*` | App id/key/secret/host/port from `php artisan reverb:start` requirements; host = public domain |
 | `FILESYSTEM_DISK` | `local` (attachments live on the private disk — see §6 backups) |
-| `MAIL_MAILER` / `RESEND_API_KEY` | `resend` + Resend API key (wired 2026-12-06; test send verified). `MAIL_FROM_ADDRESS` **must be on a Resend-verified domain** — the placeholder `hello@example.com` will be rejected by Resend until a real domain is verified and set here. |
+| `MAIL_MAILER` / `RESEND_API_KEY` | `resend` + Resend API key (wired 2026-12-06; test send verified). `MAIL_FROM_ADDRESS` **must be on a Resend-verified domain** — the placeholder `hello@example.com` will be rejected by Resend until a real domain is verified and set here. Local/testing stay optional: `log` locally (messages incl. verify/reset links land in `storage/logs/laravel.log`), `array` in tests (forced in `phpunit.xml`) — see `.env.example`. Pre-launch real sends to the Resend account owner only: from `onboarding@resend.dev`. |
 | `SENTRY_LARAVEL_DSN` | **[OWNER]** Sentry DSN activates error reporting (package wired, inactive until set). |
 | `PAYMENT_GATEWAY` | `paystack` (consultations/services) — never for flights |
 | `PAYSTACK_PUBLIC_KEY` / `PAYSTACK_SECRET_KEY` | **[OWNER]** live keys |

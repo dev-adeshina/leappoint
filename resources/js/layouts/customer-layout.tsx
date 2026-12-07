@@ -7,6 +7,7 @@ import {
     Mail,
     Plane,
     Settings,
+    ShieldCheck,
 } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -91,8 +92,14 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
                     group: 'Account',
                 },
                 {
-                    title: 'Profile & preferences',
-                    href: '/settings/profile',
+                    title: 'Security',
+                    href: '/customer/security',
+                    icon: ShieldCheck,
+                    group: 'Account',
+                },
+                {
+                    title: 'Profile',
+                    href: '/customer/profile',
                     icon: Settings,
                     group: 'Account',
                 },

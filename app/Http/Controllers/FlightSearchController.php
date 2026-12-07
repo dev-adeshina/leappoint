@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Flights\AirportCatalogue;
 use App\Support\Flights\Exceptions\FlightGatewayException;
 use App\Support\Flights\FlightGatewayManager;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -16,21 +18,61 @@ class FlightSearchController extends Controller
      * empty search form; with parameters it queries the configured
      * flight gateway (Duffel, or the fake outside production).
      */
-    public function index(Request $request, FlightGatewayManager $flights): Response
+    public function index(Request $request, FlightGatewayManager $flights, AirportCatalogue $catalogue): Response
     {
-        return $this->search($request, $flights, '/customer/flights/book');
+        return $this->search($request, $flights, $catalogue, '/customer/flights/book');
+    }
+
+    /**
+     * Place suggestions for the From/To pickers: matches city, country
+     * and airport names as well as IATA codes, e.g. "Ghana", "Accra",
+     * "Kotoka" and "ACC" all find Accra, Ghana - Kotoka Airport (ACC).
+     * Live Duffel suggestions extend the curated catalogue; curated
+     * entries win on duplicates (and are the fallback when the live
+     * gateway is unavailable or unconfigured).
+     */
+    public function airports(Request $request, FlightGatewayManager $flights, AirportCatalogue $catalogue): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:60'],
+        ]);
+
+        $query = trim($validated['q']);
+        $places = $catalogue->search($query);
+        $seen = [];
+
+        foreach ($places as $place) {
+            $seen[strtoupper((string) $place['code'])] = true;
+        }
+
+        try {
+            foreach ($flights->driver()->suggestPlaces($query) as $place) {
+                $code = strtoupper((string) ($place['code'] ?? ''));
+
+                if ($code === '' || isset($seen[$code])) {
+                    continue;
+                }
+
+                $seen[$code] = true;
+                $places[] = $place;
+            }
+        } catch (FlightGatewayException) {
+            // Curated catalogue above is already a usable answer.
+        }
+
+        return response()->json(['places' => array_slice($places, 0, 8)]);
     }
 
     /**
      * Provider workspace search: same results page, but booking leads
      * into the provider-assisted flow.
      */
-    public function providerIndex(Request $request, FlightGatewayManager $flights): Response
+    public function providerIndex(Request $request, FlightGatewayManager $flights, AirportCatalogue $catalogue): Response
     {
-        return $this->search($request, $flights, '/provider/flights/book');
+        return $this->search($request, $flights, $catalogue, '/provider/flights/book');
     }
 
-    private function search(Request $request, FlightGatewayManager $flights, string $bookingBasePath): Response
+    private function search(Request $request, FlightGatewayManager $flights, AirportCatalogue $catalogue, string $bookingBasePath): Response
     {
         $filters = [
             'origin' => strtoupper((string) $request->query('origin', '')),
@@ -63,6 +105,11 @@ class FlightSearchController extends Controller
                 'nonStopOnly' => ['nullable', 'boolean'],
                 'maxPrice' => ['nullable', 'numeric', 'min:0'],
                 'airline' => ['nullable', 'string', 'max:100'],
+            ], [
+                'origin.size' => 'Choose a place from the suggestions, or enter its 3-letter code (for example Accra, Ghana - Kotoka Airport (ACC)).',
+                'origin.regex' => 'Choose a place from the suggestions, or enter its 3-letter code (for example Accra, Ghana - Kotoka Airport (ACC)).',
+                'destination.size' => 'Choose a place from the suggestions, or enter its 3-letter code (for example Luxembourg, Luxembourg - Findel Airport (LUX)).',
+                'destination.regex' => 'Choose a place from the suggestions, or enter its 3-letter code (for example Luxembourg, Luxembourg - Findel Airport (LUX)).',
             ]);
 
             $slices = [[
@@ -109,6 +156,10 @@ class FlightSearchController extends Controller
             'searched' => $searched,
             'error' => $error,
             'filters' => $filters,
+            // Resolved display labels ("Accra, Ghana - Kotoka Airport
+            // (ACC)") for the submitted codes, when in the catalogue.
+            'originPlace' => $catalogue->findByCode($filters['origin']),
+            'destinationPlace' => $catalogue->findByCode($filters['destination']),
             'bookingBasePath' => $bookingBasePath,
         ]);
     }

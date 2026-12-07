@@ -107,8 +107,8 @@ export default function ProviderOrders({ orders }: { orders: ServiceOrder[] }) {
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
-                                    ? 'border-[#1C1B17] bg-[#1C1B17] text-white'
-                                    : 'text-muted-foreground hover:border-[#1C1B17]/40 hover:text-foreground',
+                                    ? 'border-[#111317] bg-[#111317] text-white'
+                                    : 'text-muted-foreground hover:border-[#111317]/40 hover:text-foreground',
                             )}
                         >
                             {item.label}
@@ -129,13 +129,13 @@ export default function ProviderOrders({ orders }: { orders: ServiceOrder[] }) {
                             return (
                                 <Card
                                     key={order.id}
-                                    className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
+                                    className="py-0 transition-all hover:border-[#111317]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
                                 >
                                     <CardContent className="flex flex-col gap-3 px-5 py-4">
                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <Avatar className="size-10 shrink-0">
-                                                    <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                                    <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                                         {initials(
                                                             order.customerName,
                                                         )}

@@ -78,7 +78,7 @@ export default function ProviderApplication({
     return (
         <>
             <Head title="Become a provider" />
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-10 sm:px-8 lg:py-14">
                 <PageHeader
                     title="Become a provider"
                     description="Apply to offer travel or visa services on Leappoint. Your profile is only published after your application is reviewed and approved."
@@ -438,7 +438,7 @@ export default function ProviderApplication({
                                 </CardContent>
                             </Card>
 
-                            <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#FBFAF6] px-4 py-3 text-sm text-pretty">
+                            <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#F4F2ED] px-4 py-3 text-sm text-pretty">
                                 <Info
                                     aria-hidden="true"
                                     className="mt-0.5 size-4 shrink-0"

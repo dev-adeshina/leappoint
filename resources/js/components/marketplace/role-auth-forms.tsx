@@ -16,13 +16,13 @@ type RoleVariant = 'customer' | 'provider' | 'admin';
 
 const buttonClasses: Record<RoleVariant, string> = {
     customer:
-        'bg-bauhaus-red text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]',
+        'bg-bauhaus-red text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#B91C1C]',
     provider:
         'bg-bauhaus-blue text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#173FA8]',
-    admin: 'bg-[#1C1B17] text-white shadow-[3px_3px_0_0_var(--bauhaus-yellow)] hover:bg-[#33302A]',
+    admin: 'bg-[#111317] text-white shadow-[3px_3px_0_0_var(--bauhaus-yellow)] hover:bg-[#33302A]',
 };
 
-const fieldInputClasses = 'h-11 rounded-lg bg-white';
+const fieldInputClasses = 'h-11 rounded-sharp bg-white text-ink';
 
 /**
  * Login form for a specific service entry point. Posts to the shared

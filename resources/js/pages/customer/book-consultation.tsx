@@ -180,9 +180,9 @@ export default function BookConsultation({
                                                                         'rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
                                                                         selectedSlotId ===
                                                                             slot.id
-                                                                            ? 'border-[#1C1B17] bg-[#1C1B17] text-white'
+                                                                            ? 'border-[#111317] bg-[#111317] text-white'
                                                                             : slot.isAvailable
-                                                                              ? 'hover:border-[#1C1B17]/60'
+                                                                              ? 'hover:border-[#111317]/60'
                                                                               : 'cursor-not-allowed bg-muted/60 text-muted-foreground line-through',
                                                                     )}
                                                                 >
@@ -222,7 +222,7 @@ export default function BookConsultation({
                                             </p>
                                         ) : null}
 
-                                        <p className="flex items-start gap-2 rounded-xl border bg-[#FBFAF6] px-4 py-3 text-sm text-pretty text-muted-foreground">
+                                        <p className="flex items-start gap-2 rounded-xl border bg-[#F4F2ED] px-4 py-3 text-sm text-pretty text-muted-foreground">
                                             <Info
                                                 aria-hidden="true"
                                                 className="mt-0.5 size-4 shrink-0"

@@ -1,18 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Briefcase,
-    Building2,
-    Compass,
-    Globe2,
-    GraduationCap,
-    Languages,
-    Plane,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, Globe2, Languages } from 'lucide-react';
 import {
     Card,
     CardContent,
@@ -20,49 +7,24 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
 import { formatMoney } from '@/types/marketplace';
 import type { ServiceListing } from '@/types/marketplace';
 
-interface CategoryVisual {
-    icon: LucideIcon;
-    /** Flat Bauhaus/mid-century colour block (no gradients). */
-    blockClass: string;
-    iconClass: string;
-}
-
-const categoryVisuals: Record<string, CategoryVisual> = {
-    'Student visa': {
-        icon: GraduationCap,
-        blockClass: 'bg-bauhaus-blue',
-        iconClass: 'text-white',
-    },
-    'Work visa': {
-        icon: Briefcase,
-        blockClass: 'bg-bauhaus-red',
-        iconClass: 'text-white',
-    },
-    'Tourist visa': {
-        icon: Plane,
-        blockClass: 'bg-mid-teal',
-        iconClass: 'text-white',
-    },
-    'Business visa': {
-        icon: Building2,
-        blockClass: 'bg-[#1C1B17]',
-        iconClass: 'text-white',
-    },
-    'Travel services': {
-        icon: Compass,
-        blockClass: 'bg-bauhaus-yellow',
-        iconClass: 'text-[#1C1B17]',
-    },
+/** Flat Bauhaus accent bar per category (Industrial Bauhaus catalogue card). */
+const categoryAccent: Record<string, string> = {
+    'Student visa': 'bg-bauhaus-blue',
+    'Work visa': 'bg-bauhaus-red',
+    'Tourist visa': 'bg-bauhaus-red',
+    'Business visa': 'bg-bauhaus-ochre',
+    'Travel services': 'bg-bauhaus-ochre',
 };
 
-const defaultVisual: CategoryVisual = {
-    icon: Compass,
-    blockClass: 'bg-bauhaus-blue',
-    iconClass: 'text-white',
+const categoryDot: Record<string, string> = {
+    'Student visa': 'bg-bauhaus-blue',
+    'Work visa': 'bg-bauhaus-red',
+    'Tourist visa': 'bg-bauhaus-red',
+    'Business visa': 'bg-bauhaus-ochre',
+    'Travel services': 'bg-bauhaus-ochre',
 };
 
 function initials(name: string): string {
@@ -84,104 +46,92 @@ function priceLabel(service: ServiceListing): string {
     return service.pricingMethod === 'both' ? `From ${formatted}` : formatted;
 }
 
-/** Public service listing card (spec §7.2). Flat Bauhaus colour block + geometric shapes; only real listing fields. */
+/** Public service listing card (spec §7.2). Sharp Industrial Bauhaus card; only real listing fields. */
 export function ServiceCard({ service }: { service: ServiceListing }) {
-    const visual = categoryVisuals[service.category] ?? defaultVisual;
-    const VisualIcon = visual.icon;
-    const watermarkClass =
-        visual.blockClass === 'bg-bauhaus-yellow'
-            ? 'text-[#1C1B17]/25'
-            : 'text-white/25';
+    const accent = categoryAccent[service.category] ?? 'bg-bauhaus-blue';
+    const dot = categoryDot[service.category] ?? 'bg-bauhaus-blue';
 
     return (
-        <Card className="group gap-0 overflow-hidden py-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]">
-            <div
-                aria-hidden="true"
-                className={cn(
-                    'relative h-24 overflow-hidden',
-                    visual.blockClass,
-                )}
-            >
-                <span className="absolute -top-8 -right-6 size-24 rounded-full border-2 border-white/30" />
-                <span className="absolute -bottom-12 left-12 size-24 rounded-t-full bg-white/15" />
-                <AirplaneWatermark
-                    className={cn(
-                        'absolute right-4 bottom-2 size-16 rotate-45',
-                        watermarkClass,
-                    )}
-                />
-                <VisualIcon
-                    className={cn(
-                        'absolute bottom-3 left-4 size-9 transition-transform duration-200 group-hover:scale-110',
-                        visual.iconClass,
-                    )}
-                />
-                <Badge className="absolute bottom-3 left-14 border-transparent bg-white/95 text-[#1C1B17] hover:bg-white">
-                    {service.category}
-                </Badge>
-            </div>
-
-            <CardHeader className="gap-2 px-5 pt-4 pb-2">
-                <div className="flex items-center gap-2.5">
-                    <span
-                        aria-hidden="true"
-                        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#1C1B17] text-xs font-semibold text-white"
-                    >
-                        {initials(service.providerName)}
+        <Card className="group h-full gap-0 overflow-hidden rounded-sharp border-border bg-card py-0 shadow-none transition-colors hover:border-primary">
+            <div aria-hidden="true" className={`h-1.5 w-full ${accent}`} />
+            <div className="flex flex-1 flex-col">
+                <CardHeader className="gap-4 px-6 pt-6 pb-2">
+                    <span className="inline-flex w-fit items-center gap-1.5 bg-obsidian px-3 py-1 font-label text-label-md text-chalk">
+                        <span aria-hidden="true" className={`size-2 ${dot}`} />
+                        <span>{service.category}</span>
                     </span>
-                    <p className="min-w-0 leading-tight">
-                        <span className="block truncate text-sm font-medium">
-                            {service.providerName}
+                    <div className="flex items-center gap-3">
+                        <span
+                            aria-hidden="true"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-sharp border border-border bg-secondary font-mono text-mono-md text-foreground"
+                        >
+                            {initials(service.providerName)}
                         </span>
-                        <span className="block text-xs text-muted-foreground">
-                            {service.providerTypeLabel}
-                        </span>
+                        <p className="min-w-0 leading-tight">
+                            <span className="block truncate font-label text-label-lg text-foreground">
+                                {service.providerName}
+                            </span>
+                            <span className="block font-body text-body-sm text-muted-foreground">
+                                {service.providerTypeLabel}
+                            </span>
+                        </p>
+                    </div>
+                </CardHeader>
+
+                <CardContent className="flex flex-1 flex-col gap-3 px-6 pb-6">
+                    <div className="flex flex-col gap-2">
+                        <CardTitle className="font-title text-title-lg font-bold text-pretty">
+                            {service.name}
+                        </CardTitle>
+                        <p className="line-clamp-3 font-body text-body-md text-pretty text-muted-foreground">
+                            {service.shortDescription}
+                        </p>
+                    </div>
+                    <ul className="flex flex-col gap-1.5 pt-2 font-body text-body-sm text-muted-foreground">
+                        <li className="flex items-center gap-2">
+                            <Globe2
+                                aria-hidden="true"
+                                className="size-4 shrink-0 text-foreground"
+                            />
+                            <span className="truncate">
+                                {service.destinations.join(', ')}
+                            </span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                            <Languages
+                                aria-hidden="true"
+                                className="size-4 shrink-0 text-foreground"
+                            />
+                            <span className="truncate">
+                                {service.languages.join(', ')} ·{' '}
+                                {service.estimatedDuration.replace(
+                                    '(estimate)',
+                                    'estimate',
+                                )}
+                            </span>
+                        </li>
+                    </ul>
+                </CardContent>
+
+                <CardFooter className="mt-auto flex items-center justify-between gap-3 border-t border-border bg-secondary/50 px-6 py-4">
+                    <p
+                        className={
+                            priceLabel(service) === 'Request a quote'
+                                ? 'font-title text-title-md'
+                                : 'font-title text-title-lg tabular-nums'
+                        }
+                    >
+                        {priceLabel(service)}
                     </p>
-                </div>
-                <CardTitle className="text-lg text-pretty">
-                    {service.name}
-                </CardTitle>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-3 px-5 pb-4">
-                <p className="line-clamp-2 text-sm text-pretty text-muted-foreground">
-                    {service.shortDescription}
-                </p>
-                <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-                    <li className="flex items-center gap-2">
-                        <Globe2
-                            aria-hidden="true"
-                            className="size-4 shrink-0"
-                        />
-                        <span className="truncate">
-                            {service.destinations.join(', ')}
-                        </span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                        <Languages
-                            aria-hidden="true"
-                            className="size-4 shrink-0"
-                        />
-                        <span className="truncate">
-                            {service.languages.join(', ')} ·{' '}
-                            {service.estimatedDuration.replace(
-                                '(estimate)',
-                                'estimate',
-                            )}
-                        </span>
-                    </li>
-                </ul>
-            </CardContent>
-
-            <CardFooter className="mt-auto flex items-center justify-between gap-3 border-t px-5 py-4">
-                <p className="font-semibold">{priceLabel(service)}</p>
-                <Button size="sm" variant="outline" asChild>
-                    <Link href={`/services/${service.id}`}>
+                    <Link
+                        href={`/services/${service.id}`}
+                        className="inline-flex shrink-0 items-center gap-1.5 font-label text-label-lg whitespace-nowrap text-primary hover:underline"
+                    >
                         View details
-                        <ArrowRight aria-hidden="true" />
+                        <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
-                </Button>
-            </CardFooter>
+                </CardFooter>
+            </div>
         </Card>
     );
 }

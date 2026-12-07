@@ -39,7 +39,7 @@ export default function ProviderClientDetail({
 
                 <div className="flex flex-wrap items-center gap-4">
                     <Avatar className="size-14 shrink-0">
-                        <AvatarFallback className="bg-[#1C1B17] text-base font-bold text-white">
+                        <AvatarFallback className="bg-[#111317] text-base font-bold text-white">
                             {initials(client.name)}
                         </AvatarFallback>
                     </Avatar>

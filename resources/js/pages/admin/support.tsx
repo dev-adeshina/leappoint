@@ -92,8 +92,8 @@ export default function AdminSupport({
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
-                                    ? 'border-[#1C1B17] bg-[#1C1B17] text-white'
-                                    : 'text-muted-foreground hover:border-[#1C1B17]/40 hover:text-foreground',
+                                    ? 'border-[#111317] bg-[#111317] text-white'
+                                    : 'text-muted-foreground hover:border-[#111317]/40 hover:text-foreground',
                             )}
                         >
                             {item.label}
@@ -106,7 +106,7 @@ export default function AdminSupport({
                         <Card key={supportCase.id} className="py-0">
                             <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                 <Avatar className="size-10 shrink-0">
-                                    <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                    <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                         {initials(supportCase.openedByName)}
                                     </AvatarFallback>
                                 </Avatar>

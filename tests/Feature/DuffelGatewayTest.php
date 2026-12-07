@@ -75,6 +75,42 @@ test('search creates an offer request and normalises the offers', function () {
     });
 });
 
+test('place suggestions normalise Duffel places with country names', function () {
+    Http::fake([
+        'api.duffel.com/places/suggestions*' => Http::response([
+            'data' => [
+                [
+                    'type' => 'airport',
+                    'name' => 'Kotoka International',
+                    'iata_code' => 'ACC',
+                    'iata_country_code' => 'GH',
+                    'city_name' => 'Accra',
+                ],
+                [
+                    'type' => 'city',
+                    'name' => 'London',
+                    'iata_code' => 'LON',
+                    'iata_country_code' => 'GB',
+                    'city_name' => null,
+                ],
+            ],
+        ]),
+    ]);
+
+    $places = duffelGateway()->suggestPlaces('Accra');
+
+    expect($places[0]['code'])->toBe('ACC')
+        ->and($places[0]['city'])->toBe('Accra')
+        ->and($places[0]['country'])->toBe('Ghana')
+        ->and($places[0]['label'])->toBe('Accra, Ghana - Kotoka International (ACC)')
+        ->and($places[1]['type'])->toBe('city')
+        ->and($places[1]['label'])->toBe('London, United Kingdom - All airports (LON)');
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/places/suggestions')
+        && str_contains($request->url(), 'query=Accra')
+        && $request->hasHeader('Duffel-Version', 'v2'));
+});
+
 test('search surfaces Duffel error details', function () {
     Http::fake([
         'api.duffel.com/air/offer_requests' => Http::response([

@@ -16,10 +16,19 @@ class ProfileController extends Controller
 {
     /**
      * Show the user's profile settings page.
+     *
+     * The workspace pages (customer/provider/admin) reuse this action via a
+     * route default and render their own component inside the workspace
+     * shell, instead of the generic settings page in the starter dashboard.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, ?string $workspace = null): Response
     {
-        return Inertia::render('settings/profile', [
+        $component = match ($workspace) {
+            'customer', 'provider', 'admin' => "{$workspace}/profile",
+            default => 'settings/profile',
+        };
+
+        return Inertia::render($component, [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);
@@ -40,7 +49,9 @@ class ProfileController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
-        return to_route('profile.edit');
+        // Back to whichever surface submitted the form (a workspace profile
+        // page or the generic settings page).
+        return back();
     }
 
     /**

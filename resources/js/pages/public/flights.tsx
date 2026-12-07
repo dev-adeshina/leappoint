@@ -2,6 +2,7 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { BedDouble, Plane } from 'lucide-react';
 import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
+import { AirportInput } from '@/components/marketplace/airport-input';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/types/marketplace';
-import type { FlightOfferResult, FlightSlice } from '@/types/marketplace';
+import type {
+    FlightOfferResult,
+    FlightPlace,
+    FlightSlice,
+} from '@/types/marketplace';
 
 interface FlightFilters {
     origin: string;
@@ -33,6 +38,9 @@ interface FlightFilters {
 
 const fieldClasses =
     'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30 uppercase placeholder:normal-case';
+// Place pickers show full labels ("Accra, Ghana - Kotoka Airport (ACC)").
+const placeFieldClasses =
+    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30';
 const selectClasses =
     'h-11 w-full rounded-xl border-0 border-input bg-muted px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30';
 
@@ -89,6 +97,8 @@ export default function Flights({
     searched,
     error,
     filters,
+    originPlace = null,
+    destinationPlace = null,
     bookingBasePath = '/customer/flights/book',
 }: {
     offers: FlightOfferResult[] | null;
@@ -96,6 +106,8 @@ export default function Flights({
     searched: boolean;
     error: string | null;
     filters: FlightFilters;
+    originPlace?: FlightPlace | null;
+    destinationPlace?: FlightPlace | null;
     bookingBasePath?: string;
 }) {
     const [tripType, setTripType] = useState<'round' | 'oneway'>(
@@ -105,6 +117,20 @@ export default function Flights({
         usePage().props.errors as { booking?: string } | undefined
     )?.booking;
     const auth = (usePage().props.auth as { user?: unknown } | undefined)?.user;
+    // Codes currently chosen in the From/To pickers (null until a place
+    // is picked or a 3-letter code is typed).
+    const [originCode, setOriginCode] = useState<string | null>(
+        originPlace?.code ??
+            (/^[A-Za-z]{3}$/.test(filters.origin)
+                ? filters.origin.toUpperCase()
+                : null),
+    );
+    const [destinationCode, setDestinationCode] = useState<string | null>(
+        destinationPlace?.code ??
+            (/^[A-Za-z]{3}$/.test(filters.destination)
+                ? filters.destination.toUpperCase()
+                : null),
+    );
 
     return (
         <div className="relative">
@@ -164,62 +190,28 @@ export default function Flights({
                                 </div>
 
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]">
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label
-                                            htmlFor="flight-from"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                        >
-                                            From (IATA)
-                                        </Label>
-                                        <Input
-                                            id="flight-from"
-                                            name="origin"
-                                            required
-                                            maxLength={3}
-                                            placeholder="LHR"
-                                            defaultValue={filters.origin}
-                                            className={fieldClasses}
-                                            aria-invalid={Boolean(
-                                                errors.origin,
-                                            )}
-                                        />
-                                        {errors.origin ? (
-                                            <p
-                                                role="alert"
-                                                className="text-sm font-medium text-red-600"
-                                            >
-                                                {errors.origin}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label
-                                            htmlFor="flight-to"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                        >
-                                            To (IATA)
-                                        </Label>
-                                        <Input
-                                            id="flight-to"
-                                            name="destination"
-                                            required
-                                            maxLength={3}
-                                            placeholder="JFK"
-                                            defaultValue={filters.destination}
-                                            className={fieldClasses}
-                                            aria-invalid={Boolean(
-                                                errors.destination,
-                                            )}
-                                        />
-                                        {errors.destination ? (
-                                            <p
-                                                role="alert"
-                                                className="text-sm font-medium text-red-600"
-                                            >
-                                                {errors.destination}
-                                            </p>
-                                        ) : null}
-                                    </div>
+                                    <AirportInput
+                                        id="flight-from"
+                                        name="origin"
+                                        label="From"
+                                        placeholder="City, country or airport — e.g. Accra, Ghana"
+                                        defaultCode={filters.origin}
+                                        defaultPlace={originPlace}
+                                        error={errors.origin}
+                                        className={placeFieldClasses}
+                                        onCodeChange={setOriginCode}
+                                    />
+                                    <AirportInput
+                                        id="flight-to"
+                                        name="destination"
+                                        label="To"
+                                        placeholder="City, country or airport — e.g. Luxembourg"
+                                        defaultCode={filters.destination}
+                                        defaultPlace={destinationPlace}
+                                        error={errors.destination}
+                                        className={placeFieldClasses}
+                                        onCodeChange={setDestinationCode}
+                                    />
                                     <div className="flex flex-col gap-1.5">
                                         <Label
                                             htmlFor="flight-departure"
@@ -332,7 +324,16 @@ export default function Flights({
                                     </div>
                                     <Button
                                         type="submit"
-                                        disabled={processing}
+                                        disabled={
+                                            processing ||
+                                            !originCode ||
+                                            !destinationCode
+                                        }
+                                        title={
+                                            !originCode || !destinationCode
+                                                ? 'Choose a From and To place first — search by city, country or airport name.'
+                                                : undefined
+                                        }
                                         className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]"
                                     >
                                         <Plane aria-hidden="true" />
@@ -417,7 +418,9 @@ export default function Flights({
                                 <p className="text-sm text-muted-foreground">
                                     {offers.length}{' '}
                                     {offers.length === 1 ? 'flight' : 'flights'}{' '}
-                                    · {filters.origin} → {filters.destination}
+                                    · {originPlace?.label ?? filters.origin} →{' '}
+                                    {destinationPlace?.label ??
+                                        filters.destination}
                                     {filters.returnDate
                                         ? ` · return ${filters.returnDate}`
                                         : ''}
@@ -562,7 +565,7 @@ export default function Flights({
                                 <EmptyState
                                     icon={Plane}
                                     title="No flights found for this search"
-                                    description="Try different dates or nearby airport codes (for example a city code such as NYC or LON)."
+                                    description="Try different dates, or search the destination by city or country name to consider nearby airports."
                                 />
                             )}
                             <p className="text-xs text-pretty text-muted-foreground">
@@ -575,7 +578,7 @@ export default function Flights({
                         <EmptyState
                             icon={Plane}
                             title="Search to see flights"
-                            description="Enter airport codes and dates above — for example LHR to JFK. Airport codes are three letters."
+                            description="Type a city, country or airport name in From and To — for example Accra, Ghana to Luxembourg, Luxembourg — pick a date, and search."
                         />
                     )}
                 </section>

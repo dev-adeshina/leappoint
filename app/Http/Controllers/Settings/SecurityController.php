@@ -15,8 +15,12 @@ class SecurityController extends Controller
 {
     /**
      * Show the user's security settings page.
+     *
+     * The workspace pages (customer/provider/admin) reuse this action via a
+     * route default and render their own component inside the workspace
+     * shell; two-factor stays opt-in everywhere (see ManageTwoFactor).
      */
-    public function edit(TwoFactorAuthenticationRequest $request): Response
+    public function edit(TwoFactorAuthenticationRequest $request, ?string $workspace = null): Response
     {
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
@@ -30,7 +34,12 @@ class SecurityController extends Controller
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
-        return Inertia::render('settings/security', $props);
+        $component = match ($workspace) {
+            'customer', 'provider', 'admin' => "{$workspace}/security",
+            default => 'settings/security',
+        };
+
+        return Inertia::render($component, $props);
     }
 
     /**

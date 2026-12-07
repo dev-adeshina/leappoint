@@ -228,11 +228,11 @@ export default function ProviderClients({
                         clients.map((client) => (
                             <Card
                                 key={client.id}
-                                className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
+                                className="py-0 transition-all hover:border-[#111317]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
                             >
                                 <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                     <Avatar className="size-11 shrink-0">
-                                        <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                        <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                             {initials(client.name)}
                                         </AvatarFallback>
                                     </Avatar>

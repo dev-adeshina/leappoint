@@ -126,8 +126,8 @@ export default function CustomerOrders({
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
-                                    ? 'border-[#1C1B17] bg-[#1C1B17] text-white'
-                                    : 'text-muted-foreground hover:border-[#1C1B17]/40 hover:text-foreground',
+                                    ? 'border-[#111317] bg-[#111317] text-white'
+                                    : 'text-muted-foreground hover:border-[#111317]/40 hover:text-foreground',
                             )}
                         >
                             {item.label}
@@ -196,14 +196,14 @@ export default function CustomerOrders({
                             return (
                                 <Card
                                     key={order.id}
-                                    className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
+                                    className="py-0 transition-all hover:border-[#111317]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
                                 >
                                     <CardHeader className="gap-1 px-5 pt-5 pb-2">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <CardTitle className="flex items-center gap-2.5 text-base">
                                                 <span
                                                     aria-hidden="true"
-                                                    className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#1C1B17] text-xs font-semibold text-white"
+                                                    className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#111317] text-xs font-semibold text-white"
                                                 >
                                                     {initials(
                                                         order.providerName,

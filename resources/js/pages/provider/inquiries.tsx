@@ -103,8 +103,8 @@ export default function ProviderInquiries({
                             className={cn(
                                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
                                 filter === item.id
-                                    ? 'border-[#1C1B17] bg-[#1C1B17] text-white'
-                                    : 'text-muted-foreground hover:border-[#1C1B17]/40 hover:text-foreground',
+                                    ? 'border-[#111317] bg-[#111317] text-white'
+                                    : 'text-muted-foreground hover:border-[#111317]/40 hover:text-foreground',
                             )}
                         >
                             {item.label}
@@ -117,11 +117,11 @@ export default function ProviderInquiries({
                         inquiries.map((inquiry) => (
                             <Card
                                 key={inquiry.id}
-                                className="py-0 transition-all hover:border-[#1C1B17]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
+                                className="py-0 transition-all hover:border-[#111317]/50 hover:shadow-[6px_6px_0_0_var(--ink)]"
                             >
                                 <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                     <Avatar className="size-10 shrink-0">
-                                        <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                        <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                             {initials(inquiry.customerName)}
                                         </AvatarFallback>
                                     </Avatar>

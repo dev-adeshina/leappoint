@@ -16,7 +16,8 @@ test('suspended users are signed out on their next request', function () {
 test('active users keep access', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get('/dashboard')->assertOk();
+    // /dashboard is only the post-login entry point into the workspace.
+    $this->actingAs($user)->get('/dashboard')->assertRedirect('/customer');
 });
 
 test('suspended users cannot sign in with the correct password', function () {

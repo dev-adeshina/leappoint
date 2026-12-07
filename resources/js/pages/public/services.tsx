@@ -215,14 +215,14 @@ export default function Services({
         cn(
             'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors',
             active
-                ? 'bg-[#1C1B17] font-medium text-white'
+                ? 'bg-[#111317] font-medium text-white'
                 : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
         );
 
     return (
         <>
             <Head title="Services" />
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-10 sm:px-8 lg:py-14">
                 <PageHeader
                     title="Services"
                     description="Published services from approved providers. Each listing shows its scope, pricing method and terms before you inquire."

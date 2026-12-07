@@ -62,6 +62,16 @@ class FakeFlightGateway implements FlightGateway
         ];
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function suggestPlaces(string $query): array
+    {
+        $this->ensureAvailable();
+
+        return app(AirportCatalogue::class)->search($query);
+    }
+
     public function getOffer(string $offerId): array
     {
         $this->ensureAvailable();

@@ -64,7 +64,7 @@ export default function ProviderOverview({
             value: stats.unreadMessages,
             href: '/provider/messages',
             icon: Mail,
-            iconClasses: 'bg-[#1C1B17]',
+            iconClasses: 'bg-[#111317]',
             description: 'In case-linked conversations',
         },
     ];

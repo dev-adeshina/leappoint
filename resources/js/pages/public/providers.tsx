@@ -18,7 +18,7 @@ export default function Providers({
     return (
         <>
             <Head title="Providers" />
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-10 sm:px-8 lg:py-14">
                 <PageHeader
                     title="Providers"
                     description="Approved travel and visa-service providers. A profile is only published after the provider application is reviewed."

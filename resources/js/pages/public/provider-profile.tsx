@@ -40,7 +40,7 @@ export default function ProviderProfile({
     return (
         <>
             <Head title={provider.name} />
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-6 py-10 sm:px-8 lg:py-14">
                 <Link
                     href="/providers"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -49,7 +49,7 @@ export default function ProviderProfile({
                     Back to providers
                 </Link>
 
-                <header className="relative flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border-2 border-[#1C1B17] bg-[#1C1B17] px-5 py-8 text-white shadow-[8px_8px_0_0_var(--bauhaus-yellow)] sm:px-8 lg:py-10">
+                <header className="relative flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border-2 border-[#111317] bg-[#111317] px-5 py-8 text-white shadow-[8px_8px_0_0_var(--bauhaus-yellow)] sm:px-8 lg:py-10">
                     <span
                         aria-hidden="true"
                         className="absolute -top-24 -right-24 size-72 rounded-full bg-white/10"

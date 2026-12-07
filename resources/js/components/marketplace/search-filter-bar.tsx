@@ -35,7 +35,7 @@ export function SearchFilterBar({
             onSubmit={handleSubmit}
             role="search"
             className={cn(
-                'flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-end',
+                'flex flex-col gap-3 rounded-sharp border bg-card p-3 shadow-sm sm:flex-row sm:items-end',
                 className,
             )}
         >

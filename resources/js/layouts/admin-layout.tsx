@@ -9,7 +9,9 @@ import {
     Banknote,
     Percent,
     ScrollText,
+    Settings,
     Shapes,
+    ShieldCheck,
     Star,
     Users,
     Wallet,
@@ -125,6 +127,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     title: 'Audit log',
                     href: '/admin/audit',
                     icon: ScrollText,
+                    group: 'Operations',
+                },
+                {
+                    title: 'Security',
+                    href: '/admin/security',
+                    icon: ShieldCheck,
+                    group: 'Operations',
+                },
+                {
+                    title: 'Profile',
+                    href: '/admin/profile',
+                    icon: Settings,
                     group: 'Operations',
                 },
             ]}

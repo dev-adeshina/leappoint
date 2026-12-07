@@ -66,7 +66,7 @@ export default function AdminProviders({
                             <Card key={provider.id} className="py-0">
                                 <CardContent className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                                     <Avatar className="size-11 shrink-0">
-                                        <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                        <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                             {initials(provider.name)}
                                         </AvatarFallback>
                                     </Avatar>

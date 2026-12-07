@@ -45,7 +45,7 @@ export default function ProviderTeam({
                     description="People who work inside your provider account, with the access you assign them."
                 />
 
-                <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#FBFAF6] px-4 py-3 text-sm text-pretty">
+                <p className="light-panel flex items-start gap-2 rounded-xl border bg-[#F4F2ED] px-4 py-3 text-sm text-pretty">
                     <Info
                         aria-hidden="true"
                         className="mt-0.5 size-4 shrink-0"
@@ -70,7 +70,7 @@ export default function ProviderTeam({
                                     className="flex flex-wrap items-center gap-3 border-b pb-3 last:border-0 last:pb-0"
                                 >
                                     <Avatar className="size-10 shrink-0">
-                                        <AvatarFallback className="bg-[#1C1B17] font-semibold text-white">
+                                        <AvatarFallback className="bg-[#111317] font-semibold text-white">
                                             {initials(member.name)}
                                         </AvatarFallback>
                                     </Avatar>

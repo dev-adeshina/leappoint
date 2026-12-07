@@ -340,6 +340,21 @@ export interface WorkflowTemplate {
 
 // --- Duffel flight results (normalised server-side, see FlightGateway) ---
 
+/**
+ * A searchable airport/city suggestion. `code` (3-letter IATA) is the
+ * submitted value; `label` is displayed as
+ * "City, Country - Airport Name (CODE)".
+ */
+export interface FlightPlace {
+    type: string;
+    code: string;
+    name: string;
+    city: string | null;
+    country: string | null;
+    country_code: string | null;
+    label: string;
+}
+
 export interface FlightSegment {
     id: string | null;
     origin_code: string | null;

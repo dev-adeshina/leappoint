@@ -55,7 +55,7 @@ export default function Stays({
     return (
         <>
             <Head title="Hotels" />
-            <div className="relative mx-auto flex max-w-[1280px] flex-col gap-10 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="relative mx-auto flex max-w-[1280px] flex-col gap-10 px-6 py-10 sm:px-8 lg:py-14">
                 <section
                     className="flex flex-col gap-5"
                     aria-label="Hotel search"
@@ -207,7 +207,7 @@ export default function Stays({
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]"
+                                    className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#B91C1C]"
                                 >
                                     <Search aria-hidden="true" />
                                     {processing

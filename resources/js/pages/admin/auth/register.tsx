@@ -132,7 +132,7 @@ export default function AdminRegister() {
                         </div>
                         <Button
                             type="submit"
-                            className="mt-2 h-11 w-full bg-[#1C1B17] text-white shadow-[3px_3px_0_0_var(--bauhaus-yellow)] hover:bg-[#33302A]"
+                            className="mt-2 h-11 w-full bg-[#111317] text-white shadow-[3px_3px_0_0_var(--bauhaus-yellow)] hover:bg-[#33302A]"
                         >
                             Submit access request
                         </Button>

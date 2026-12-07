@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureApprovedProviderAccess;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RestrictAdminIpAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureAdminAccess::class,
+            'admin.ip' => RestrictAdminIpAccess::class,
             'provider' => EnsureApprovedProviderAccess::class,
         ]);
 

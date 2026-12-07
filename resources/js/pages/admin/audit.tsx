@@ -49,7 +49,7 @@ export default function AdminAudit({
                                 key={event.id}
                                 className="flex items-start gap-3 border-b py-3.5 last:border-0"
                             >
-                                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1C1B17] text-white">
+                                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#111317] text-white">
                                     <ScrollText
                                         aria-hidden="true"
                                         className="size-4.5"

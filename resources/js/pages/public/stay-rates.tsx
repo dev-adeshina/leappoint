@@ -42,7 +42,7 @@ export default function StayRates({
     return (
         <>
             <Head title="Rooms & rates" />
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-4 py-8 sm:px-6 lg:py-12">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-6 py-10 sm:px-8 lg:py-14">
                 <PageHeader
                     title="Rooms & rates"
                     description="Cancellation terms are shown on every rate — check the free-cancellation deadline before you pay."

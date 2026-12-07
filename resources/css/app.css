@@ -9,13 +9,85 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Industrial Bauhaus type system (app-wide) */
+    --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-headline: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-title: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Roboto', ui-sans-serif, system-ui, sans-serif;
+    --font-label: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Source Code Pro', ui-monospace, 'SFMono-Regular', monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-sharp: 2px;
+
+    --color-obsidian: #0b0c0e;
+    --color-steel-dark: #13151a;
+    --color-steel-surface: #1b1e25;
+    --color-steel-border: #2d313b;
+    --color-steel-muted: #9ca3af;
+    --color-chalk: #f4f2ed;
+    --color-chalk-dim: #eae6de;
+    --color-chalk-card: #ffffff;
+    --color-chalk-border: #d5d0c5;
+    --color-bauhaus-ochre: #d97706;
+    --color-bauhaus-teal: #0f766e;
+    --color-verified-bg: #dcfce7;
+    --color-verified-ink: #14532d;
+    --color-ink-muted: #4b5563;
+
+    --text-display-lg: 56px;
+    --text-display-lg--line-height: 60px;
+    --text-display-lg--letter-spacing: -0.03em;
+    --text-display-lg--font-weight: 700;
+    --text-display-lg-mobile: 32px;
+    --text-display-lg-mobile--line-height: 38px;
+    --text-display-lg-mobile--letter-spacing: -0.02em;
+    --text-display-lg-mobile--font-weight: 700;
+    --text-headline-lg: 36px;
+    --text-headline-lg--line-height: 42px;
+    --text-headline-lg--letter-spacing: -0.02em;
+    --text-headline-lg--font-weight: 700;
+    --text-headline-lg-mobile: 28px;
+    --text-headline-lg-mobile--line-height: 34px;
+    --text-headline-lg-mobile--letter-spacing: -0.015em;
+    --text-headline-lg-mobile--font-weight: 700;
+    --text-title-lg: 20px;
+    --text-title-lg--line-height: 28px;
+    --text-title-lg--letter-spacing: -0.01em;
+    --text-title-lg--font-weight: 700;
+    --text-title-md: 16px;
+    --text-title-md--line-height: 24px;
+    --text-title-md--font-weight: 500;
+    --text-body-lg: 18px;
+    --text-body-lg--line-height: 28px;
+    --text-body-md: 15px;
+    --text-body-md--line-height: 24px;
+    --text-body-sm: 13px;
+    --text-body-sm--line-height: 20px;
+    --text-body-sm--font-weight: 300;
+    --text-label-lg: 14px;
+    --text-label-lg--line-height: 20px;
+    --text-label-lg--letter-spacing: 0.01em;
+    --text-label-lg--font-weight: 500;
+    --text-label-md: 12px;
+    --text-label-md--line-height: 16px;
+    --text-label-md--letter-spacing: 0.04em;
+    --text-label-md--font-weight: 500;
+    --text-label-sm: 11px;
+    --text-label-sm--line-height: 14px;
+    --text-label-sm--letter-spacing: 0.01em;
+    --text-label-sm--font-weight: 500;
+    --text-mono-md: 13px;
+    --text-mono-md--line-height: 18px;
+    --text-mono-md--letter-spacing: 0.02em;
+    --text-mono-md--font-weight: 500;
+
+    --spacing-gutter-md: 24px;
+    --spacing-gutter-lg: 32px;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -73,95 +145,105 @@
 
 :root {
     /*
-     * Bauhaus × mid-century light theme:
-     * warm white-grey ground (#F4F2ED), warm ink (#1C1B17),
-     * Bauhaus primaries (blue #1D4ED8 / red #DE3B26 / yellow #EFA00B)
-     * and a mid-century teal (#26756B). Flat colour, no gradients.
+     * Industrial Bauhaus light theme (landing template palette, app-wide):
+     * white canvas (#FFFFFF), ink (#111317), card white, chalk-dim
+     * surfaces (#EAE6DE), chalk border (#D5D0C5), ink-muted (#4B5563),
+     * Bauhaus blue (#1D4ED8) / red (#DC2626) / ochre (#D97706) and
+     * teal (#0F766E). The sidebar is obsidian (#0B0C0E) with steel
+     * borders/surfaces, matching the public header and footer.
      */
-    --background: oklch(0.962 0.009 84);
-    --foreground: oklch(0.19 0.012 75);
-    --card: oklch(0.992 0.004 85);
-    --card-foreground: oklch(0.19 0.012 75);
-    --popover: oklch(0.992 0.004 85);
-    --popover-foreground: oklch(0.19 0.012 75);
-    --primary: oklch(0.488 0.243 264.376);
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.925 0.012 82);
-    --secondary-foreground: oklch(0.27 0.014 78);
-    --muted: oklch(0.938 0.01 83);
-    --muted-foreground: oklch(0.47 0.014 80);
-    --accent: oklch(0.912 0.024 84);
-    --accent-foreground: oklch(0.27 0.014 78);
-    --destructive: oklch(0.55 0.205 27);
-    --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.868 0.014 82);
-    --input: oklch(0.868 0.014 82);
-    --ring: oklch(0.488 0.243 264.376);
-    --success: oklch(0.52 0.09 175);
-    --warning: oklch(0.62 0.13 80);
-    --info: oklch(0.488 0.243 264.376);
-    --bauhaus-red: oklch(0.55 0.205 27);
-    --bauhaus-yellow: oklch(0.74 0.16 75);
-    --bauhaus-blue: oklch(0.488 0.243 264.376);
-    --mid-teal: oklch(0.52 0.09 175);
-    --ink: oklch(0.19 0.012 75);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.55 0.205 27);
-    --chart-3: oklch(0.74 0.16 75);
-    --chart-4: oklch(0.52 0.09 175);
-    --chart-5: oklch(0.298 0.015 255.11);
+    --background: #ffffff;
+    --foreground: #111317;
+    --card: #ffffff;
+    --card-foreground: #111317;
+    --popover: #ffffff;
+    --popover-foreground: #111317;
+    --primary: #1d4ed8;
+    --primary-foreground: #ffffff;
+    --secondary: #eae6de;
+    --secondary-foreground: #111317;
+    --muted: #eae6de;
+    --muted-foreground: #4b5563;
+    --accent: #eae6de;
+    --accent-foreground: #111317;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --border: #d5d0c5;
+    --input: #d5d0c5;
+    --ring: #1d4ed8;
+    --success: #0f766e;
+    --warning: #d97706;
+    --info: #1d4ed8;
+    --bauhaus-red: #dc2626;
+    --bauhaus-yellow: #d97706;
+    --bauhaus-blue: #1d4ed8;
+    --mid-teal: #0f766e;
+    --ink: #111317;
+    --chart-1: #1d4ed8;
+    --chart-2: #dc2626;
+    --chart-3: #d97706;
+    --chart-4: #0f766e;
+    --chart-5: #13151a;
     --radius: 0.5rem;
-    --sidebar: oklch(0.992 0.004 85);
-    --sidebar-foreground: oklch(0.19 0.012 75);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(1 0 0);
-    --sidebar-accent: oklch(0.912 0.024 84);
-    --sidebar-accent-foreground: oklch(0.27 0.014 78);
-    --sidebar-border: oklch(0.868 0.014 82);
-    --sidebar-ring: oklch(0.488 0.243 264.376);
+    --sidebar: #0b0c0e;
+    --sidebar-foreground: #f4f2ed;
+    --sidebar-primary: #1d4ed8;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #1b1e25;
+    --sidebar-accent-foreground: #f4f2ed;
+    --sidebar-border: #2d313b;
+    --sidebar-ring: #6ea8ff;
 }
 
 .dark {
-    --background: oklch(0.178 0.01 80);
-    --foreground: oklch(0.958 0.01 84);
-    --card: oklch(0.215 0.012 80);
-    --card-foreground: oklch(0.958 0.01 84);
-    --popover: oklch(0.215 0.012 80);
-    --popover-foreground: oklch(0.958 0.01 84);
-    --primary: oklch(0.68 0.17 258);
-    --primary-foreground: oklch(0.16 0.03 260);
-    --secondary: oklch(0.27 0.014 78);
-    --secondary-foreground: oklch(0.958 0.01 84);
-    --muted: oklch(0.27 0.014 78);
-    --muted-foreground: oklch(0.8 0.014 82);
-    --accent: oklch(0.29 0.016 80);
-    --accent-foreground: oklch(0.958 0.01 84);
-    --destructive: oklch(0.58 0.2 27);
-    --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.31 0.014 80);
-    --input: oklch(0.31 0.014 80);
-    --ring: oklch(0.68 0.17 258);
-    --success: oklch(0.7 0.1 175);
-    --warning: oklch(0.8 0.15 80);
-    --info: oklch(0.68 0.17 258);
-    --bauhaus-red: oklch(0.63 0.2 27);
-    --bauhaus-yellow: oklch(0.8 0.15 78);
-    --bauhaus-blue: oklch(0.63 0.19 260);
-    --mid-teal: oklch(0.65 0.1 175);
-    --ink: oklch(0.958 0.01 84);
-    --chart-1: oklch(0.63 0.19 260);
-    --chart-2: oklch(0.63 0.2 27);
-    --chart-3: oklch(0.8 0.15 78);
-    --chart-4: oklch(0.65 0.1 175);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --sidebar: oklch(0.2 0.012 80);
-    --sidebar-foreground: oklch(0.958 0.01 84);
-    --sidebar-primary: oklch(0.68 0.17 258);
-    --sidebar-primary-foreground: oklch(0.16 0.03 260);
-    --sidebar-accent: oklch(0.29 0.016 80);
-    --sidebar-accent-foreground: oklch(0.958 0.01 84);
-    --sidebar-border: oklch(0.31 0.014 80);
-    --sidebar-ring: oklch(0.68 0.17 258);
+    /*
+     * Industrial Bauhaus dark theme (template steel palette):
+     * steel-dark ground (#13151A), steel-surface cards (#1B1E25),
+     * chalk foreground (#F4F2ED), steel-muted secondary text (#9CA3AF),
+     * steel borders (#2D313B). Blue/teal are brightened one step from
+     * the light hexes so primary text and links stay readable on dark
+     * surfaces; red/ochre/blue fills keep the template hexes.
+     */
+    --background: #13151a;
+    --foreground: #f4f2ed;
+    --card: #1b1e25;
+    --card-foreground: #f4f2ed;
+    --popover: #1b1e25;
+    --popover-foreground: #f4f2ed;
+    --primary: #6ea8ff;
+    --primary-foreground: #0b0c0e;
+    --secondary: #232730;
+    --secondary-foreground: #f4f2ed;
+    --muted: #1b1e25;
+    --muted-foreground: #9ca3af;
+    --accent: #232730;
+    --accent-foreground: #f4f2ed;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --border: #2d313b;
+    --input: #2d313b;
+    --ring: #6ea8ff;
+    --success: #34b3a5;
+    --warning: #e8912a;
+    --info: #6ea8ff;
+    --bauhaus-red: #dc2626;
+    --bauhaus-yellow: #d97706;
+    --bauhaus-blue: #2563eb;
+    --mid-teal: #0f766e;
+    --ink: #f4f2ed;
+    --chart-1: #6ea8ff;
+    --chart-2: #dc2626;
+    --chart-3: #d97706;
+    --chart-4: #34b3a5;
+    --chart-5: #9ca3af;
+    --sidebar: #0b0c0e;
+    --sidebar-foreground: #f4f2ed;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #1b1e25;
+    --sidebar-accent-foreground: #f4f2ed;
+    --sidebar-border: #2d313b;
+    --sidebar-ring: #6ea8ff;
 }
 
 @layer base {
@@ -170,7 +252,17 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-body text-foreground;
+    }
+
+    /* Template type roles app-wide: Inter headings/labels, Roboto body text. */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        @apply font-display;
     }
 
     :root {
@@ -193,15 +285,142 @@
      * readable on their light surfaces.
      */
     .dark .light-panel {
-        --foreground: oklch(0.19 0.012 75);
-        --card-foreground: oklch(0.19 0.012 75);
-        --muted: oklch(0.938 0.01 83);
-        --muted-foreground: oklch(0.47 0.014 80);
-        --border: oklch(0.868 0.014 82);
-        --input: oklch(0.868 0.014 82);
-        --accent: oklch(0.912 0.024 84);
-        --accent-foreground: oklch(0.27 0.014 78);
-        --secondary-foreground: oklch(0.27 0.014 78);
+        /* Inherited text (labels, input values) must follow the panel,
+           not the dark body colour inherited from <body>. */
+        color: #111317;
+        --foreground: #111317;
+        --card-foreground: #111317;
+        --muted: #eae6de;
+        --muted-foreground: #4b5563;
+        --border: #d5d0c5;
+        --input: #d5d0c5;
+        --accent: #eae6de;
+        --accent-foreground: #111317;
+        --secondary: #eae6de;
+        --secondary-foreground: #111317;
+        --primary: #1d4ed8;
+        --primary-foreground: #ffffff;
+        --ring: #1d4ed8;
+        --bauhaus-red: #dc2626;
+        --bauhaus-yellow: #d97706;
+        --bauhaus-blue: #1d4ed8;
+        --mid-teal: #0f766e;
+        --ink: #111317;
+        /* --color-* pins: utilities read these, and the :root var() chains
+           resolve against :root (dark) values, not these overrides. */
+        --color-foreground: #111317;
+        --color-card-foreground: #111317;
+        --color-muted: #eae6de;
+        --color-muted-foreground: #4b5563;
+        --color-border: #d5d0c5;
+        --color-input: #d5d0c5;
+        --color-accent: #eae6de;
+        --color-accent-foreground: #111317;
+        --color-secondary: #eae6de;
+        --color-secondary-foreground: #111317;
+        --color-primary: #1d4ed8;
+        --color-primary-foreground: #ffffff;
+        --color-ring: #1d4ed8;
+        --color-bauhaus-red: #dc2626;
+        --color-bauhaus-yellow: #d97706;
+        --color-bauhaus-blue: #1d4ed8;
+        --color-mid-teal: #0f766e;
+        --color-ink: #111317;
+    }
+
+    /*
+     * Landing page only: pin the semantic tokens to the exact template
+     * palette/ink (Inter/Roboto type is applied via font-* utilities there),
+     * in both colour schemes. Placed after .dark .light-panel so these
+     * values win at equal specificity inside the landing wrapper.
+     */
+    .template-palette,
+    .dark .template-palette {
+        --background: #ffffff;
+        --foreground: #111317;
+        --card: #ffffff;
+        --card-foreground: #111317;
+        --popover: #ffffff;
+        --popover-foreground: #111317;
+        --primary: #1d4ed8;
+        --primary-foreground: #ffffff;
+        --secondary: #eae6de;
+        --secondary-foreground: #111317;
+        --muted: #eae6de;
+        --muted-foreground: #4b5563;
+        --accent: #eae6de;
+        --accent-foreground: #111317;
+        --destructive: #dc2626;
+        --destructive-foreground: #ffffff;
+        --border: #d5d0c5;
+        --input: #d5d0c5;
+        --ring: #1d4ed8;
+        --success: #0f766e;
+        --warning: #d97706;
+        --info: #1d4ed8;
+        --bauhaus-red: #dc2626;
+        --bauhaus-yellow: #d97706;
+        --bauhaus-blue: #1d4ed8;
+        --mid-teal: #0f766e;
+        --ink: #111317;
+
+        /*
+         * Tailwind utilities read the --color-* theme variables, which in
+         * @theme are defined as var(--ink) etc. on :root — and a var() chain
+         * on :root resolves against :root's values (in dark mode --ink is
+         * near-white), so overriding --ink alone never reaches e.g.
+         * text-ink. Pin the --color-* variables directly as well.
+         */
+        --color-background: #ffffff;
+        --color-foreground: #111317;
+        --color-card: #ffffff;
+        --color-card-foreground: #111317;
+        --color-popover: #ffffff;
+        --color-popover-foreground: #111317;
+        --color-primary: #1d4ed8;
+        --color-primary-foreground: #ffffff;
+        --color-secondary: #eae6de;
+        --color-secondary-foreground: #111317;
+        --color-muted: #eae6de;
+        --color-muted-foreground: #4b5563;
+        --color-accent: #eae6de;
+        --color-accent-foreground: #111317;
+        --color-destructive: #dc2626;
+        --color-destructive-foreground: #ffffff;
+        --color-border: #d5d0c5;
+        --color-input: #d5d0c5;
+        --color-ring: #1d4ed8;
+        --color-success: #0f766e;
+        --color-warning: #d97706;
+        --color-info: #1d4ed8;
+        --color-bauhaus-red: #dc2626;
+        --color-bauhaus-yellow: #d97706;
+        --color-bauhaus-blue: #1d4ed8;
+        --color-mid-teal: #0f766e;
+        --color-ink: #111317;
+    }
+
+    /* Industrial Bauhaus surfaces (landing template) */
+    .industrial-vignette {
+        background: radial-gradient(
+            ellipse 75% 65% at 50% 42%,
+            #1e222b 0%,
+            #13151a 55%,
+            #090a0c 100%
+        );
+    }
+
+    .hero-light-vignette {
+        background: radial-gradient(
+            ellipse 75% 65% at 50% 42%,
+            #ffffff 0%,
+            #eff6ff 55%,
+            #e2e8f0 100%
+        );
+    }
+
+    .photo-vignette {
+        box-shadow: inset 0 0 48px rgba(11, 12, 14, 0.35);
     }
 
     @media (prefers-reduced-motion: reduce) {

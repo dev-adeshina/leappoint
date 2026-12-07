@@ -20,6 +20,19 @@ interface FlightGateway
     public function searchOffers(array $criteria): array;
 
     /**
+     * Suggest airports/cities matching a free-text query — a city,
+     * country or airport name, or a 3-letter IATA code — for the
+     * flight search pickers. Each result is normalized to:
+     * ['type' => 'airport'|'city', 'code' => 'ACC', 'name' => …,
+     *  'city' => 'Accra', 'country' => 'Ghana', 'country_code' => 'GH',
+     *  'label' => 'Accra, Ghana - Kotoka Airport (ACC)']
+     * The `code` is what a search submits; `label` is for display.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function suggestPlaces(string $query): array;
+
+    /**
      * Fetch the latest version of an offer (prices go stale quickly).
      *
      * @return array<string, mixed>

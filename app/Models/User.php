@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -43,9 +44,31 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const STATUS_SUSPENDED = 'suspended';
 
-    public function isAdmin(): bool
+    public function hasAdminRole(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Whether this account may act as an administrator. Carrying the admin
+     * role is not enough when an email allowlist is configured
+     * (config/admin.php): only listed emails are treated as admins by
+     * middleware, policies and post-login routing. An empty allowlist
+     * falls back to role-only admins (local/demo seeding).
+     */
+    public function isAdmin(): bool
+    {
+        if (! $this->hasAdminRole()) {
+            return false;
+        }
+
+        $allowedEmails = array_map(
+            fn (mixed $email): string => strtolower(trim((string) $email)),
+            (array) config('admin.emails', []),
+        );
+
+        return $allowedEmails === []
+            || in_array(Str::lower($this->email), $allowedEmails, true);
     }
 
     public function isCustomer(): bool

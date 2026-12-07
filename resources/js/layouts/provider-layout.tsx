@@ -9,7 +9,9 @@ import {
     ListChecks,
     Mail,
     Plane,
+    Settings,
     Settings2,
+    ShieldCheck,
     Star,
     Users,
     Wallet,
@@ -131,6 +133,18 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
                     title: 'Support',
                     href: '/provider/support',
                     icon: LifeBuoy,
+                    group: 'Manage',
+                },
+                {
+                    title: 'Security',
+                    href: '/provider/security',
+                    icon: ShieldCheck,
+                    group: 'Manage',
+                },
+                {
+                    title: 'Profile',
+                    href: '/provider/profile',
+                    icon: Settings,
                     group: 'Manage',
                 },
             ]}

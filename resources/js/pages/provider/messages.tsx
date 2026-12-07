@@ -157,7 +157,7 @@ export default function ProviderMessages({
                                             'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-white',
                                             active
                                                 ? 'bg-bauhaus-blue'
-                                                : 'bg-[#1C1B17]',
+                                                : 'bg-[#111317]',
                                         )}
                                     >
                                         <Icon

@@ -63,6 +63,48 @@ class DuffelGateway implements FlightGateway
         ];
     }
 
+    /**
+     * Live place suggestions via Duffel's Places API
+     * (GET /places/suggestions?query=…), which matches on airport,
+     * city and country names and on IATA codes — so "Ghana",
+     * "Luxembourg", "Kotoka" and "ACC" all resolve server-side.
+     * Country names are resolved from the returned ISO code.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function suggestPlaces(string $query): array
+    {
+        $query = trim($query);
+
+        if ($query === '') {
+            return [];
+        }
+
+        $response = $this->duffelRequest(
+            'GET',
+            '/places/suggestions?query='.urlencode($query),
+        );
+
+        $places = [];
+
+        foreach ((array) ($response['data'] ?? []) as $place) {
+            if (! is_array($place) || ! isset($place['iata_code']) || $place['iata_code'] === '') {
+                continue;
+            }
+
+            $places[] = AirportCatalogue::normalize([
+                'type' => $place['type'] ?? 'airport',
+                'code' => (string) $place['iata_code'],
+                'name' => (string) ($place['name'] ?? $place['iata_code']),
+                'city' => $place['city_name'] ?? null,
+                'country_code' => $place['iata_country_code'] ?? null,
+                'country' => null,
+            ]);
+        }
+
+        return $places;
+    }
+
     public function getOffer(string $offerId): array
     {
         $response = $this->duffelRequest('GET', "/air/offers/{$offerId}");

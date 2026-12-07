@@ -33,6 +33,8 @@ use Illuminate\Support\Facades\Hash;
  *
  * Seeded accounts (local development only, password: "password"):
  *  - admin@example.com          (platform admin)
+ *  - ADMIN_EMAIL account        (platform admin, when ADMIN_EMAIL and
+ *                               ADMIN_PASSWORD are set in .env)
  *  - amara@example.com          (customer)
  *  - elena@meridian.example     (Meridian provider owner)
  */
@@ -43,6 +45,7 @@ class DatabaseSeeder extends Seeder
         $categories = $this->seedCategories();
 
         $admin = $this->makeUser('Support Agent', 'admin@example.com', User::ROLE_ADMIN);
+        $this->seedConfiguredAdmin();
         $amara = $this->makeUser('Amara Okafor', 'amara@example.com', User::ROLE_CUSTOMER);
         $priya = $this->makeUser('Priya Shah', 'priya@example.com', User::ROLE_CUSTOMER);
         $tomasz = $this->makeUser('Tomasz Nowak', 'tomasz@example.com', User::ROLE_CUSTOMER);
@@ -104,6 +107,33 @@ class DatabaseSeeder extends Seeder
                 'name' => $name,
                 'password' => Hash::make('password'),
                 'role' => $role,
+                'status' => User::STATUS_ACTIVE,
+                'email_verified_at' => now(),
+            ],
+        );
+    }
+
+    /**
+     * Provision the configured administrator account (ADMIN_EMAIL /
+     * ADMIN_PASSWORD) when set, e.g. in production .env. The password is
+     * only ever stored hashed; without both variables this is a no-op and
+     * only the demo accounts above are seeded.
+     */
+    private function seedConfiguredAdmin(): void
+    {
+        $email = env('ADMIN_EMAIL');
+        $password = env('ADMIN_PASSWORD');
+
+        if (! is_string($email) || trim($email) === '' || ! is_string($password) || $password === '') {
+            return;
+        }
+
+        User::query()->updateOrCreate(
+            ['email' => strtolower(trim($email))],
+            [
+                'name' => 'Administrator',
+                'password' => Hash::make($password),
+                'role' => User::ROLE_ADMIN,
                 'status' => User::STATUS_ACTIVE,
                 'email_verified_at' => now(),
             ],
