@@ -35,7 +35,7 @@ export function SearchFilterBar({
             onSubmit={handleSubmit}
             role="search"
             className={cn(
-                'flex flex-col gap-3 rounded-sharp border bg-card p-3 shadow-sm sm:flex-row sm:items-end',
+                'flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-none sm:flex-row sm:items-end sm:p-4',
                 className,
             )}
         >
@@ -54,7 +54,7 @@ export function SearchFilterBar({
                         value={query}
                         onChange={(event) => onQueryChange(event.target.value)}
                         placeholder={placeholder}
-                        className="bg-background ps-9"
+                        className="h-9 rounded-[10px] bg-background ps-10 font-light"
                     />
                 </div>
             </div>

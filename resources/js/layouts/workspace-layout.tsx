@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, LogOut, PlaneTakeoff, Search } from 'lucide-react';
+import { Bell, ChevronRight, LogOut, PlaneTakeoff, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Fragment } from 'react';
@@ -26,18 +26,22 @@ function isActive(path: string, href: string): boolean {
     return path === href || path.startsWith(`${href}/`);
 }
 
-function BrandMark() {
+function BrandMark({
+    subtitle = 'Travel Services Marketplace',
+}: {
+    subtitle?: string;
+}) {
     return (
         <span className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-sharp bg-bauhaus-blue text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-foreground text-background">
                 <PlaneTakeoff aria-hidden="true" className="size-5" />
             </span>
-            <span className="flex flex-col leading-tight">
-                <span className="font-title text-title-md text-chalk">
+            <span className="flex min-w-0 flex-col leading-tight">
+                <span className="font-display text-[17px] font-semibold tracking-[-0.01em]">
                     Leappoint
                 </span>
-                <span className="hidden font-body text-body-sm text-steel-muted sm:inline">
-                    Travel Services Marketplace
+                <span className="truncate font-body text-xs font-light text-muted-foreground">
+                    {subtitle}
                 </span>
             </span>
         </span>
@@ -58,6 +62,11 @@ function initials(name: string): string {
  * Each area configures its own grouped nav + persona; the shell is
  * identical so behaviour (active states, topbar, mobile nav, prototype
  * banner) stays consistent across areas.
+ *
+ * Visual treatment follows the Cermo reference: white sidebar with a
+ * black active nav pill and sidebar search, floating white header
+ * bars, and white cards on an oklch(98.5% 0 0) canvas that stays
+ * visible around every card (see `.workspace-shell` in app.css).
  */
 export function WorkspaceLayout({
     areaLabel,
@@ -92,26 +101,37 @@ export function WorkspaceLayout({
     }).format(new Date());
 
     return (
-        <div className="flex min-h-screen flex-col">
+        <div className="workspace-shell compact-controls flex min-h-screen flex-col bg-[oklch(98.5%_0_0)] font-body text-foreground dark:bg-[#101114]">
             <a
                 href="#main-content"
-                className="template-palette sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-full focus:bg-bauhaus-blue focus:px-4 focus:py-2 focus:font-label focus:text-white"
+                className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
             >
                 Skip to content
             </a>
             <div className="flex flex-1 items-start">
-                <aside className="template-palette sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-steel-border bg-obsidian text-chalk lg:flex">
-                    <div className="border-b border-steel-border px-5 py-3">
+                <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-e border-border bg-white dark:bg-[#17181d] lg:flex">
+                    <div className="px-5 pt-5">
                         <Link href="/" aria-label="Leappoint home">
-                            <BrandMark />
+                            <BrandMark subtitle={areaLabel} />
                         </Link>
-                        <p className="mt-3 font-mono text-mono-md tracking-widest text-bauhaus-ochre uppercase">
-                            {areaLabel}
-                        </p>
+                    </div>
+                    <div className="px-4 pt-5">
+                        <div className="relative">
+                            <Search
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <input
+                                type="search"
+                                aria-label="Search (prototype)"
+                                placeholder="Search anything…"
+                                className="h-9 w-full rounded-[10px] border border-input bg-card ps-10 pe-3 font-body text-[13px] font-light shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                            />
+                        </div>
                     </div>
                     <nav
                         aria-label={areaLabel}
-                        className="flex-1 overflow-y-auto p-3"
+                        className="flex-1 overflow-y-auto px-4 pt-3 pb-4"
                     >
                         <ul className="flex flex-col gap-1">
                             {navItems.map((item, index) => {
@@ -126,9 +146,8 @@ export function WorkspaceLayout({
                                         {showGroup ? (
                                             <li
                                                 aria-hidden="true"
-                                                className="mt-3 mb-1 flex items-center gap-2 px-3 font-mono text-label-sm tracking-widest text-steel-muted uppercase first:mt-0"
+                                                className="px-3 pt-4 pb-1.5 font-body text-[11px] font-normal tracking-[0.1em] text-muted-foreground uppercase first:pt-1"
                                             >
-                                                <span className="size-2 rounded-[2px] bg-bauhaus-red" />
                                                 {item.group}
                                             </li>
                                         ) : null}
@@ -139,15 +158,15 @@ export function WorkspaceLayout({
                                                     active ? 'page' : undefined
                                                 }
                                                 className={cn(
-                                                    'flex items-center gap-3 rounded-sharp px-3 py-2 font-label text-label-lg transition-colors',
+                                                    'flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-sm leading-5 transition-colors',
                                                     active
-                                                        ? 'bg-bauhaus-blue text-white'
-                                                        : 'text-steel-muted hover:bg-steel-surface hover:text-chalk',
+                                                        ? 'bg-foreground font-display font-medium text-background'
+                                                        : 'font-body font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
                                                 )}
                                             >
                                                 <Icon
                                                     aria-hidden="true"
-                                                    className="size-4.5 shrink-0"
+                                                    className="size-4 shrink-0"
                                                 />
                                                 <span className="min-w-0 flex-1 truncate">
                                                     {item.title}
@@ -156,10 +175,10 @@ export function WorkspaceLayout({
                                                     <span
                                                         aria-label={`${item.badge} unread`}
                                                         className={cn(
-                                                            'flex min-w-5 items-center justify-center rounded-sharp px-1.5 font-label text-label-md font-semibold',
+                                                            'flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-display text-[11px] font-medium tabular-nums',
                                                             active
-                                                                ? 'bg-white text-obsidian'
-                                                                : 'bg-bauhaus-red text-white',
+                                                                ? 'bg-background/20 text-background'
+                                                                : 'bg-muted text-muted-foreground',
                                                         )}
                                                     >
                                                         {item.badge}
@@ -172,53 +191,51 @@ export function WorkspaceLayout({
                             })}
                         </ul>
                     </nav>
-                    <div className="border-t border-steel-border p-3">
-                        <div className="flex items-center gap-3 rounded-sharp px-2 py-1.5">
-                            <Avatar className="size-9">
-                                <AvatarFallback className="rounded-sharp bg-bauhaus-blue font-mono text-mono-md text-white">
+                    <div className="border-t border-border p-4">
+                        <div className="flex items-center gap-3 px-1">
+                            <Avatar className="size-9 shrink-0">
+                                <AvatarFallback className="bg-muted font-display text-xs font-medium text-foreground">
                                     {initials(user.name)}
                                 </AvatarFallback>
                             </Avatar>
-                            <span className="min-w-0 leading-tight">
-                                <span className="block truncate font-label text-label-lg text-chalk">
+                            <span className="min-w-0 flex-1 leading-tight">
+                                <span className="block truncate font-display text-[13px] font-medium">
                                     {user.name}
                                 </span>
-                                <span className="block truncate font-body text-body-sm text-steel-muted">
+                                <span className="block truncate font-body text-xs font-light text-muted-foreground">
                                     {user.roleLabel}
                                 </span>
                             </span>
+                            {authUser ? (
+                                <Link
+                                    href={logout()}
+                                    as="button"
+                                    onClick={handleLogout}
+                                    aria-label="Log out"
+                                    title="Log out"
+                                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                >
+                                    <LogOut aria-hidden="true" className="size-4" />
+                                </Link>
+                            ) : null}
                         </div>
                         <Link
                             href="/"
-                            className="mt-1 block rounded-sharp px-2 py-1.5 font-body text-body-md text-steel-muted transition-colors hover:text-chalk"
+                            className="mt-3 block px-1 font-body text-[13px] font-light text-muted-foreground transition-colors hover:text-foreground"
                         >
                             Back to public site
                         </Link>
-                        {authUser ? (
-                            <Link
-                                href={logout()}
-                                as="button"
-                                onClick={handleLogout}
-                                className="mt-0.5 flex w-full items-center gap-2 rounded-sharp px-2 py-1.5 font-body text-body-md text-steel-muted transition-colors hover:text-chalk"
-                            >
-                                <LogOut
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0"
-                                />
-                                Log out
-                            </Link>
-                        ) : null}
                     </div>
                 </aside>
 
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="template-palette sticky top-0 z-30 border-b border-steel-border bg-obsidian text-chalk lg:hidden">
-                        <div className="flex items-center justify-between gap-3 px-5 py-2">
+                <div className="flex min-w-0 flex-1 flex-col px-4 pt-4 sm:px-6 lg:px-6 lg:pt-5 xl:px-8">
+                    <header className="sticky top-4 z-30 rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(21_23_27/0.04)] lg:hidden">
+                        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
                             <Link href="/" aria-label="Leappoint home">
                                 <BrandMark />
                             </Link>
                             <div className="flex items-center gap-2">
-                                <span className="font-mono text-mono-md tracking-wide text-bauhaus-ochre uppercase">
+                                <span className="hidden font-body text-xs font-normal tracking-[0.08em] text-muted-foreground uppercase sm:inline">
                                     {areaLabel}
                                 </span>
                                 {authUser ? (
@@ -228,7 +245,7 @@ export function WorkspaceLayout({
                                         onClick={handleLogout}
                                         aria-label="Log out"
                                         title="Log out"
-                                        className="flex size-9 shrink-0 items-center justify-center rounded-sharp text-chalk transition-colors hover:text-steel-muted"
+                                        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted"
                                     >
                                         <LogOut
                                             aria-hidden="true"
@@ -238,9 +255,23 @@ export function WorkspaceLayout({
                                 ) : null}
                             </div>
                         </div>
+                        <div className="px-5 pb-3">
+                            <div className="relative">
+                                <Search
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <input
+                                    type="search"
+                                    aria-label="Search (prototype)"
+                                    placeholder="Search anything…"
+                                    className="h-9 w-full rounded-[10px] border border-input bg-card ps-10 pe-3 font-body text-[13px] font-light shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                />
+                            </div>
+                        </div>
                         <nav
                             aria-label={areaLabel}
-                            className="flex gap-1 overflow-x-auto px-5 pb-2"
+                            className="flex gap-1.5 overflow-x-auto px-5 pb-4"
                         >
                             {navItems.map((item) => {
                                 const active = isActive(path, item.href);
@@ -254,24 +285,24 @@ export function WorkspaceLayout({
                                             active ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-label text-label-lg',
+                                            'flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px]',
                                             active
-                                                ? 'border-transparent bg-bauhaus-blue text-white'
-                                                : 'border-steel-border text-steel-muted hover:text-chalk',
+                                                ? 'border-transparent bg-foreground font-display font-medium text-background'
+                                                : 'border-border bg-card font-body font-normal text-muted-foreground hover:text-foreground',
                                         )}
                                     >
                                         <Icon
                                             aria-hidden="true"
-                                            className="size-4"
+                                            className="size-3.5"
                                         />
                                         {item.title}
                                         {item.badge ? (
                                             <span
                                                 className={cn(
-                                                    'flex min-w-5 items-center justify-center rounded-full px-1 text-xs',
+                                                    'flex min-w-5 items-center justify-center rounded-full px-1 font-display text-[11px] font-medium tabular-nums',
                                                     active
-                                                        ? 'bg-white/25'
-                                                        : 'bg-primary text-primary-foreground',
+                                                        ? 'bg-background/20 text-background'
+                                                        : 'bg-foreground text-background',
                                                 )}
                                             >
                                                 {item.badge}
@@ -283,80 +314,71 @@ export function WorkspaceLayout({
                         </nav>
                     </header>
 
-                    <div className="sticky top-0 z-30 hidden items-center gap-4 border-b bg-background/85 px-8 py-2 backdrop-blur lg:flex lg:px-10">
-                        <div className="min-w-0">
-                            <p className="truncate font-title text-title-md">
-                                {activeItem?.title ?? areaLabel}
-                            </p>
-                            <p className="font-body text-body-sm text-muted-foreground">
-                                {todayLabel}
-                            </p>
-                        </div>
-                        <div className="relative ms-auto hidden w-64 lg:block xl:w-80">
-                            <Search
-                                aria-hidden="true"
-                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                            />
-                            <input
-                                type="search"
-                                aria-label="Search (prototype)"
-                                placeholder="Search…"
-                                className="h-9 w-full rounded-full border border-input bg-card ps-9 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                            />
-                        </div>
-                        {utilityHref ? (
-                            <Link
-                                href={utilityHref}
-                                aria-label={
-                                    utilityBadge
-                                        ? `Open updates, ${utilityBadge} unread`
-                                        : 'Open updates'
-                                }
-                                className="relative flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-accent"
-                            >
-                                <Bell aria-hidden="true" className="size-4.5" />
-                                {utilityBadge ? (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground"
-                                    >
-                                        {utilityBadge}
-                                    </span>
-                                ) : null}
-                            </Link>
-                        ) : null}
-                        <div className="hidden items-center gap-2.5 xl:flex">
-                            <Avatar className="size-9">
-                                <AvatarFallback className="bg-bauhaus-blue font-semibold text-white">
-                                    {initials(user.name)}
-                                </AvatarFallback>
-                            </Avatar>
-                            <span className="leading-tight">
-                                <span className="block text-sm font-medium">
-                                    {user.name}
-                                </span>
-                                <span className="block text-xs text-muted-foreground">
-                                    {user.roleLabel}
-                                </span>
+                    <div className="sticky top-5 z-30 hidden items-center gap-3 rounded-2xl border border-border bg-card px-5 py-3 shadow-[0_1px_2px_rgb(21_23_27/0.04)] lg:flex xl:px-6">
+                        <nav
+                            aria-label="Breadcrumb"
+                            className="flex min-w-0 items-center gap-1.5"
+                        >
+                            <span className="truncate font-body text-[13px] font-normal text-muted-foreground">
+                                {areaLabel}
                             </span>
-                        </div>
-                        {authUser ? (
-                            <Link
-                                href={logout()}
-                                as="button"
-                                onClick={handleLogout}
-                                aria-label="Log out"
-                                title="Log out"
-                                className="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-accent"
+                            <ChevronRight
+                                aria-hidden="true"
+                                className="size-3.5 shrink-0 text-muted-foreground"
+                            />
+                            <span
+                                aria-current="page"
+                                className="truncate font-display text-[13px] font-medium text-foreground"
                             >
-                                <LogOut aria-hidden="true" className="size-4.5" />
-                            </Link>
-                        ) : null}
+                                {activeItem?.title ?? areaLabel}
+                            </span>
+                        </nav>
+                        <p className="hidden font-body text-[13px] font-light text-muted-foreground xl:block">
+                            {todayLabel}
+                        </p>
+                        <div className="ms-auto flex items-center gap-3">
+                            {utilityHref ? (
+                                <Link
+                                    href={utilityHref}
+                                    aria-label={
+                                        utilityBadge
+                                            ? `Open updates, ${utilityBadge} unread`
+                                            : 'Open updates'
+                                    }
+                                    className="relative flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card transition-colors hover:bg-accent"
+                                >
+                                    <Bell aria-hidden="true" className="size-4.5" />
+                                    {utilityBadge ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 font-display text-[10px] font-medium text-background tabular-nums"
+                                        >
+                                            {utilityBadge}
+                                        </span>
+                                    ) : null}
+                                </Link>
+                            ) : null}
+                            <div className="hidden items-center gap-2.5 xl:flex">
+                                <Avatar className="size-9">
+                                    <AvatarFallback className="bg-muted font-display text-xs font-medium text-foreground">
+                                        {initials(user.name)}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <span className="leading-tight">
+                                    <span className="block font-display text-[13px] font-medium">
+                                        {user.name}
+                                    </span>
+                                    <span className="block font-body text-xs font-light text-muted-foreground">
+                                        {user.roleLabel}
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
                     <main
                         id="main-content"
-                        className="mx-auto w-full max-w-[1440px] flex-1 p-6 sm:p-8 lg:p-10"
+                        className="mx-auto w-full max-w-[1240px] flex-1 py-6 lg:py-8"
                     >
                         {children}
                         {pagination ? <Pagination meta={pagination} /> : null}

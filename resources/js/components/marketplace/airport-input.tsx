@@ -1,3 +1,5 @@
+import { MapPin } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -15,7 +17,11 @@ interface AirportInputProps {
     defaultPlace?: FlightPlace | null;
     error?: string;
     className?: string;
+    /** Leading icon shown inside the field (e.g. PlaneTakeoff for From). */
+    icon?: LucideIcon;
     onCodeChange?: (code: string | null) => void;
+    /** Full selected place (or null when cleared) — enables From/To swap. */
+    onPlaceChange?: (place: FlightPlace | null) => void;
 }
 
 const CODE_PATTERN = /^[A-Za-z]{3}$/;
@@ -37,7 +43,9 @@ export function AirportInput({
     defaultPlace = null,
     error,
     className,
+    icon: Icon,
     onCodeChange,
+    onPlaceChange,
 }: AirportInputProps) {
     const listboxId = useId();
     const [query, setQuery] = useState(defaultPlace?.label ?? defaultCode);
@@ -129,6 +137,7 @@ export function AirportInput({
         setOpen(false);
         setHighlighted(-1);
         reportCode(place.code);
+        onPlaceChange?.(place);
     };
 
     const handleChange = (value: string) => {
@@ -139,13 +148,24 @@ export function AirportInput({
 
         if (CODE_PATTERN.test(trimmed)) {
             // Manually typed code (e.g. "ACC") — accepted as-is.
-            reportCode(trimmed.toUpperCase());
+            const upper = trimmed.toUpperCase();
+            reportCode(upper);
+            onPlaceChange?.({
+                type: 'airport',
+                code: upper,
+                name: upper,
+                city: null,
+                country: null,
+                country_code: null,
+                label: upper,
+            });
 
             return;
         }
 
         if (code !== null) {
             reportCode(null);
+            onPlaceChange?.(null);
         }
     };
 
@@ -197,11 +217,17 @@ export function AirportInput({
         <div className="flex flex-col gap-1.5">
             <label
                 htmlFor={id}
-                className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                className="font-display text-[13px] leading-5 font-medium text-foreground"
             >
                 {label}
             </label>
             <div className="relative">
+                {Icon ? (
+                    <Icon
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                ) : null}
                 <Input
                     id={id}
                     type="text"
@@ -222,7 +248,7 @@ export function AirportInput({
                     }}
                     onBlur={() => setOpen(false)}
                     aria-invalid={Boolean(error)}
-                    className={className}
+                    className={cn(className, Icon && 'ps-10')}
                 />
                 <input type="hidden" name={name} value={code ?? ''} />
                 {showDropdown ? (
@@ -230,31 +256,53 @@ export function AirportInput({
                         id={listboxId}
                         role="listbox"
                         aria-label={label}
-                        className="absolute top-full left-0 z-30 mt-1 max-h-72 w-[min(24rem,85vw)] overflow-auto rounded-xl border bg-popover p-1 shadow-lg"
+                        className="absolute top-full left-0 z-30 mt-2 max-h-80 w-[min(26rem,85vw)] overflow-auto rounded-2xl border border-border bg-popover p-1.5 shadow-xl"
                     >
-                        {places.map((place, index) => (
-                            <li
-                                key={`${place.type}-${place.code}`}
-                                id={`${listboxId}-option-${place.code}`}
-                                role="option"
-                                aria-selected={index === highlighted}
-                                title={place.label}
-                                onMouseEnter={() => setHighlighted(index)}
-                                onMouseDown={(event) => {
-                                    event.preventDefault();
-                                    selectPlace(place);
-                                }}
-                                className={cn(
-                                    'cursor-pointer truncate rounded-lg px-3 py-2 text-sm',
-                                    index === highlighted &&
-                                        'bg-muted font-medium',
-                                )}
-                            >
-                                {place.label}
-                            </li>
-                        ))}
+                        {places.map((place, index) => {
+                            const subtitle =
+                                [place.city, place.country]
+                                    .filter(Boolean)
+                                    .join(', ') || place.label;
+
+                            return (
+                                <li
+                                    key={`${place.type}-${place.code}`}
+                                    id={`${listboxId}-option-${place.code}`}
+                                    role="option"
+                                    aria-selected={index === highlighted}
+                                    title={place.label}
+                                    onMouseEnter={() => setHighlighted(index)}
+                                    onMouseDown={(event) => {
+                                        event.preventDefault();
+                                        selectPlace(place);
+                                    }}
+                                    className={cn(
+                                        'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5',
+                                        index === highlighted && 'bg-muted',
+                                    )}
+                                >
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                                        <MapPin
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate font-display text-sm leading-5 font-medium text-foreground">
+                                            {place.name}
+                                        </span>
+                                        <span className="block truncate font-body text-[13px] leading-5 font-light text-muted-foreground">
+                                            {subtitle}
+                                        </span>
+                                    </span>
+                                    <span className="shrink-0 rounded-full border border-border px-2 py-0.5 font-display text-[11px] font-medium text-muted-foreground tabular-nums">
+                                        {place.code}
+                                    </span>
+                                </li>
+                            );
+                        })}
                         {!searching && searched && places.length === 0 ? (
-                            <li className="px-3 py-2 text-sm text-muted-foreground">
+                            <li className="px-3 py-2 font-body text-[13px] leading-5 font-light text-muted-foreground">
                                 No places match “{query.trim()}” — try a city,
                                 country, airport name or 3-letter code.
                             </li>
@@ -263,11 +311,16 @@ export function AirportInput({
                 ) : null}
             </div>
             {error ? (
-                <p role="alert" className="text-sm font-medium text-red-600">
+                <p
+                    role="alert"
+                    className="font-body text-[13px] leading-5 font-light text-red-600"
+                >
                     {error}
                 </p>
             ) : hint ? (
-                <p className="text-xs text-muted-foreground">{hint}</p>
+                <p className="font-body text-xs leading-4 font-light text-muted-foreground">
+                    {hint}
+                </p>
             ) : null}
         </div>
     );

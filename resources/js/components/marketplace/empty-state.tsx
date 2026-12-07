@@ -19,23 +19,25 @@ export function EmptyState({
     return (
         <div
             className={cn(
-                'relative flex flex-col items-center gap-2 overflow-hidden rounded-sharp border border-dashed px-6 py-10 text-center',
+                'relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center',
                 className,
             )}
         >
             <AirplaneWatermark className="pointer-events-none absolute -right-6 -bottom-8 size-40 rotate-45 text-foreground opacity-[0.07]" />
             {Icon ? (
-                <span className="relative mb-1 flex size-11 items-center justify-center rounded-sharp bg-muted text-muted-foreground">
+                <span className="relative mb-1 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <Icon aria-hidden="true" className="size-5" />
                 </span>
             ) : null}
-            <p className="relative font-medium">{title}</p>
+            <p className="relative font-display text-[15px] leading-6 font-medium">
+                {title}
+            </p>
             {description ? (
-                <p className="relative max-w-sm text-sm text-pretty text-muted-foreground">
+                <p className="relative max-w-sm font-body text-sm leading-6 font-light text-pretty text-muted-foreground">
                     {description}
                 </p>
             ) : null}
-            {action ? <div className="relative mt-2">{action}</div> : null}
+            {action ? <div className="relative mt-3">{action}</div> : null}
         </div>
     );
 }

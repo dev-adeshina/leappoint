@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Support\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class PaymentCheckoutController extends Controller
@@ -36,7 +37,14 @@ class PaymentCheckoutController extends Controller
         if ($payment->authorization_url === null || $payment->authorization_url === '') {
             try {
                 $payments->initialize($payment);
-            } catch (RuntimeException) {
+            } catch (RuntimeException $e) {
+                Log::warning('Payment gateway initialization failed', [
+                    'payment_reference' => $payment->reference,
+                    'gateway' => $payment->gateway,
+                    'user_id' => $request->user()?->id,
+                    'error' => $e->getMessage(),
+                ]);
+
                 return redirect($this->payableUrl($payment))
                     ->withErrors(['payment' => 'Payment gateway is unavailable right now. Please try again shortly.']);
             }

@@ -29,17 +29,36 @@ const navItems = [
     { label: 'Hotels', href: '/stays' },
 ];
 
-export function BrandLogo() {
+export function BrandLogo({ light = false }: { light?: boolean }) {
     return (
         <span className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-sharp bg-bauhaus-blue text-white">
+            <span
+                className={cn(
+                    'flex size-9 shrink-0 items-center justify-center',
+                    light
+                        ? 'rounded-[10px] bg-foreground text-background'
+                        : 'rounded-sharp bg-bauhaus-blue text-white',
+                )}
+            >
                 <PlaneTakeoff aria-hidden="true" className="size-5" />
             </span>
             <span className="flex flex-col leading-tight">
-                <span className="font-title text-title-md text-chalk">
+                <span
+                    className={
+                        light
+                            ? 'font-display text-[17px] font-semibold tracking-[-0.01em] text-foreground'
+                            : 'font-title text-title-md text-chalk'
+                    }
+                >
                     Leappoint
                 </span>
-                <span className="hidden font-body text-body-sm text-steel-muted sm:inline">
+                <span
+                    className={
+                        light
+                            ? 'hidden font-body text-xs font-light text-muted-foreground sm:inline'
+                            : 'hidden font-body text-body-sm text-steel-muted sm:inline'
+                    }
+                >
                     Travel Services Marketplace
                 </span>
             </span>
@@ -47,10 +66,18 @@ export function BrandLogo() {
     );
 }
 
-/** Public marketing/discovery shell: obsidian Industrial Bauhaus header + footer. */
+/**
+ * Public shell. Discovery pages (services, providers, hotels,
+ * flights and their sub-pages under `public/`) use the light
+ * workspace design language — oklch(98.5% 0 0) canvas, white
+ * header/footer, soft cards — via the shared `workspace-shell`
+ * tokens. The landing page keeps the obsidian Bauhaus header/footer.
+ */
 export default function PublicLayout({ children }: { children: ReactNode }) {
-    const { url } = usePage();
+    const { url, component } = usePage();
     const path = url.split('?')[0];
+    const isDiscoveryPage =
+        typeof component === 'string' && component.startsWith('public/');
     const pagination = usePage().props.pagination as
         | import('@/components/marketplace/pagination').PaginationMeta
         | undefined;
@@ -70,24 +97,49 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         path === href || path.startsWith(`${href}/`);
 
     const linkClasses = (href: string) =>
-        cn(
-            'font-label text-label-lg transition-colors',
-            isActive(href) ? 'text-chalk' : 'text-steel-muted hover:text-chalk',
-        );
+        isDiscoveryPage
+            ? cn(
+                  'rounded-full px-3.5 py-1.5 font-display text-sm font-medium transition-colors',
+                  isActive(href)
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:text-foreground',
+              )
+            : cn(
+                  'font-label text-label-lg transition-colors',
+                  isActive(href)
+                      ? 'text-chalk'
+                      : 'text-steel-muted hover:text-chalk',
+              );
 
     return (
-        <div className="flex min-h-screen flex-col">
+        <div
+            className={cn(
+                'flex min-h-screen flex-col',
+                isDiscoveryPage &&
+                    'workspace-shell public-shell compact-controls bg-[oklch(98.5%_0_0)] dark:bg-[#101114]',
+            )}
+        >
             <a
                 href="#main-content"
-                className="template-palette sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-full focus:bg-bauhaus-blue focus:px-4 focus:py-2 focus:font-label focus:text-white"
+                className={
+                    isDiscoveryPage
+                        ? 'sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-foreground focus:px-4 focus:py-2 focus:text-background'
+                        : 'template-palette sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-full focus:bg-bauhaus-blue focus:px-4 focus:py-2 focus:font-label focus:text-white'
+                }
             >
                 Skip to content
             </a>
 
-            <header className="template-palette sticky top-0 z-40 border-b border-steel-border bg-obsidian text-chalk">
+            <header
+                className={
+                    isDiscoveryPage
+                        ? 'sticky top-0 z-40 border-b border-border bg-white/95 text-foreground backdrop-blur dark:bg-[#17181d]/95'
+                        : 'template-palette sticky top-0 z-40 border-b border-steel-border bg-obsidian text-chalk'
+                }
+            >
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-gutter-md py-2.5 sm:px-gutter-lg">
                     <Link href="/" aria-label="Leappoint home">
-                        <BrandLogo />
+                        <BrandLogo light={isDiscoveryPage} />
                     </Link>
                     <nav
                         aria-label="Primary navigation"
@@ -116,7 +168,14 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     >
                                         {initials(user.name)}
                                     </span>
-                                    <span className="max-w-36 truncate font-label text-label-lg text-chalk">
+                                    <span
+                                        className={cn(
+                                            'max-w-36 truncate',
+                                            isDiscoveryPage
+                                                ? 'font-display text-sm font-medium text-foreground'
+                                                : 'font-label text-label-lg text-chalk',
+                                        )}
+                                    >
                                         {user.name}
                                     </span>
                                 </span>
@@ -130,7 +189,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     href={logout()}
                                     as="button"
                                     onClick={() => router.flushAll()}
-                                    className="hidden items-center px-4 py-2 font-label text-label-lg text-chalk transition-colors hover:text-steel-muted sm:inline-flex"
+                                    className={cn(
+                                        'hidden items-center px-4 py-2 transition-colors sm:inline-flex',
+                                        isDiscoveryPage
+                                            ? 'font-display text-sm font-medium text-muted-foreground hover:text-foreground'
+                                            : 'font-label text-label-lg text-chalk hover:text-steel-muted',
+                                    )}
                                 >
                                     Log out
                                 </Link>
@@ -139,7 +203,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             <>
                                 <Link
                                     href="/customer/login"
-                                    className="hidden items-center px-4 py-2 font-label text-label-lg text-chalk transition-colors hover:text-steel-muted sm:inline-flex"
+                                    className={cn(
+                                        'hidden items-center px-4 py-2 transition-colors sm:inline-flex',
+                                        isDiscoveryPage
+                                            ? 'font-display text-sm font-medium text-muted-foreground hover:text-foreground'
+                                            : 'font-label text-label-lg text-chalk hover:text-steel-muted',
+                                    )}
                                 >
                                     Sign in
                                 </Link>
@@ -155,7 +224,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex size-9 items-center justify-center rounded-sharp text-chalk md:hidden"
+                                    className={cn(
+                                        'inline-flex size-9 items-center justify-center md:hidden',
+                                        isDiscoveryPage
+                                            ? 'rounded-lg text-foreground'
+                                            : 'rounded-sharp text-chalk',
+                                    )}
                                     aria-label="Open menu"
                                 >
                                     <Menu
@@ -166,7 +240,11 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             </SheetTrigger>
                             <SheetContent
                                 side="right"
-                                className="template-palette w-72 border-steel-border bg-obsidian text-chalk"
+                                className={
+                                    isDiscoveryPage
+                                        ? 'w-72 border-border bg-card text-card-foreground'
+                                        : 'template-palette w-72 border-steel-border bg-obsidian text-chalk'
+                                }
                             >
                                 <SheetTitle className="sr-only">
                                     Menu
@@ -181,30 +259,66 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                             href={item.href}
                                             onClick={() => setMenuOpen(false)}
                                             className={cn(
-                                                'rounded-sharp px-3 py-2 font-label text-label-lg',
-                                                isActive(item.href)
-                                                    ? 'bg-steel-surface text-chalk'
-                                                    : 'text-steel-muted hover:text-chalk',
+                                                'px-3 py-2',
+                                                isDiscoveryPage
+                                                    ? cn(
+                                                          'rounded-lg font-display text-sm font-medium',
+                                                          isActive(item.href)
+                                                              ? 'bg-foreground text-background'
+                                                              : 'text-muted-foreground hover:text-foreground',
+                                                      )
+                                                    : cn(
+                                                          'rounded-sharp font-label text-label-lg',
+                                                          isActive(item.href)
+                                                              ? 'bg-steel-surface text-chalk'
+                                                              : 'text-steel-muted hover:text-chalk',
+                                                      ),
                                             )}
                                         >
                                             {item.label}
                                         </Link>
                                     ))}
-                                    <div className="mt-4 flex flex-col gap-2 border-t border-steel-border pt-4">
+                                    <div
+                                        className={cn(
+                                            'mt-4 flex flex-col gap-2 border-t pt-4',
+                                            isDiscoveryPage
+                                                ? 'border-border'
+                                                : 'border-steel-border',
+                                        )}
+                                    >
                                         {user && workspaceUrl ? (
                                             <>
                                                 <div className="flex items-center gap-3 px-3 py-1.5">
                                                     <span
                                                         aria-hidden="true"
-                                                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bauhaus-blue font-mono text-mono-md text-white"
+                                                        className={cn(
+                                                            'flex size-9 shrink-0 items-center justify-center rounded-full',
+                                                            isDiscoveryPage
+                                                                ? 'bg-muted font-display text-xs font-medium text-foreground'
+                                                                : 'bg-bauhaus-blue font-mono text-mono-md text-white',
+                                                        )}
                                                     >
                                                         {initials(user.name)}
                                                     </span>
                                                     <span className="min-w-0 leading-tight">
-                                                        <span className="block truncate font-label text-label-lg text-chalk">
+                                                        <span
+                                                            className={cn(
+                                                                'block truncate',
+                                                                isDiscoveryPage
+                                                                    ? 'font-display text-sm font-medium text-foreground'
+                                                                    : 'font-label text-label-lg text-chalk',
+                                                            )}
+                                                        >
                                                             {user.name}
                                                         </span>
-                                                        <span className="block truncate font-body text-body-sm text-steel-muted">
+                                                        <span
+                                                            className={cn(
+                                                                'block truncate',
+                                                                isDiscoveryPage
+                                                                    ? 'font-body text-sm font-light text-muted-foreground'
+                                                                    : 'font-body text-body-sm text-steel-muted',
+                                                            )}
+                                                        >
                                                             {user.email}
                                                         </span>
                                                     </span>
@@ -214,7 +328,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                                     onClick={() =>
                                                         setMenuOpen(false)
                                                     }
-                                                    className="inline-flex items-center justify-center rounded-full bg-bauhaus-blue px-4 py-2.5 font-label text-label-lg text-white"
+                                                    className={cn(
+                                                        'inline-flex items-center justify-center px-4 py-2.5',
+                                                        isDiscoveryPage
+                                                            ? 'rounded-lg bg-foreground font-display text-sm font-medium text-background'
+                                                            : 'rounded-full bg-bauhaus-blue font-label text-label-lg text-white',
+                                                    )}
                                                 >
                                                     {workspaceLabel}
                                                 </Link>
@@ -224,7 +343,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                                     onClick={() =>
                                                         router.flushAll()
                                                     }
-                                                    className="inline-flex items-center justify-center gap-2 rounded-full border border-steel-border px-4 py-2.5 font-label text-label-lg text-chalk"
+                                                    className={cn(
+                                                        'inline-flex items-center justify-center gap-2 px-4 py-2.5',
+                                                        isDiscoveryPage
+                                                            ? 'rounded-lg border border-border font-display text-sm font-medium text-foreground'
+                                                            : 'rounded-full border border-steel-border font-label text-label-lg text-chalk',
+                                                    )}
                                                 >
                                                     <LogOut
                                                         aria-hidden="true"
@@ -240,7 +364,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                                     onClick={() =>
                                                         setMenuOpen(false)
                                                     }
-                                                    className="inline-flex items-center justify-center rounded-full border border-steel-border px-4 py-2.5 font-label text-label-lg text-chalk"
+                                                    className={cn(
+                                                        'inline-flex items-center justify-center px-4 py-2.5',
+                                                        isDiscoveryPage
+                                                            ? 'rounded-lg border border-border font-display text-sm font-medium text-foreground'
+                                                            : 'rounded-full border border-steel-border font-label text-label-lg text-chalk',
+                                                    )}
                                                 >
                                                     Sign in
                                                 </Link>
@@ -249,7 +378,12 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                                     onClick={() =>
                                                         setMenuOpen(false)
                                                     }
-                                                    className="inline-flex items-center justify-center rounded-full bg-bauhaus-blue px-4 py-2.5 font-label text-label-lg text-white"
+                                                    className={cn(
+                                                        'inline-flex items-center justify-center px-4 py-2.5',
+                                                        isDiscoveryPage
+                                                            ? 'rounded-lg bg-foreground font-display text-sm font-medium text-background'
+                                                            : 'rounded-full bg-bauhaus-blue font-label text-label-lg text-white',
+                                                    )}
                                                 >
                                                     Get started
                                                 </Link>
@@ -272,11 +406,24 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                 ) : null}
             </main>
 
-            <footer className="template-palette border-t border-steel-border bg-obsidian py-6 text-chalk">
+            <footer
+                className={
+                    isDiscoveryPage
+                        ? 'border-t border-border bg-white py-10 text-foreground dark:bg-[#17181d]'
+                        : 'template-palette border-t border-steel-border bg-obsidian py-6 text-chalk'
+                }
+            >
                 <div className="mx-auto grid max-w-7xl gap-6 px-gutter-md sm:px-gutter-lg md:grid-cols-12">
                     <div className="flex flex-col gap-3 md:col-span-5">
-                        <BrandLogo />
-                        <p className="max-w-sm font-body text-body-sm text-pretty text-steel-muted">
+                        <BrandLogo light={isDiscoveryPage} />
+                        <p
+                            className={cn(
+                                'max-w-sm font-body text-pretty',
+                                isDiscoveryPage
+                                    ? 'text-sm font-light text-muted-foreground'
+                                    : 'text-body-sm text-steel-muted',
+                            )}
+                        >
                             Find independent travel and visa-service providers,
                             book consultations, and track your case in one
                             place.
@@ -286,15 +433,33 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         aria-label="Explore"
                         className="flex flex-col gap-3 md:col-span-3"
                     >
-                        <p className="font-mono text-mono-md text-chalk uppercase">
+                        <p
+                            className={
+                                isDiscoveryPage
+                                    ? 'font-display text-sm font-medium text-foreground'
+                                    : 'font-mono text-mono-md text-chalk uppercase'
+                            }
+                        >
                             Explore
                         </p>
-                        <ul className="flex flex-col gap-2 font-body text-body-sm text-steel-muted">
+                        <ul
+                            className={cn(
+                                'flex flex-col gap-2 font-body',
+                                isDiscoveryPage
+                                    ? 'text-sm font-light text-muted-foreground'
+                                    : 'text-body-sm text-steel-muted',
+                            )}
+                        >
                             {navItems.map((item) => (
                                 <li key={item.href}>
                                     <Link
                                         href={item.href}
-                                        className="transition-colors hover:text-chalk"
+                                        className={cn(
+                                            'transition-colors',
+                                            isDiscoveryPage
+                                                ? 'hover:text-foreground'
+                                                : 'hover:text-chalk',
+                                        )}
                                     >
                                         {item.label}
                                     </Link>
@@ -303,10 +468,23 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         </ul>
                     </nav>
                     <div className="flex flex-col gap-3 md:col-span-4">
-                        <p className="font-mono text-mono-md text-chalk uppercase">
+                        <p
+                            className={
+                                isDiscoveryPage
+                                    ? 'font-display text-sm font-medium text-foreground'
+                                    : 'font-mono text-mono-md text-chalk uppercase'
+                            }
+                        >
                             Good to know
                         </p>
-                        <p className="font-body text-body-sm text-pretty text-steel-muted">
+                        <p
+                            className={cn(
+                                'font-body text-pretty',
+                                isDiscoveryPage
+                                    ? 'text-sm font-light text-muted-foreground'
+                                    : 'text-body-sm text-steel-muted',
+                            )}
+                        >
                             Providers offer assistance — the relevant authority
                             makes the visa decision. We never guarantee
                             outcomes.

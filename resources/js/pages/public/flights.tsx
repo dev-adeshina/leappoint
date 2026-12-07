@@ -1,5 +1,18 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { BedDouble, Plane } from 'lucide-react';
+import {
+    Armchair,
+    ArrowLeftRight,
+    BedDouble,
+    Building2,
+    CalendarDays,
+    ChevronDown,
+    CircleDollarSign,
+    Info,
+    Plane,
+    PlaneLanding,
+    PlaneTakeoff,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { AirplaneWatermark } from '@/components/marketplace/airplane-watermark';
 import { AirportInput } from '@/components/marketplace/airport-input';
@@ -17,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { formatMoney } from '@/types/marketplace';
 import type {
     FlightOfferResult,
@@ -37,12 +51,26 @@ interface FlightFilters {
 }
 
 const fieldClasses =
-    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30 uppercase placeholder:normal-case';
+    'h-9 rounded-xl border border-input bg-background text-[13px] font-body shadow-none focus-visible:border-foreground/40 focus-visible:ring-[3px] focus-visible:ring-ring/20';
 // Place pickers show full labels ("Accra, Ghana - Kotoka Airport (ACC)").
 const placeFieldClasses =
-    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30';
+    'h-9 rounded-xl border border-input bg-background text-[13px] font-body shadow-none focus-visible:border-foreground/40 focus-visible:ring-[3px] focus-visible:ring-ring/20';
 const selectClasses =
-    'h-11 w-full rounded-xl border-0 border-input bg-muted px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30';
+    'h-9 w-full appearance-none rounded-xl border border-input bg-background ps-10 pe-10 text-[13px] font-body shadow-none outline-none focus-visible:border-foreground/40 focus-visible:ring-[3px] focus-visible:ring-ring/20';
+const labelClasses =
+    'font-display text-[13px] leading-5 font-medium text-foreground';
+
+function syntheticPlace(code: string): FlightPlace {
+    return {
+        type: 'airport',
+        code,
+        name: code,
+        city: null,
+        country: null,
+        country_code: null,
+        label: code,
+    };
+}
 
 const cabinLabels: Record<string, string> = {
     economy: 'Economy',
@@ -131,6 +159,27 @@ export default function Flights({
                 ? filters.destination.toUpperCase()
                 : null),
     );
+    // Full selected places, so From/To can be swapped in one tap.
+    const [selectedOrigin, setSelectedOrigin] = useState<FlightPlace | null>(
+        () =>
+            originPlace ??
+            (originCode ? syntheticPlace(originCode) : null),
+    );
+    const [selectedDestination, setSelectedDestination] =
+        useState<FlightPlace | null>(
+            () =>
+                destinationPlace ??
+                (destinationCode ? syntheticPlace(destinationCode) : null),
+        );
+    const [swapKey, setSwapKey] = useState(0);
+
+    const swapPlaces = () => {
+        setSelectedOrigin(selectedDestination);
+        setSelectedDestination(selectedOrigin);
+        setOriginCode(destinationCode);
+        setDestinationCode(originCode);
+        setSwapKey((key) => key + 1);
+    };
 
     return (
         <div className="relative">
@@ -149,7 +198,7 @@ export default function Flights({
                     <Form
                         method="get"
                         action="/flights"
-                        className="rounded-2xl border bg-card p-4 shadow-lg sm:p-5"
+                        className="rounded-3xl border border-border bg-card p-5 shadow-none sm:p-6"
                     >
                         {({ processing, errors }) => (
                             <>
@@ -157,7 +206,7 @@ export default function Flights({
                                     <div
                                         role="group"
                                         aria-label="Trip type"
-                                        className="inline-flex rounded-full bg-muted p-1"
+                                        className="inline-flex rounded-full border border-border bg-muted p-1"
                                     >
                                         {(
                                             [
@@ -176,151 +225,312 @@ export default function Flights({
                                                 }
                                                 className={
                                                     tripType === value
-                                                        ? 'rounded-full bg-[#1C1B17] px-3.5 py-1.5 text-sm font-medium text-white shadow-sm transition-colors'
-                                                        : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+                                                        ? 'rounded-full bg-foreground px-4 py-1.5 font-display text-[13px] font-medium text-background shadow-sm transition-colors'
+                                                        : 'rounded-full px-4 py-1.5 font-display text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground'
                                                 }
                                             >
                                                 {label}
                                             </button>
                                         ))}
                                     </div>
-                                    <span className="text-xs text-muted-foreground">
+                                    <span className="hidden items-center gap-1.5 font-body text-xs font-light text-muted-foreground sm:flex">
+                                        <Plane
+                                            aria-hidden="true"
+                                            className="size-3.5"
+                                        />
                                         Powered by Duffel
                                     </span>
                                 </div>
 
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]">
-                                    <AirportInput
-                                        id="flight-from"
-                                        name="origin"
-                                        label="From"
-                                        placeholder="City, country or airport — e.g. Accra, Ghana"
-                                        defaultCode={filters.origin}
-                                        defaultPlace={originPlace}
-                                        error={errors.origin}
-                                        className={placeFieldClasses}
-                                        onCodeChange={setOriginCode}
-                                    />
-                                    <AirportInput
-                                        id="flight-to"
-                                        name="destination"
-                                        label="To"
-                                        placeholder="City, country or airport — e.g. Luxembourg"
-                                        defaultCode={filters.destination}
-                                        defaultPlace={destinationPlace}
-                                        error={errors.destination}
-                                        className={placeFieldClasses}
-                                        onCodeChange={setDestinationCode}
-                                    />
-                                    <div className="flex flex-col gap-1.5">
+                                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+                                    <div className="relative flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:gap-3 lg:col-span-8">
+                                        <div className="min-w-0 flex-1">
+                                            <AirportInput
+                                                key={`from-${swapKey}`}
+                                                id="flight-from"
+                                                name="origin"
+                                                label="From"
+                                                placeholder="City, country or airport — e.g. Accra, Ghana"
+                                                defaultCode={
+                                                    selectedOrigin?.code ?? ''
+                                                }
+                                                defaultPlace={selectedOrigin}
+                                                error={errors.origin}
+                                                className={placeFieldClasses}
+                                                icon={PlaneTakeoff}
+                                                onCodeChange={setOriginCode}
+                                                onPlaceChange={
+                                                    setSelectedOrigin
+                                                }
+                                            />
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={swapPlaces}
+                                            aria-label="Swap From and To"
+                                            title="Swap From and To"
+                                            className="z-20 flex size-9 shrink-0 items-center justify-center self-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground sm:absolute sm:top-[26px] sm:left-1/2 sm:-translate-x-1/2"
+                                        >
+                                            <ArrowLeftRight
+                                                aria-hidden="true"
+                                                className="size-4 rotate-90 sm:rotate-0"
+                                            />
+                                        </button>
+                                        <div className="min-w-0 flex-1">
+                                            <AirportInput
+                                                key={`to-${swapKey}`}
+                                                id="flight-to"
+                                                name="destination"
+                                                label="To"
+                                                placeholder="City, country or airport — e.g. Luxembourg"
+                                                defaultCode={
+                                                    selectedDestination?.code ??
+                                                    ''
+                                                }
+                                                defaultPlace={
+                                                    selectedDestination
+                                                }
+                                                error={errors.destination}
+                                                className={placeFieldClasses}
+                                                icon={PlaneLanding}
+                                                onCodeChange={setDestinationCode}
+                                                onPlaceChange={
+                                                    setSelectedDestination
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
                                         <Label
                                             htmlFor="flight-departure"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                            className={labelClasses}
                                         >
                                             Departure
                                         </Label>
-                                        <Input
-                                            id="flight-departure"
-                                            name="departureDate"
-                                            type="date"
-                                            required
-                                            defaultValue={filters.departureDate}
-                                            className={fieldClasses}
-                                            aria-invalid={Boolean(
-                                                errors.departureDate,
-                                            )}
-                                        />
+                                        <div className="relative">
+                                            <CalendarDays
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                            <Input
+                                                id="flight-departure"
+                                                name="departureDate"
+                                                type="date"
+                                                required
+                                                defaultValue={
+                                                    filters.departureDate
+                                                }
+                                                className={cn(
+                                                    fieldClasses,
+                                                    'ps-10',
+                                                )}
+                                                aria-invalid={Boolean(
+                                                    errors.departureDate,
+                                                )}
+                                            />
+                                        </div>
                                         {errors.departureDate ? (
                                             <p
                                                 role="alert"
-                                                className="text-sm font-medium text-red-600"
+                                                className="font-body text-[13px] leading-5 font-light text-red-600"
                                             >
                                                 {errors.departureDate}
                                             </p>
                                         ) : null}
                                     </div>
-                                    {tripType === 'round' ? (
-                                        <div className="flex flex-col gap-1.5">
-                                            <Label
-                                                htmlFor="flight-return"
-                                                className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                            >
-                                                Return
-                                            </Label>
+                                    <div
+                                        className={cn(
+                                            'flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2',
+                                            tripType === 'oneway' &&
+                                                'opacity-60',
+                                        )}
+                                    >
+                                        <Label
+                                            htmlFor="flight-return"
+                                            className={labelClasses}
+                                        >
+                                            Return
+                                        </Label>
+                                        <div className="relative">
+                                            <CalendarDays
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
                                             <Input
                                                 id="flight-return"
                                                 name="returnDate"
                                                 type="date"
+                                                disabled={
+                                                    tripType === 'oneway'
+                                                }
+                                                required={
+                                                    tripType === 'round'
+                                                }
                                                 defaultValue={
                                                     filters.returnDate
                                                 }
-                                                className={fieldClasses}
+                                                className={cn(
+                                                    fieldClasses,
+                                                    'ps-10',
+                                                )}
                                                 aria-invalid={Boolean(
                                                     errors.returnDate,
                                                 )}
                                             />
-                                            {errors.returnDate ? (
-                                                <p
-                                                    role="alert"
-                                                    className="text-sm font-medium text-red-600"
-                                                >
-                                                    {errors.returnDate}
-                                                </p>
-                                            ) : null}
                                         </div>
-                                    ) : null}
-                                    <div className="flex flex-col gap-1.5">
+                                        {errors.returnDate ? (
+                                            <p
+                                                role="alert"
+                                                className="font-body text-[13px] leading-5 font-light text-red-600"
+                                            >
+                                                {errors.returnDate}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 flex flex-wrap items-end gap-3">
+                                    <div className="flex w-full flex-col gap-1.5 sm:w-44">
                                         <Label
                                             htmlFor="flight-travellers"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                            className={labelClasses}
                                         >
                                             Travellers
                                         </Label>
-                                        <select
-                                            id="flight-travellers"
-                                            name="passengers"
-                                            defaultValue={filters.passengers}
-                                            className={selectClasses}
-                                        >
-                                            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
-                                                (count) => (
-                                                    <option
-                                                        key={count}
-                                                        value={count}
-                                                    >
-                                                        {count}{' '}
-                                                        {count === 1
-                                                            ? 'traveller'
-                                                            : 'travellers'}
-                                                    </option>
-                                                ),
-                                            )}
-                                        </select>
+                                        <div className="relative">
+                                            <Users
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                            <select
+                                                id="flight-travellers"
+                                                name="passengers"
+                                                defaultValue={filters.passengers}
+                                                className={selectClasses}
+                                            >
+                                                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+                                                    (count) => (
+                                                        <option
+                                                            key={count}
+                                                            value={count}
+                                                        >
+                                                            {count}{' '}
+                                                            {count === 1
+                                                                ? 'traveller'
+                                                                : 'travellers'}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <ChevronDown
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                        </div>
                                     </div>
-                                    <div className="flex flex-col gap-1.5">
+                                    <div className="flex w-full flex-col gap-1.5 sm:w-48">
                                         <Label
                                             htmlFor="flight-cabin"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
+                                            className={labelClasses}
                                         >
                                             Cabin
                                         </Label>
-                                        <select
-                                            id="flight-cabin"
-                                            name="cabinClass"
-                                            defaultValue={filters.cabinClass}
-                                            className={selectClasses}
+                                        <div className="relative">
+                                            <Armchair
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                            <select
+                                                id="flight-cabin"
+                                                name="cabinClass"
+                                                defaultValue={filters.cabinClass}
+                                                className={selectClasses}
+                                            >
+                                                {Object.entries(cabinLabels).map(
+                                                    ([value, label]) => (
+                                                        <option
+                                                            key={value}
+                                                            value={value}
+                                                        >
+                                                            {label}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <ChevronDown
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex w-full flex-col gap-1.5 sm:w-40">
+                                        <Label
+                                            htmlFor="flight-max-price"
+                                            className={labelClasses}
                                         >
-                                            {Object.entries(cabinLabels).map(
-                                                ([value, label]) => (
-                                                    <option
-                                                        key={value}
-                                                        value={value}
-                                                    >
-                                                        {label}
-                                                    </option>
-                                                ),
-                                            )}
-                                        </select>
+                                            Max price
+                                        </Label>
+                                        <div className="relative">
+                                            <CircleDollarSign
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                            <Input
+                                                id="flight-max-price"
+                                                name="maxPrice"
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                placeholder="Any"
+                                                defaultValue={filters.maxPrice}
+                                                className={cn(
+                                                    fieldClasses,
+                                                    'ps-10',
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex min-w-44 flex-1 flex-col gap-1.5">
+                                        <Label
+                                            htmlFor="flight-airline"
+                                            className={labelClasses}
+                                        >
+                                            Airline
+                                        </Label>
+                                        <div className="relative">
+                                            <Building2
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                            />
+                                            <Input
+                                                id="flight-airline"
+                                                name="airline"
+                                                placeholder="Any airline"
+                                                defaultValue={filters.airline}
+                                                className={cn(
+                                                    fieldClasses,
+                                                    'w-full ps-10',
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <span className={labelClasses}>
+                                            Stops
+                                        </span>
+                                        <label className="flex h-9 cursor-pointer items-center gap-2.5 rounded-xl border border-input bg-background px-3.5 font-body text-[13px] text-foreground transition-colors hover:border-foreground/30">
+                                            <input
+                                                type="checkbox"
+                                                name="nonStopOnly"
+                                                value="1"
+                                                defaultChecked={
+                                                    filters.nonStopOnly
+                                                }
+                                                className="size-4 shrink-0 accent-foreground"
+                                            />
+                                            Non-stop only
+                                        </label>
                                     </div>
                                     <Button
                                         type="submit"
@@ -329,67 +539,30 @@ export default function Flights({
                                             !originCode ||
                                             !destinationCode
                                         }
-                                        title={
-                                            !originCode || !destinationCode
-                                                ? 'Choose a From and To place first — search by city, country or airport name.'
-                                                : undefined
-                                        }
-                                        className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#BC2E1F]"
+                                        className="h-9 w-full shrink-0 px-6 font-display text-[13px] font-medium sm:ml-auto sm:w-auto sm:min-w-44"
                                     >
-                                        <Plane aria-hidden="true" />
+                                        <Plane
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                         {processing
                                             ? 'Searching…'
                                             : 'Search flights'}
                                     </Button>
                                 </div>
-                                <div className="mt-3 flex flex-wrap items-end gap-4">
-                                    <label className="flex h-11 items-center gap-2.5 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            name="nonStopOnly"
-                                            value="1"
-                                            defaultChecked={filters.nonStopOnly}
-                                            className="size-4 rounded accent-primary"
-                                        />
-                                        Non-stop only
-                                    </label>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label
-                                            htmlFor="flight-max-price"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                        >
-                                            Max price
-                                        </Label>
-                                        <Input
-                                            id="flight-max-price"
-                                            name="maxPrice"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            placeholder="Any"
-                                            defaultValue={filters.maxPrice}
-                                            className={fieldClasses}
-                                        />
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label
-                                            htmlFor="flight-airline"
-                                            className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
-                                        >
-                                            Airline
-                                        </Label>
-                                        <Input
-                                            id="flight-airline"
-                                            name="airline"
-                                            placeholder="Any airline"
-                                            defaultValue={filters.airline}
-                                            className={fieldClasses}
-                                        />
-                                    </div>
-                                    <span className="pb-2 text-xs text-muted-foreground">
-                                        Results are shown cheapest first.
-                                    </span>
-                                </div>
+
+                                <p
+                                    aria-live="polite"
+                                    className="mt-4 flex items-center gap-1.5 font-body text-[13px] leading-5 font-light text-muted-foreground"
+                                >
+                                    <Info
+                                        aria-hidden="true"
+                                        className="size-3.5 shrink-0"
+                                    />
+                                    {!originCode || !destinationCode
+                                        ? 'Choose a From and To place to enable search — type a city, country, airport name or 3-letter code.'
+                                        : 'Results are shown cheapest first.'}
+                                </p>
                             </>
                         )}
                     </Form>
@@ -595,12 +768,7 @@ export default function Flights({
                         />
                     </span>
                     <Card className="mt-4 overflow-hidden py-0">
-                        <div aria-hidden="true" className="flex h-2">
-                            <span className="flex-1 bg-bauhaus-red" />
-                            <span className="flex-1 bg-bauhaus-yellow" />
-                            <span className="flex-1 bg-bauhaus-blue" />
-                        </div>
-                        <CardHeader className="px-5 pt-5 pb-2">
+                        <CardHeader className="px-6 pt-6 pb-2">
                             <BedDouble
                                 aria-hidden="true"
                                 className="size-6 text-primary"

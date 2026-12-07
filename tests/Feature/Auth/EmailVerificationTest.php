@@ -45,6 +45,27 @@ test('email can be verified', function () {
     $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
 });
 
+test('provider-intent user is sent to the provider application after verifying their email', function () {
+    $user = User::factory()->unverified()->create([
+        'account_intent' => User::INTENT_PROVIDER,
+    ]);
+
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        ['id' => $user->id, 'hash' => sha1($user->email)],
+    );
+
+    $this->actingAs($user)->get($verificationUrl)
+        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+
+    $this->actingAs($user->fresh())
+        ->get(route('dashboard'))
+        ->assertRedirect('/provider-application');
+});
+
 test('email is not verified with invalid hash', function () {
     $user = User::factory()->unverified()->create();
 

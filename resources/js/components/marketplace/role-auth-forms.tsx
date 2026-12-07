@@ -158,6 +158,13 @@ export function RoleRegisterForm({
         >
             {({ processing, errors }) => (
                 <>
+                    {variant === 'provider' ? (
+                        <input
+                            type="hidden"
+                            name="account_intent"
+                            value="provider"
+                        />
+                    ) : null}
                     <div className="grid gap-5">
                         <div className="grid gap-2">
                             <Label htmlFor="name">Full name</Label>

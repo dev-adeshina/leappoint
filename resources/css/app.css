@@ -246,6 +246,300 @@
     --sidebar-ring: #6ea8ff;
 }
 
+/*
+ * Dashboard workspace shell (customer / provider / admin): the Cermo
+ * reference treatment — oklch(98.5% 0 0) neutral canvas, white
+ * sidebar and cards on hairline neutral borders, black primary buttons/active
+ * nav. Scoped to the workspace layouts so public pages keep the
+ * Industrial Bauhaus palette above untouched.
+ */
+.workspace-shell {
+    --background: #ffffff;
+    --foreground: #15171b;
+    --card: #ffffff;
+    --card-foreground: #15171b;
+    --popover: #ffffff;
+    --popover-foreground: #15171b;
+    --primary: #111317;
+    --primary-foreground: #ffffff;
+    --secondary: oklch(97% 0 0);
+    --secondary-foreground: #15171b;
+    --muted: oklch(97% 0 0);
+    --muted-foreground: #6e7278;
+    --accent: oklch(97% 0 0);
+    --accent-foreground: #15171b;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --border: oklch(92% 0 0);
+    --input: oklch(91% 0 0);
+    --ring: #111317;
+    --success: #0f766e;
+    --warning: #b45309;
+    --info: #111317;
+    --bauhaus-red: #dc2626;
+    --bauhaus-yellow: #d97706;
+    --bauhaus-blue: #1d4ed8;
+    --mid-teal: #0f766e;
+    --ink: #15171b;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #15171b;
+    --sidebar-primary: #111317;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: oklch(97% 0 0);
+    --sidebar-accent-foreground: #15171b;
+    --sidebar-border: oklch(92% 0 0);
+    --sidebar-ring: #111317;
+
+    /* Pin --color-* directly: theme vars chain on :root, so overriding
+       the semantic vars alone would not reach utilities (see .light-panel). */
+    --color-background: #ffffff;
+    --color-foreground: #15171b;
+    --color-card: #ffffff;
+    --color-card-foreground: #15171b;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #15171b;
+    --color-primary: #111317;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: oklch(97% 0 0);
+    --color-secondary-foreground: #15171b;
+    --color-muted: oklch(97% 0 0);
+    --color-muted-foreground: #6e7278;
+    --color-accent: oklch(97% 0 0);
+    --color-accent-foreground: #15171b;
+    --color-destructive: #dc2626;
+    --color-destructive-foreground: #ffffff;
+    --color-border: oklch(92% 0 0);
+    --color-input: oklch(91% 0 0);
+    --color-ring: #111317;
+    --color-success: #0f766e;
+    --color-warning: #b45309;
+    --color-info: #111317;
+    --color-bauhaus-red: #dc2626;
+    --color-bauhaus-yellow: #d97706;
+    --color-bauhaus-blue: #1d4ed8;
+    --color-mid-teal: #0f766e;
+    --color-ink: #15171b;
+    --color-sidebar: #ffffff;
+    --color-sidebar-foreground: #15171b;
+    --color-sidebar-primary: #111317;
+    --color-sidebar-primary-foreground: #ffffff;
+    --color-sidebar-accent: oklch(97% 0 0);
+    --color-sidebar-accent-foreground: #15171b;
+    --color-sidebar-border: oklch(92% 0 0);
+    --color-sidebar-ring: #111317;
+}
+
+.dark .workspace-shell {
+    --background: #202228;
+    --foreground: oklch(97% 0 0);
+    --card: #202228;
+    --card-foreground: oklch(97% 0 0);
+    --popover: #26282f;
+    --popover-foreground: oklch(97% 0 0);
+    --primary: #f4f2ed;
+    --primary-foreground: #111317;
+    --secondary: #2a2c33;
+    --secondary-foreground: oklch(97% 0 0);
+    --muted: #26282f;
+    --muted-foreground: #9aa0a8;
+    --accent: #2a2c33;
+    --accent-foreground: oklch(97% 0 0);
+    --border: #30333b;
+    --input: #34373f;
+    --ring: #f4f2ed;
+    --info: #f4f2ed;
+    --ink: oklch(97% 0 0);
+    --sidebar: #17181d;
+    --sidebar-foreground: oklch(97% 0 0);
+    --sidebar-primary: #f4f2ed;
+    --sidebar-primary-foreground: #111317;
+    --sidebar-accent: #26282f;
+    --sidebar-accent-foreground: oklch(97% 0 0);
+    --sidebar-border: #2c2e35;
+    --sidebar-ring: #f4f2ed;
+
+    --color-background: #202228;
+    --color-foreground: oklch(97% 0 0);
+    --color-card: #202228;
+    --color-card-foreground: oklch(97% 0 0);
+    --color-popover: #26282f;
+    --color-popover-foreground: oklch(97% 0 0);
+    --color-primary: #f4f2ed;
+    --color-primary-foreground: #111317;
+    --color-secondary: #2a2c33;
+    --color-secondary-foreground: oklch(97% 0 0);
+    --color-muted: #26282f;
+    --color-muted-foreground: #9aa0a8;
+    --color-accent: #2a2c33;
+    --color-accent-foreground: oklch(97% 0 0);
+    --color-border: #30333b;
+    --color-input: #34373f;
+    --color-ring: #f4f2ed;
+    --color-info: #f4f2ed;
+    --color-ink: oklch(97% 0 0);
+    --color-sidebar: #17181d;
+    --color-sidebar-foreground: oklch(97% 0 0);
+    --color-sidebar-primary: #f4f2ed;
+    --color-sidebar-primary-foreground: #111317;
+    --color-sidebar-accent: #26282f;
+    --color-sidebar-accent-foreground: oklch(97% 0 0);
+    --color-sidebar-border: #2c2e35;
+    --color-sidebar-ring: #f4f2ed;
+}
+
+/*
+ * Soft rounding inside the workspaces (reference design), unlike the
+ * sharp app-wide Bauhaus radius. Ordered so the more specific
+ * data-slot rules override the generic rounded-sharp softening.
+ */
+.workspace-shell .rounded-sharp {
+    border-radius: 0.75rem;
+}
+
+.workspace-shell [data-slot='badge'] {
+    border-radius: 999px;
+}
+
+.workspace-shell [data-slot='card'] {
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(21 23 27 / 0.04);
+}
+
+.workspace-shell [data-slot='button'] {
+    border-radius: 0.5rem;
+    box-shadow: none;
+    font-size: 0.8125rem;
+}
+
+.workspace-shell [data-slot='input'],
+.workspace-shell [data-slot='select-trigger'] {
+    border-radius: 0.625rem;
+    font-size: 0.8125rem;
+}
+
+/* Native selects on sub-pages match the 13px control text. */
+.workspace-shell select {
+    font-size: 0.8125rem;
+}
+
+/* Bauhaus hard offset shadows do not belong in the workspace design. */
+.workspace-shell [class*='6px_6px_0_0'] {
+    box-shadow: none;
+}
+
+.workspace-shell [class*='6px_6px_0_0']:hover {
+    box-shadow: 0 1px 2px rgb(21 23 27 / 0.06);
+}
+
+/* Flat Bauhaus-blue fills (legacy primary buttons/avatars on sub-pages)
+   become monochrome black inside the workspace. */
+.workspace-shell .bg-bauhaus-blue {
+    background-color: #111317;
+}
+
+.dark .workspace-shell .bg-bauhaus-blue {
+    background-color: #f4f2ed;
+    color: #111317;
+}
+
+/*
+ * Type roles on every workspace page, including sub-pages that predate
+ * the dashboard: medium/semibold text is title-like, so it renders in
+ * Inter; regular text stays Roboto (inherited from body).
+ */
+.workspace-shell p.font-medium,
+.workspace-shell p.font-semibold,
+.workspace-shell p.font-bold,
+.workspace-shell th.font-medium,
+.workspace-shell th.font-semibold,
+.workspace-shell td.font-medium {
+    font-family: var(--font-display);
+}
+
+/* Segmented filter pills (Cermo tabs): Inter labels, white idle pills
+   on the grey canvas, black active pill from the page's own classes. */
+.workspace-shell [aria-pressed] {
+    font-family: var(--font-display);
+    font-weight: 500;
+}
+
+.workspace-shell [aria-pressed='false'] {
+    background-color: var(--card);
+}
+
+/*
+ * Public discovery pages (services, providers, hotels, flights and
+ * their sub-pages) carry both `workspace-shell` and `public-shell`:
+ * they inherit the neutral tokens and softening above, plus flatten
+ * legacy Bauhaus red/blue submit fills to monochrome black.
+ */
+.public-shell .bg-bauhaus-red {
+    background-color: #111317;
+}
+
+.public-shell .bg-bauhaus-red:hover,
+.public-shell .bg-bauhaus-blue:hover {
+    background-color: #26282f;
+}
+
+.public-shell [class*='8px_8px_0_0'] {
+    box-shadow: none;
+}
+
+.dark .public-shell .bg-bauhaus-red {
+    background-color: #f4f2ed;
+    color: #111317;
+}
+
+.dark .public-shell .bg-bauhaus-red:hover,
+.dark .public-shell .bg-bauhaus-blue:hover {
+    background-color: #e7e5df;
+}
+
+/*
+ * App-wide compact controls (every shell except the landing page):
+ * inputs, selects and buttons are 35px tall with 13px text, and
+ * normal body text (text-sm/text-base paragraphs, list items, table
+ * cells, labels and links) renders at 13px. Headings and larger
+ * display sizes keep their scale.
+ */
+.compact-controls {
+    font-size: 13px;
+}
+
+.compact-controls [data-slot='button'],
+.compact-controls [data-slot='input'],
+.compact-controls [data-slot='select-trigger'] {
+    height: 35px;
+    font-size: 13px;
+}
+
+.compact-controls select,
+.compact-controls input:not([type='checkbox']):not([type='radio']) {
+    height: 35px;
+    font-size: 13px;
+}
+
+.compact-controls
+    :where(p, li, td, th, label, span, div, a, button, textarea)[class*='text-sm'] {
+    font-size: 13px;
+}
+
+.compact-controls :where(p, li, td, label, textarea)[class*='text-base'] {
+    font-size: 13px;
+}
+
+/*
+ * Hardcoded `bg-white` fields keep the themed background (and
+ * foreground text) in dark mode instead of near-white text on white.
+ * Scoped to form controls inside the workspace/discovery shells;
+ * intentionally-light panels (auth) keep their white fields.
+ */
+.dark .workspace-shell :is(input, textarea, select, button).bg-white {
+    background-color: var(--background);
+    color: var(--foreground);
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

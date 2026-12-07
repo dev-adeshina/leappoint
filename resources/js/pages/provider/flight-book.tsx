@@ -19,7 +19,7 @@ interface ProviderClientOption {
 }
 
 const selectClasses =
-    'h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
+    'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
 
 function splitName(name: string): { givenName: string; familyName: string } {
     const parts = name.trim().split(/\s+/, 2);
@@ -153,7 +153,7 @@ export default function ProviderFlightBook({
                                         id="provider-client"
                                         disabled
                                         placeholder="No clients yet — add one from the Clients page first"
-                                        className="h-11 rounded-lg"
+                                        className="h-9 rounded-lg"
                                     />
                                 )}
                                 {errors.providerClientId ? (

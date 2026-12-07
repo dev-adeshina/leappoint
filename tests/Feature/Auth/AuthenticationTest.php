@@ -22,6 +22,30 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('customer.overview', absolute: false));
 });
 
+test('provider-intent users are redirected to the provider application on login', function () {
+    $user = User::factory()->create(['account_intent' => User::INTENT_PROVIDER]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect('/provider-application');
+});
+
+test('users logging in through the provider login page are sent to the provider application', function () {
+    $user = User::factory()->create();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ], ['Referer' => url('/provider/login')]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect('/provider-application');
+});
+
 test('users with two factor enabled are redirected to two factor challenge', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 

@@ -26,9 +26,9 @@ interface StayFilters {
 }
 
 const fieldClasses =
-    'h-11 rounded-xl border-0 bg-muted px-3 text-sm shadow-none focus-visible:ring-primary/30';
+    'h-9 rounded-xl border-0 bg-muted px-3 text-[13px] font-body shadow-none focus-visible:ring-primary/30';
 const selectClasses =
-    'h-11 w-full rounded-xl border-0 border-input bg-muted px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30';
+    'h-9 w-full rounded-xl border-0 border-input bg-muted px-3 text-[13px] font-body outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30';
 
 export default function Stays({
     results,
@@ -207,7 +207,7 @@ export default function Stays({
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="h-11 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#B91C1C]"
+                                    className="h-9 shrink-0 self-end bg-bauhaus-red px-6 text-white shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#B91C1C]"
                                 >
                                     <Search aria-hidden="true" />
                                     {processing

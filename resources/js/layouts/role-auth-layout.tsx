@@ -135,7 +135,7 @@ export default function RoleAuthLayout({ children }: { children: ReactNode }) {
     const suffix = path.includes('register') ? 'register' : 'login';
 
     return (
-        <div className="flex min-h-screen flex-col">
+        <div className="compact-controls flex min-h-screen flex-col">
             <div className="grid flex-1 lg:grid-cols-[1.618fr_1fr]">
                 <aside className="relative hidden flex-col overflow-hidden bg-[#111317] p-[34px] text-white lg:flex xl:p-[55px]">
                     <span

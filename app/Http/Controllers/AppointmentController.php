@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -143,7 +144,14 @@ class AppointmentController extends Controller
 
             try {
                 $initialized = $payments->initialize($payment);
-            } catch (RuntimeException) {
+            } catch (RuntimeException $e) {
+                Log::warning('Payment gateway initialization failed', [
+                    'payment_reference' => $payment->reference,
+                    'gateway' => $payment->gateway,
+                    'user_id' => $request->user()->id,
+                    'error' => $e->getMessage(),
+                ]);
+
                 return redirect("/customer/appointments/book/{$consultation->id}")
                     ->withErrors(['slot' => 'Payment gateway is unavailable right now. Your time is held as awaiting payment — you can retry from your appointments.']);
             }

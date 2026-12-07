@@ -27,7 +27,7 @@ class PaystackGateway implements PaymentGateway
 
     public function initialize(Payment $payment, array $options = []): array
     {
-        $response = $this->request('POST', '/transaction', [
+        $response = $this->request('POST', '/transaction/initialize', [
             'email' => $payment->user->email,
             'amount' => (int) round(((float) $payment->amount) * 100),
             'currency' => $payment->currency,
@@ -41,7 +41,12 @@ class PaystackGateway implements PaymentGateway
         $data = $response->json('data');
 
         if (! is_array($data) || empty($data['authorization_url'])) {
-            throw new RuntimeException('Paystack initialization failed: '.(string) $response->json('message'));
+            $message = (string) ($response->json('message') ?? '');
+
+            throw new RuntimeException(
+                'Paystack initialization failed (HTTP '.$response->status().')'
+                .($message !== '' ? ': '.$message : '.')
+            );
         }
 
         return [

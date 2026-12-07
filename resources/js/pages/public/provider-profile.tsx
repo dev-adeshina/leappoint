@@ -49,20 +49,12 @@ export default function ProviderProfile({
                     Back to providers
                 </Link>
 
-                <header className="relative flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border-2 border-[#111317] bg-[#111317] px-5 py-8 text-white shadow-[8px_8px_0_0_var(--bauhaus-yellow)] sm:px-8 lg:py-10">
-                    <span
-                        aria-hidden="true"
-                        className="absolute -top-24 -right-24 size-72 rounded-full bg-white/10"
-                    />
-                    <span
-                        aria-hidden="true"
-                        className="absolute -bottom-32 left-1/3 size-72 rounded-full bg-bauhaus-yellow/20"
-                    />
-                    <AirplaneWatermark className="pointer-events-none absolute top-6 right-6 hidden size-36 rotate-45 text-white opacity-[0.09] sm:block" />
+                <header className="relative flex flex-col gap-5 overflow-hidden rounded-3xl border border-border bg-card px-6 py-8 text-foreground sm:px-8 lg:py-10">
+                    <AirplaneWatermark className="pointer-events-none absolute top-6 right-6 hidden size-36 rotate-45 text-foreground opacity-[0.06] sm:block" />
                     <div className="relative flex items-start gap-4">
                         <span
                             aria-hidden="true"
-                            className="hidden size-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-bold backdrop-blur sm:flex"
+                            className="hidden size-16 shrink-0 items-center justify-center rounded-full bg-muted font-display text-xl font-semibold text-foreground sm:flex"
                         >
                             {provider.name
                                 .split(' ')
@@ -72,14 +64,17 @@ export default function ProviderProfile({
                                 .toUpperCase()}
                         </span>
                         <div className="flex min-w-0 flex-col gap-2">
-                            <Badge className="w-fit border-transparent bg-white/15 text-white hover:bg-white/20">
+                            <Badge
+                                variant="secondary"
+                                className="w-fit rounded-full font-display text-xs font-medium"
+                            >
                                 {provider.typeLabel}
                             </Badge>
-                            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                            <h1 className="font-display text-3xl font-semibold tracking-[-0.015em] text-balance sm:text-4xl">
                                 {provider.name}
                             </h1>
                             {reviewSummary.average !== null ? (
-                                <div className="flex flex-wrap items-center gap-2 text-sm text-blue-100">
+                                <div className="flex flex-wrap items-center gap-2 font-body text-sm font-light text-muted-foreground">
                                     <ReviewStars
                                         rating={Math.round(
                                             reviewSummary.average,
@@ -94,30 +89,30 @@ export default function ProviderProfile({
                                     </span>
                                 </div>
                             ) : null}
-                            <p className="max-w-3xl text-pretty text-blue-100">
+                            <p className="max-w-3xl font-body text-[13px] leading-5 font-light text-pretty text-muted-foreground">
                                 {provider.description}
                             </p>
                         </div>
                     </div>
-                    <ul className="relative flex flex-wrap gap-2 text-sm">
-                        <li className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                    <ul className="relative flex flex-wrap gap-2 font-body text-[13px] font-light text-muted-foreground">
+                        <li className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
                             <MapPin aria-hidden="true" className="size-4" />
                             {provider.location}
                         </li>
-                        <li className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                        <li className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
                             <Clock3 aria-hidden="true" className="size-4" />
                             {provider.hours}
                         </li>
-                        <li className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                        <li className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
                             <Globe2 aria-hidden="true" className="size-4" />
                             {provider.destinations.join(', ')}
                         </li>
-                        <li className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                        <li className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
                             <Languages aria-hidden="true" className="size-4" />
                             {provider.languages.join(', ')}
                         </li>
                     </ul>
-                    <p className="relative max-w-3xl rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-pretty text-blue-50 backdrop-blur">
+                    <p className="relative max-w-3xl rounded-2xl border border-dashed border-border bg-muted/60 px-4 py-3 font-body text-sm leading-6 font-light text-pretty text-muted-foreground">
                         This provider passed the platform application review.
                         That review checks the submitted business details — it
                         is not an official endorsement, and visa decisions rest

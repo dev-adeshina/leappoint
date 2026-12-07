@@ -12,6 +12,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class QuoteController extends Controller
@@ -50,7 +51,14 @@ class QuoteController extends Controller
 
             try {
                 $initialized = $payments->initialize($payment);
-            } catch (RuntimeException) {
+            } catch (RuntimeException $e) {
+                Log::warning('Payment gateway initialization failed', [
+                    'payment_reference' => $payment->reference,
+                    'gateway' => $payment->gateway,
+                    'user_id' => $request->user()->id,
+                    'error' => $e->getMessage(),
+                ]);
+
                 return redirect('/customer/orders/'.$order->id)
                     ->withErrors(['payment' => 'Payment gateway is unavailable right now. Your order is awaiting payment — you can retry payment from the order page.']);
             }

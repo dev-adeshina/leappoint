@@ -9,12 +9,50 @@ export function PageHeader({
     description,
     actions,
     className,
+    variant = 'default',
 }: {
     title: string;
     description?: string;
     actions?: ReactNode;
     className?: string;
+    /**
+     * `plain` is the dashboard/discovery treatment (reference design):
+     * no color rule, Inter title left, actions auto-aligned on the same
+     * baseline right, Roboto light lead underneath. It is the default
+     * everywhere now; `default` retains the legacy Bauhaus tri-color
+     * rule for any explicit opt-in.
+     */
+    variant?: 'default' | 'plain';
 }) {
+    const resolvedVariant = variant ?? 'plain';
+
+    if (resolvedVariant === 'plain') {
+        return (
+            <div
+                className={cn(
+                    'flex flex-wrap items-center justify-between gap-x-6 gap-y-4',
+                    className,
+                )}
+            >
+                <div className="min-w-0">
+                    <h1 className="font-display text-[26px] leading-8 font-semibold tracking-[-0.015em] text-balance sm:text-[28px] sm:leading-9">
+                        {title}
+                    </h1>
+                    {description ? (
+                        <p className="mt-1.5 max-w-2xl font-body text-[13px] leading-5 font-light text-pretty text-muted-foreground">
+                            {description}
+                        </p>
+                    ) : null}
+                </div>
+                {actions ? (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5">
+                        {actions}
+                    </div>
+                ) : null}
+            </div>
+        );
+    }
+
     return (
         <div
             className={cn(

@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/marketplace/empty-state';
 import { PageHeader } from '@/components/marketplace/page-header';
 import { ProgressTimeline } from '@/components/marketplace/progress-timeline';
-import { StatCard } from '@/components/marketplace/stat-card';
+import { StatPanel } from '@/components/marketplace/stat-card';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -110,30 +110,41 @@ export default function CustomerOverview({
     return (
         <>
             <Head title="Overview" />
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-8">
                 <PageHeader
+                    variant="plain"
                     title={`Welcome back, ${firstName}`}
                     description="Here is what needs your attention across your services, appointments and messages."
+                    actions={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/flights">Search flights</Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/services">Browse services</Link>
+                            </Button>
+                        </>
+                    }
                 />
 
                 {actionMilestone && activeOrder ? (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950/60">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-200">
                             <AlertTriangle
                                 aria-hidden="true"
                                 className="size-5"
                             />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <p className="font-medium text-amber-950 dark:text-amber-100">
+                            <p className="font-display text-[15px] leading-6 font-medium text-amber-950 dark:text-amber-100">
                                 Action needed on {activeOrder.orderNumber}:{' '}
                                 {actionMilestone.name}
                             </p>
-                            <p className="text-sm text-amber-900 dark:text-amber-200">
+                            <p className="font-body text-sm leading-5 text-amber-900 dark:text-amber-200">
                                 {actionMilestone.customerActionRequired}
                             </p>
                         </div>
-                        <Button size="sm" asChild>
+                        <Button size="sm" className="shrink-0" asChild>
                             <Link href={`/customer/orders/${activeOrder.id}`}>
                                 Open case
                             </Link>
@@ -141,57 +152,57 @@ export default function CustomerOverview({
                     </div>
                 ) : null}
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatCard
-                        label="Active services"
-                        value={stats.activeServices}
-                        icon={FolderOpen}
-                        href="/customer/orders"
-                        iconClasses="bg-bauhaus-blue"
-                    />
-                    <StatCard
-                        label="Action needed"
-                        value={stats.actionNeeded}
-                        description="Waiting for your information"
-                        icon={AlertTriangle}
-                        href="/customer/orders"
-                        iconClasses="bg-bauhaus-red"
-                    />
-                    <StatCard
-                        label="Upcoming appointments"
-                        value={stats.upcomingAppointments}
-                        icon={CalendarDays}
-                        href="/customer/appointments"
-                        iconClasses="bg-mid-teal"
-                    />
-                    <StatCard
-                        label="Unread messages"
-                        value={stats.unreadMessages}
-                        icon={Mail}
-                        href="/customer/messages"
-                        iconClasses="bg-[#111317]"
-                    />
-                </div>
+                <StatPanel
+                    items={[
+                        {
+                            label: 'Active services',
+                            value: stats.activeServices,
+                            icon: FolderOpen,
+                            href: '/customer/orders',
+                        },
+                        {
+                            label: 'Action needed',
+                            value: stats.actionNeeded,
+                            description: 'Waiting for your information',
+                            icon: AlertTriangle,
+                            href: '/customer/orders',
+                        },
+                        {
+                            label: 'Upcoming appointments',
+                            value: stats.upcomingAppointments,
+                            icon: CalendarDays,
+                            href: '/customer/appointments',
+                        },
+                        {
+                            label: 'Unread messages',
+                            value: stats.unreadMessages,
+                            icon: Mail,
+                            href: '/customer/messages',
+                        },
+                    ]}
+                />
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
                     {activeOrder ? (
                         <Card className="py-0">
-                            <CardHeader className="gap-1 px-5 pt-5 pb-2">
+                            <CardHeader className="gap-1.5 px-6 pt-6 pb-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <CardTitle>Active service</CardTitle>
+                                    <CardTitle className="text-base">
+                                        Active service
+                                    </CardTitle>
                                     <StatusBadge status={activeOrder.status} />
                                 </div>
-                                <CardDescription>
+                                <CardDescription className="font-body text-[13px] leading-5 font-light">
                                     {activeOrder.serviceName} ·{' '}
                                     {activeOrder.providerName} ·{' '}
                                     {activeOrder.orderNumber}
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="px-5 pb-5">
+                            <CardContent className="px-6 pb-6">
                                 <ProgressTimeline
                                     milestones={activeOrder.milestones}
                                 />
-                                <div className="mt-4 border-t pt-4">
+                                <div className="mt-5 border-t pt-5">
                                     <Button variant="outline" size="sm" asChild>
                                         <Link
                                             href={`/customer/orders/${activeOrder.id}`}
@@ -218,18 +229,18 @@ export default function CustomerOverview({
                         />
                     )}
 
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-5">
                         <Card className="py-0">
-                            <CardHeader className="px-5 pt-5 pb-2">
-                                <CardTitle className="flex items-center gap-2 text-base">
+                            <CardHeader className="px-6 pt-6 pb-2">
+                                <CardTitle className="flex items-center gap-2.5 text-base">
                                     <CalendarDays
                                         aria-hidden="true"
-                                        className="size-4.5 text-primary"
+                                        className="size-[18px] text-muted-foreground"
                                     />
                                     Upcoming appointments
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="flex flex-col gap-3 px-5 pb-5">
+                            <CardContent className="flex flex-col gap-4 px-6 pb-6">
                                 {upcomingAppointments.length > 0 ? (
                                     upcomingAppointments.map((appointment) => (
                                         <div
@@ -237,12 +248,12 @@ export default function CustomerOverview({
                                             className="flex items-start justify-between gap-3"
                                         >
                                             <div className="min-w-0">
-                                                <p className="text-sm font-medium text-pretty">
+                                                <p className="font-display text-sm leading-5 font-medium text-pretty">
                                                     {
                                                         appointment.consultationTitle
                                                     }
                                                 </p>
-                                                <p className="text-xs text-muted-foreground">
+                                                <p className="mt-0.5 font-body text-[13px] leading-5 font-light text-muted-foreground">
                                                     {appointment.startsAtLabel}{' '}
                                                     ({appointment.timezone})
                                                 </p>
@@ -253,14 +264,14 @@ export default function CustomerOverview({
                                         </div>
                                     ))
                                 ) : (
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="font-body text-sm font-light text-muted-foreground">
                                         No upcoming appointments.
                                     </p>
                                 )}
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    className="w-fit"
+                                    className="mt-1 w-fit"
                                     asChild
                                 >
                                     <Link href="/customer/appointments">
@@ -271,7 +282,7 @@ export default function CustomerOverview({
                         </Card>
 
                         <Card className="py-0">
-                            <CardContent className="px-5 py-4">
+                            <CardContent className="px-6 py-4">
                                 <EmptyState
                                     icon={Plane}
                                     title="No travel bookings yet"
@@ -296,28 +307,28 @@ export default function CustomerOverview({
 
                 <section
                     aria-labelledby="orders-board"
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-5"
                 >
-                    <div className="flex flex-wrap items-end justify-between gap-2">
+                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                         <div>
                             <h2
                                 id="orders-board"
-                                className="text-lg font-semibold"
+                                className="font-display text-xl leading-7 font-semibold tracking-[-0.01em]"
                             >
                                 Your service orders
                             </h2>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="mt-1 font-body text-sm leading-5 font-light text-muted-foreground">
                                 Select an order to preview it without leaving
                                 this page.
                             </p>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-card px-3 font-body text-xs font-normal text-muted-foreground">
                             <Inbox aria-hidden="true" className="size-3.5" />
                             {orders.length} orders
                         </span>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid items-start gap-5 md:grid-cols-3">
                         {boardColumns.map((column) => {
                             const columnOrders = orders.filter((order) =>
                                 column.statuses.includes(order.status),
@@ -326,25 +337,25 @@ export default function CustomerOverview({
                             return (
                                 <div
                                     key={column.id}
-                                    className="flex min-h-40 flex-col gap-3 rounded-2xl border bg-muted/40 p-3"
+                                    className="flex min-h-40 flex-col gap-4 rounded-2xl border border-border bg-[oklch(96%_0_0)] p-4 dark:bg-muted"
                                 >
-                                    <h3 className="flex items-center justify-between px-1 text-sm font-semibold">
+                                    <h3 className="flex items-center justify-between px-1 font-display text-sm leading-5 font-medium">
                                         <span className="flex items-center gap-2">
                                             <span
                                                 aria-hidden="true"
                                                 className={cn(
-                                                    'size-2.5 rounded-full',
+                                                    'size-2 rounded-full',
                                                     column.id === 'attention' &&
-                                                        'bg-bauhaus-red',
+                                                        'bg-red-500',
                                                     column.id === 'progress' &&
-                                                        'bg-bauhaus-yellow',
+                                                        'bg-amber-500',
                                                     column.id === 'done' &&
-                                                        'bg-mid-teal',
+                                                        'bg-emerald-500',
                                                 )}
                                             />
                                             {column.title}
                                         </span>
-                                        <span className="rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-border bg-card px-2 font-display text-xs font-medium text-muted-foreground tabular-nums">
                                             {columnOrders.length}
                                         </span>
                                     </h3>
@@ -360,17 +371,17 @@ export default function CustomerOverview({
                                                         setSelectedOrder(order)
                                                     }
                                                     aria-label={`Preview order ${order.orderNumber}: ${order.serviceName}`}
-                                                    className="rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:border-primary/40 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                                                    className="rounded-xl border border-border bg-card p-5 text-left shadow-none transition-colors hover:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                                                 >
                                                     <StatusBadge
                                                         status={order.status}
                                                     />
-                                                    <p className="mt-2 text-sm font-medium text-pretty">
+                                                    <p className="mt-3 font-display text-[15px] leading-6 font-medium text-pretty">
                                                         {order.serviceName}
                                                     </p>
-                                                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                    <p className="mt-1.5 flex items-center gap-1.5 font-body text-[13px] leading-5 font-light text-muted-foreground">
                                                         <Avatar className="size-5">
-                                                            <AvatarFallback className="bg-bauhaus-blue text-[9px] font-semibold text-white">
+                                                            <AvatarFallback className="bg-muted text-[9px] font-display font-medium text-foreground">
                                                                 {initials(
                                                                     order.providerName,
                                                                 )}
@@ -378,12 +389,12 @@ export default function CustomerOverview({
                                                         </Avatar>
                                                         {order.providerName}
                                                     </p>
-                                                    <div className="mt-3">
-                                                        <div className="flex items-center justify-between text-xs">
+                                                    <div className="mt-4">
+                                                        <div className="flex items-center justify-between font-body text-xs leading-4">
                                                             <span className="text-muted-foreground">
                                                                 Progress
                                                             </span>
-                                                            <span className="font-medium">
+                                                            <span className="font-display font-medium text-foreground tabular-nums">
                                                                 {progress}%
                                                             </span>
                                                         </div>
@@ -395,17 +406,17 @@ export default function CustomerOverview({
                                                             aria-valuemin={0}
                                                             aria-valuemax={100}
                                                             aria-label={`${progress}% complete`}
-                                                            className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+                                                            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[oklch(93%_0_0)] dark:bg-muted"
                                                         >
                                                             <div
-                                                                className="h-full rounded-full bg-primary transition-[width]"
+                                                                className="h-full rounded-full bg-foreground transition-[width]"
                                                                 style={{
                                                                     width: `${progress}%`,
                                                                 }}
                                                             />
                                                         </div>
                                                     </div>
-                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                    <p className="mt-3 font-body text-xs leading-4 font-light text-muted-foreground">
                                                         {order.orderNumber} ·
                                                         Started{' '}
                                                         {order.createdAt}
@@ -414,7 +425,7 @@ export default function CustomerOverview({
                                             );
                                         })
                                     ) : (
-                                        <p className="px-1 text-sm text-muted-foreground">
+                                        <p className="px-1 py-2 font-body text-sm font-light text-muted-foreground">
                                             Nothing here right now.
                                         </p>
                                     )}
@@ -456,18 +467,18 @@ export default function CustomerOverview({
 
                                 <dl className="grid grid-cols-2 gap-3 text-sm">
                                     <div>
-                                        <dt className="text-xs text-muted-foreground">
+                                        <dt className="font-body text-xs font-light text-muted-foreground">
                                             Provider
                                         </dt>
-                                        <dd className="font-medium text-pretty">
+                                        <dd className="mt-0.5 font-display text-sm leading-5 font-medium text-pretty">
                                             {selectedOrder.providerName}
                                         </dd>
                                     </div>
                                     <div>
-                                        <dt className="text-xs text-muted-foreground">
+                                        <dt className="font-body text-xs font-light text-muted-foreground">
                                             Amount
                                         </dt>
-                                        <dd className="font-medium">
+                                        <dd className="mt-0.5 font-display text-sm leading-5 font-medium">
                                             {selectedOrder.amount !== null
                                                 ? formatMoney(
                                                       selectedOrder.amount,
@@ -537,15 +548,22 @@ export default function CustomerOverview({
                                     )}
                                 </div>
 
-                                <div className="flex flex-col gap-2 border-t pt-4">
-                                    <Button asChild>
+                                <div className="flex flex-col gap-2.5 border-t pt-5">
+                                    <Button
+                                        className="rounded-lg bg-[#111317] text-white hover:bg-[#111317]/90 dark:bg-white dark:text-[#111317] dark:hover:bg-white/90"
+                                        asChild
+                                    >
                                         <Link
                                             href={`/customer/orders/${selectedOrder.id}`}
                                         >
                                             View full case
                                         </Link>
                                     </Button>
-                                    <Button variant="outline" asChild>
+                                    <Button
+                                        variant="outline"
+                                        className="rounded-lg"
+                                        asChild
+                                    >
                                         <Link href="/customer/messages">
                                             Open conversation
                                         </Link>

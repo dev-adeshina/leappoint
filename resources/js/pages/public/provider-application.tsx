@@ -16,11 +16,11 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
-const inputClasses = 'h-11 rounded-lg bg-white';
+const inputClasses = 'h-11 rounded-lg bg-background text-foreground';
 const textareaClasses =
-    'border-input bg-white placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
+    'border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
 const selectClasses =
-    'border-input focus-visible:ring-ring h-11 w-full rounded-lg border bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
+    'border-input focus-visible:ring-ring h-11 w-full rounded-lg border bg-background px-3 text-sm text-foreground shadow-sm outline-none focus-visible:ring-[3px]';
 
 function FieldError({ message }: { message?: string }) {
     if (!message) {

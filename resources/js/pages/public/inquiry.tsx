@@ -15,9 +15,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatMoney } from '@/types/marketplace';
 import type { ServiceListing } from '@/types/marketplace';
 
-const inputClasses = 'h-11 rounded-lg bg-white';
+const inputClasses = 'h-11 rounded-lg bg-background text-foreground';
 const textareaClasses =
-    'border-input bg-white placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
+    'border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-[3px]';
 
 function FieldError({ message }: { message?: string }) {
     if (!message) {
@@ -214,7 +214,7 @@ export default function Inquiry({
                                                 <select
                                                     id="inquiry-contact"
                                                     name="contactPreference"
-                                                    className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                                                     defaultValue="in_app"
                                                 >
                                                     <option value="in_app">

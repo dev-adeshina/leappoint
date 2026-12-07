@@ -19,6 +19,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property string $role
+ * @property string|null $account_intent
  * @property string $status
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -29,7 +30,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role', 'status', 'notification_preferences'])]
+#[Fillable(['name', 'email', 'password', 'role', 'account_intent', 'status', 'notification_preferences'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -39,6 +40,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public const ROLE_CUSTOMER = 'customer';
 
     public const ROLE_ADMIN = 'admin';
+
+    public const INTENT_CUSTOMER = 'customer';
+
+    public const INTENT_PROVIDER = 'provider';
 
     public const STATUS_ACTIVE = 'active';
 
@@ -74,6 +79,26 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isCustomer(): bool
     {
         return $this->role === self::ROLE_CUSTOMER;
+    }
+
+    /**
+     * Whether the account registered through the provider sign-up (or
+     * otherwise recorded provider intent), even if no provider
+     * application has been submitted or approved yet.
+     */
+    public function hasProviderIntent(): bool
+    {
+        return $this->account_intent === self::INTENT_PROVIDER;
+    }
+
+    /**
+     * Whether the user has a provider application awaiting review.
+     */
+    public function hasPendingProviderApplication(): bool
+    {
+        return $this->providerApplications()
+            ->where('status', ProviderApplication::STATUS_PENDING)
+            ->exists();
     }
 
     public function isActive(): bool
